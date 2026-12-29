@@ -131,7 +131,7 @@ impl TweaksTab {
         self.job = Some(Job::spawn(label, move |r| {
             let all = tweaks::catalog();
             #[cfg(windows)]
-            if !undo && util::is_admin() {
+            if !undo && util::is_admin() && !util::fs::dry() {
                 r.progress(0, idx.len(), "Creating restore point");
                 util::create_restore_point("Broom tweaks");
                 crate::util::reg::new_backup_set();

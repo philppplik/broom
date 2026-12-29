@@ -509,11 +509,32 @@ pub fn quarantine(path: &Path, qdir: &Path) -> Option<QuarantineEntry> {
     Some(e)
 }
 
+/// Is `stored` a file/folder directly inside the quarantine folder `qdir` (no path tricks)?
+fn quarantine_entry_ok(qdir: &Path, stored: &Path) -> bool {
+    if stored.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+        return false;
+    }
+    stored.parent().map(|p| p == qdir).unwrap_or(false) && stored.file_name().is_some()
+}
+
 pub fn restore_quarantine(qdir: &Path) -> usize {
     let manifest = qdir.join("manifest.json");
     let list: Vec<QuarantineEntry> = fs::read_to_string(&manifest).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    // The manifest lives in a machine-wide folder: only trust entries that stay inside this
+    // quarantine folder and restore to a safe, absolute original location.
+    let valid = |e: &QuarantineEntry| quarantine_entry_ok(qdir, &e.stored) && e.original.is_absolute() && is_safe(&e.original);
+    if dry() {
+        return list.iter().filter(|e| valid(e) && e.stored.exists()).count();
+    }
     let mut n = 0;
     for e in &list {
+        if !valid(e) {
+            super::log(format!("SKIP unsafe quarantine entry {}", e.original.display()));
+            continue;
+        }
+        if !e.stored.exists() {
+            continue;
+        }
         if let Some(parent) = e.original.parent() {
             let _ = fs::create_dir_all(parent);
         }
@@ -521,15 +542,25 @@ pub fn restore_quarantine(qdir: &Path) -> usize {
             n += 1;
         }
     }
-    let _ = fs::remove_dir_all(qdir);
+    // Keep the folder (for manual recovery) if anything could not be put back.
+    if n == list.len() {
+        let _ = fs::remove_dir_all(qdir);
+    }
     n
 }
 
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     let md = fs::symlink_metadata(from)?;
+    if is_link(&md) {
+        return Ok(()); // never copy through links or cloud placeholders
+    }
     if md.is_dir() {
         fs::create_dir_all(to)?;
         for e in fs::read_dir(from)?.flatten() {
+            let Ok(emd) = fs::symlink_metadata(e.path()) else { continue };
+            if is_link(&emd) {
+                continue;
+            }
             copy_tree(&e.path(), &to.join(e.file_name()))?;
         }
         Ok(())
@@ -604,6 +635,26 @@ mod tests {
         assert!(!target.exists());
         assert_eq!(restore_quarantine(&q), 1);
         assert!(target.join("x/f.bin").exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn restore_rejects_tampered_manifest() {
+        let base = std::env::temp_dir().join(format!("broom-q-safety-{}", std::process::id()));
+        let qdir = base.join("q");
+        fs::create_dir_all(&qdir).unwrap();
+        fs::write(qdir.join("0001-file.txt"), b"x").unwrap();
+        let entries = vec![
+            QuarantineEntry { original: base.join("ok.txt"), stored: qdir.join("../outside.txt"), bytes: 1 },
+            QuarantineEntry {
+                original: super::super::home().join("Documents").join("secret.txt"),
+                stored: qdir.join("0001-file.txt"),
+                bytes: 1,
+            },
+        ];
+        fs::write(qdir.join("manifest.json"), serde_json::to_string(&entries).unwrap()).unwrap();
+        assert_eq!(restore_quarantine(&qdir), 0, "path traversal and protected folders must be rejected");
+        assert!(qdir.join("0001-file.txt").exists(), "a tampered manifest must not move or delete anything");
         let _ = fs::remove_dir_all(&base);
     }
 

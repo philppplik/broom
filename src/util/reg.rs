@@ -244,5 +244,8 @@ pub fn all_user_roots() -> Vec<String> {
 }
 
 pub fn import(file: &std::path::Path) -> bool {
+    if super::fs::dry() {
+        return true;
+    }
     super::run_status("reg.exe", &["import", &file.to_string_lossy()]).0 == 0
 }

@@ -19,13 +19,14 @@ fn is_guid(s: &str) -> bool {
 
 /// Known silent switches by installer technology (what BCU calls "quiet uninstall string generation").
 fn quiet_for(uninstall: &str, key: &str, msi: bool) -> Option<String> {
-    let l = uninstall.to_lowercase();
+    // ASCII-only lowercasing keeps byte offsets identical to `uninstall`.
+    let l = uninstall.to_ascii_lowercase();
     if msi || l.contains("msiexec") {
         let code = if is_guid(key) {
             key.to_string()
         } else {
             let i = l.find('{')?;
-            uninstall[i..].split('}').next().map(|g| format!("{g}}}"))?
+            uninstall.get(i..)?.split('}').next().map(|g| format!("{g}}}"))?
         };
         return Some(format!("msiexec.exe /x {code} /qn /norestart"));
     }
@@ -39,8 +40,10 @@ fn quiet_for(uninstall: &str, key: &str, msi: bool) -> Option<String> {
     if file == "update.exe" && l.contains("--uninstall") {
         return Some(format!("{quoted} --uninstall -s")); // Squirrel
     }
-    if let Ok(bytes) = std::fs::read(&exe) {
-        let head = &bytes[..bytes.len().min(4 * 1024 * 1024)];
+    // Read only the first 4 MiB: enough for installer signatures, no need to load huge binaries.
+    let mut head = Vec::new();
+    use std::io::Read;
+    if std::fs::File::open(&exe).and_then(|f| f.take(4 * 1024 * 1024).read_to_end(&mut head)).is_ok() {
         let has = |needle: &[u8]| head.windows(needle.len()).any(|w| w == needle);
         if has(b"Nullsoft") || has(b"NSIS Error") {
             return Some(format!("{quoted} /S")); // NSIS
@@ -438,4 +441,19 @@ fn family_name(full: &str) -> String {
 #[allow(dead_code)]
 pub fn is_orphan(p: &Program) -> bool {
     p.uninstall_cmd.as_deref().and_then(exe_from_command).map(|e| path_missing(&e)).unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quiet_for;
+
+    #[test]
+    fn quiet_for_handles_unicode_before_guid() {
+        let u = "msiexec \u{1e9e}{12345678-1234-1234-1234-123456789012}";
+        assert_eq!(
+            quiet_for(u, "ProductKey", false).as_deref(),
+            Some("msiexec.exe /x {12345678-1234-1234-1234-123456789012} /qn /norestart")
+        );
+        assert_eq!(quiet_for("msiexec /x {BBB}", "NotAGuid", false).as_deref(), Some("msiexec.exe /x {BBB} /qn /norestart"));
+    }
 }

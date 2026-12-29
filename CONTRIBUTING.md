@@ -65,5 +65,30 @@ for free. A PowerShell or command op makes the tweak "Script" or "None" undo - a
 
 ## Releases
 
-Bump `version` in `Cargo.toml`, update `CHANGELOG.md`, push a tag `vX.Y.Z`. The release workflow builds Windows
-(x64/ARM64) zips, a universal macOS DMG, Linux tarballs and .deb/.rpm packages, writes `SHA256SUMS.txt` and publishes.
+Releases follow [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+The release workflow builds Windows (x64/ARM64) zips, a universal macOS DMG, Linux tarballs and .deb/.rpm packages,
+writes `SHA256SUMS.txt`, takes the release notes from `CHANGELOG.md` and publishes the GitHub release.
+
+Maintainer checklist for a release `X.Y.Z`:
+
+1. **Version and changelog.** Bump `version` in `Cargo.toml` (and descriptions if the feature set changed), move the
+   `Unreleased` entries in `CHANGELOG.md` into a new `## [X.Y.Z] - YYYY-MM-DD` section, and update the compare links at
+   the bottom of the changelog.
+2. **Docs.** Update `README.md`, `docs/*.md` and `.github/ISSUE_TEMPLATE/` placeholders for user-visible changes.
+   Security-relevant fixes go into the `Security` section of the changelog.
+3. **Checks locally.** `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test -- --test-threads=1`,
+   and a dry-run smoke test of every CLI command (`clean`, `freeup`, `memory`, `tweaks list`, `uninstall`, `doctor`).
+   Cross-check other platforms with `cargo check --target x86_64-unknown-linux-gnu` and `--target aarch64-apple-darwin`.
+4. **Pull request.** Commit on a branch, open a PR, and wait until **CI** (format, tests on five platforms, clippy,
+   release build, dry-run JSON smoke tests, headless snapshots of all seven tabs) and **CodeQL** are green.
+   Squash-merge the PR (the repository only allows squash and rebase merges).
+5. **Tag.** On the merged `main` commit create an annotated tag and push it:
+   `git tag -a vX.Y.Z -m "Broom vX.Y.Z" && git push origin vX.Y.Z`.
+6. **Release run.** Watch the Release workflow (`gh run watch`). It refuses tags that do not match `Cargo.toml`.
+   After it finishes, verify on the release page that all assets are attached (two Windows zips, macOS DMG and tarball,
+   Linux tarballs/.deb/.rpm, `SHA256SUMS.txt`), that the notes match the changelog, and that the release is marked
+   *Latest* (needed by the `releases/latest/download/...` URLs in `scripts/install.sh` and `scripts/install.ps1`).
+7. **Afterwards.** Confirm the CI run on `main` is green, check the CodeQL and Dependabot tabs for new findings, and
+   keep the repository description and topics current.
+
+Do not move or delete a published tag. If a release is broken, publish a new patch version.

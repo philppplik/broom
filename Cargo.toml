@@ -1,11 +1,11 @@
 [package]
 name = "broom"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2021"
 rust-version = "1.85"
 license = "MIT"
 authors = ["Philipp Paulik"]
-description = "Clean, uninstall, tweak and diagnose your PC from one terminal UI. Windows, macOS and Linux."
+description = "Clean junk, free up memory, uninstall, tweak and diagnose your PC from one terminal UI. Windows, macOS and Linux."
 repository = "https://github.com/philppplik/broom"
 homepage = "https://github.com/philppplik/broom"
 readme = "README.md"
@@ -27,7 +27,7 @@ sysinfo = "0.39"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_SystemInformation"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_SystemInformation"] }
 
 [profile.release]
 opt-level = 3
@@ -41,7 +41,7 @@ copyright = "2026, Philipp Paulik"
 license-file = ["LICENSE", "0"]
 section = "utils"
 priority = "optional"
-extended-description = "Broom cleans junk, uninstalls software with leftovers hunting, applies reversible tweaks and diagnoses your system from one terminal UI."
+extended-description = "Broom cleans junk, frees up disk space and reclaimable RAM in one step, uninstalls software with leftovers hunting, applies reversible tweaks and diagnoses your system from one terminal UI."
 assets = [
     ["target/release/broom", "usr/bin/", "755"],
     ["README.md", "usr/share/doc/broom/README.md", "644"],

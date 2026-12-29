@@ -8,11 +8,12 @@
 /_____/_/   \____/\____/_/ /_/ /_/      ///||\\\ .::
 ```
 
-### Clean · Uninstall · Tweak · Diagnose — one terminal UI for Windows, macOS and Linux.
+### Clean · Free up · Uninstall · Tweak · Diagnose — one terminal UI for Windows, macOS and Linux.
 
 Every change backed up. Undo that restores your exact previous settings. No telemetry, no ads, no account.
 
 [![CI](https://github.com/philppplik/broom/actions/workflows/ci.yml/badge.svg)](https://github.com/philppplik/broom/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/philppplik/broom/actions/workflows/codeql.yml/badge.svg)](https://github.com/philppplik/broom/actions/workflows/codeql.yml)
 [![Release](https://img.shields.io/github/v/release/philppplik/broom?sort=semver&color=3A96DD)](https://github.com/philppplik/broom/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/philppplik/broom/total?color=13A10E)](https://github.com/philppplik/broom/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-C19C00.svg)](LICENSE)
@@ -31,6 +32,7 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 
 | | Module | What it does |
 |---|---|---|
+| ⚡ | **Free up** | **Quick Free Up** cleans the Quick-tier junk and releases reclaimable RAM in one key. **Memory** shows RAM use and the top memory consumers, and frees cached/standby memory without closing apps. Dry-run aware. |
 | 🧹 | **Clean** | 40 Windows / 20 macOS / 17 Linux cleaning items: temp & update caches, Windows.old, WinSxS, browser & Electron app caches, GPU shader caches, package-manager caches, **stale build output in your projects**, Docker cache, registry leftovers. Read-only analysis first. |
 | 🗑️ | **Uninstall** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe, then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager**. |
 | 🎛️ | **Tweaks** | 118 Windows tweaks (71 from winutil's catalog incl. 9 optional Windows features + 47 of Broom's own for privacy, gaming, performance, Explorer, services, network, power), presets, **Debloat** for preinstalled apps, a **DNS manager** that benchmarks resolvers from your PC. macOS and Linux tweaks too. **Undo restores the exact previous value** (80 of 118 tweaks; the rest use their undo script or are marked as one-way). |
@@ -109,7 +111,7 @@ broom --dry-run       nothing is changed, everything is reported
 
 | Keys | |
 |---|---|
-| `1`–`6`, `Tab`, mouse click | switch tabs |
+| `1`–`7`, `Tab`, mouse click | switch tabs |
 | `←` `→` | switch views inside a tab (Programs ↔ Startup, Tweaks ↔ Debloat ↔ DNS, Findings ↔ Repair ↔ Hardware…) |
 | `↑` `↓` `PgUp` `PgDn`, mouse wheel | move |
 | `Space` | tick / untick |
@@ -135,6 +137,7 @@ Broom is aggressive about junk and conservative about everything else.
 | **Protected places** | Documents, Downloads, Pictures, Music, Videos, OneDrive/iCloud/Dropbox and system roots are hard-blocked. Downloads is excluded even from Windows' own Disk Cleanup. |
 | **Conservative "missing" test** | A registry entry is orphaned only if the drive exists, the parent folder is readable, and no `System32`↔`SysWOW64`/`SysArm32` or `Program Files`↔`(x86)`/`(Arm)` variant exists. |
 | **Thread-safe dry run** | An analysis running in one tab can never turn a real job in another tab into a simulation, or vice versa. |
+| **Memory cleaning** | Only cached/standby pages of background apps are trimmed. No process is killed; the foreground app, system processes and personal data stay. Linux needs `sudo`, Windows purges the standby list as admin. |
 | **Logs** | Everything is logged to the data folder (`%ProgramData%\Broom`, `~/Library/Application Support/Broom`, `~/.local/share/broom`). |
 
 ## 🤖 Command line
@@ -145,6 +148,11 @@ Everything the TUI does is scriptable — great for scheduled maintenance and fl
 broom clean --tier quick              # analysis only (read-only)
 broom clean --tier deep --yes         # actually clean
 broom clean --tier nuclear --json     # machine-readable
+broom freeup                          # Quick Free Up analysis (disk + RAM, read-only)
+broom freeup --yes                    # clean Quick-tier junk and free memory
+broom memory                          # RAM use and top memory consumers
+broom memory --free                   # release cached/standby memory now
+broom memory --json                   # machine-readable RAM report
 broom uninstall --measure --json      # inventory with real sizes
 broom tweaks list                     # ● applied  ○ not applied  ? unknown
 broom tweaks apply ads-id-off game-dvr-off hags-on
@@ -158,6 +166,11 @@ broom dns                             # benchmark public DNS from this machine
 <details><summary><b>Is it safe?</b></summary>
 
 As safe as a deep cleaner can be — see the [safety net](#-safety-net). Aggressive items (old restore points, Windows.old, hibernation, COM registry…) are clearly marked red and never part of the Quick preset. Try `--dry-run` first.
+</details>
+
+<details><summary><b>Does freeing memory close my apps?</b></summary>
+
+No. It asks the OS to move cached pages of background apps and the standby/file cache out of RAM. Windows frees memory automatically when an app needs it, so this mainly helps right after closing a heavy app or game. The foreground app, system processes and Broom itself are left alone. Run `broom memory --free --dry-run` to see what would happen.
 </details>
 
 <details><summary><b>Windows SmartScreen / my antivirus warns about broom.exe</b></summary>
@@ -205,11 +218,12 @@ Broom 1.x lives on in [`legacy/`](legacy/) and its [v1.0.0 release](https://gith
 ```
 src/
   clean/       cleaning catalog per OS + shared browser/app/developer items
+  quick.rs     Quick Free Up: Quick-tier clean + RAM release
   uninstall/   programs, leftovers, quarantine, startup manager
   tweaks/      tweak engine + journal, Broom's catalogs, winutil interpreter, debloat, DNS
   doctor/      hardware facts, findings, repair actions per OS
-  tui/         Ratatui app: tabs, jobs, modals, theme, headless snapshot/export
-  util/        safe file system, registry with backups, system facts
+  tui/         Ratatui app: tabs (incl. Free up), jobs, modals, theme, headless snapshot/export
+  util/        safe file system, registry with backups, RAM helpers, system facts
 third_party/   embedded winutil data (MIT)
 packaging/     macOS app bundle + DMG builder
 scripts/       one-line installers
@@ -226,7 +240,7 @@ Broom stands on the shoulders of these projects — please star them:
 
 - **[winutil](https://github.com/ChrisTitusTech/winutil)** by Chris Titus Tech (MIT) — Broom embeds its tweak, feature, app and DNS catalogs unmodified.
 - **[Bulk Crap Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller)** by Marcin Szeniak (Apache-2.0) and **[Prune](https://github.com/jimman0I/prune)** by jimman0I (MIT) — the uninstaller follows their approach to silent uninstalls, leftover detection and quarantine.
-- **[Optimizer](https://github.com/hellzerg/optimizer)** (hellzerg), **[Sparkle](https://github.com/thedogecraft/sparkle)** (thedogecraft), **[ReviOS Playbook](https://github.com/meetrevision/playbook)** (Revision), **[Slate](https://github.com/QuiteAFancyEmerald/Slate-Desktop-for-Windows-11)** (QuiteAFancyEmerald) and **[MangoDisk](https://github.com/harry0703/MangoDisk)** (harry0703) — their feature sets inspired Broom's own tweaks, DNS benchmark, repair tools and developer cleanup. These are GPL/CC-BY-SA, so no code was copied.
+- **[Optimizer](https://github.com/hellzerg/optimizer)** (hellzerg), **[Sparkle](https://github.com/thedogecraft/sparkle)** (thedogecraft), **[ReviOS Playbook](https://github.com/meetrevision/playbook)** (Revision), **[Slate](https://github.com/QuiteAFancyEmerald/Slate-Desktop-for-Windows-11)** (QuiteAFancyEmerald) and **[MangoDisk](https://github.com/harry0703/MangoDisk)** (harry0703) — their feature sets inspired Broom's own tweaks, DNS benchmark, repair tools, memory cleanup and developer cleanup. These are GPL/CC-BY-SA, so no code was copied.
 
 Details in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

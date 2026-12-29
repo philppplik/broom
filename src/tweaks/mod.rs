@@ -473,7 +473,9 @@ pub fn undo_journal_entry(id: &str) -> Result<(), String> {
     for op in &e.restore {
         run_op(op)?;
     }
-    save_journal(&j);
+    if !bfs::dry() {
+        save_journal(&j);
+    }
     Ok(())
 }
 

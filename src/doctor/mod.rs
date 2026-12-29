@@ -256,9 +256,9 @@ fn common_findings(hw: &Hardware) -> Vec<Finding> {
                 "Memory",
                 Severity::Warning,
                 format!("Memory {used_pct:.0}% in use right now"),
-                "Something is using almost all RAM. Check running apps and startup items.",
+                "Something is using almost all RAM. Open Free up to trim cached memory, or close apps and startup items.",
             )
-            .open("startup"),
+            .open("freeup"),
         );
     }
     if let Some((rated, configured)) = hw.ram_speed {

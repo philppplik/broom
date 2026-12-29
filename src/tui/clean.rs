@@ -146,7 +146,7 @@ impl CleanTab {
             .filter_map(|(i, r)| r.as_ref().filter(|_| self.sel[i]).map(|o| (o.bytes, self.items[i].name)))
             .filter(|x| x.0 > 0)
             .collect();
-        top.sort_by(|a, b| b.0.cmp(&a.0));
+        top.sort_by_key(|t| std::cmp::Reverse(t.0));
         let max = top.first().map(|t| t.0).unwrap_or(1) as f64;
         for (bytes, name) in top.iter().take(8) {
             l.push(Line::from(vec![

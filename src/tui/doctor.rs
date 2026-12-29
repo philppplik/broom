@@ -13,7 +13,7 @@ use ratatui::widgets::{Gauge, Paragraph, Wrap};
 use ratatui::Frame;
 
 enum Ev {
-    Report(Report),
+    Report(Box<Report>),
     Done(String, Result<String, String>),
 }
 
@@ -57,7 +57,9 @@ impl DoctorTab {
 
     fn scan(&mut self) {
         if self.job.is_none() {
-            self.job = Some(Job::spawn("Examining this PC (hardware, health, security, events)", |r| r.send(Ev::Report(doctor::scan()))));
+            self.job = Some(Job::spawn("Examining this PC (hardware, health, security, events)", |r| {
+                r.send(Ev::Report(Box::new(doctor::scan())))
+            }));
         }
     }
 
@@ -78,12 +80,15 @@ impl DoctorTab {
                 ctx.switch_to = Some(match t.as_str() {
                     "clean" => super::TAB_CLEAN,
                     "uninstall" | "startup" => super::TAB_UNINSTALL,
+                    "freeup" => super::TAB_FREEUP,
                     _ => super::TAB_TWEAKS,
                 });
                 if t == "startup" {
                     ctx.toast("Uninstall tab: press → for the Startup view");
                 } else if t == "dns" {
                     ctx.toast("Tweaks tab: press → to reach the DNS view");
+                } else if t == "freeup" {
+                    ctx.toast("Free up tab: Enter runs Quick Free Up, → opens Memory");
                 }
                 Cmd::None
             }
@@ -287,7 +292,7 @@ impl Tab for DoctorTab {
                 Ev::Report(r) => {
                     ctx.hardware = Some(r.hardware.clone());
                     ctx.toast(format!("Scan complete - health {} / 100", r.score));
-                    self.report = Some(r);
+                    self.report = Some(*r);
                 }
                 Ev::Done(n, Ok(m)) => ctx.toast(format!("{n}: {m}")),
                 Ev::Done(n, Err(e)) => ctx.error(format!("{n}: {e}")),
@@ -382,7 +387,7 @@ impl Tab for DoctorTab {
             r.send(Ev::Done(label, res));
             if rescan {
                 r.progress(0, 0, "Re-checking");
-                r.send(Ev::Report(doctor::scan()));
+                r.send(Ev::Report(Box::new(doctor::scan())));
             }
         }));
     }

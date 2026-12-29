@@ -5,6 +5,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-29
+
+### Added
+- **Free up tab** (`6`): **Quick Free Up** cleans the Quick-tier junk and releases reclaimable RAM in one key; the **Memory** view shows RAM use, the top memory consumers and frees cached/standby memory without closing apps.
+- **RAM cleaning** (`src/util/mem.rs`): Windows trims working sets of background processes and purges the standby list (as admin); Linux drops the page cache via `/proc/sys/vm/drop_caches` (as root); macOS runs `purge`. The foreground app, system processes and Broom itself are never touched, no process is killed, and dry run only reports.
+- CLI: `broom freeup [--yes] [--json]` (alias `quick`) and `broom memory [--free] [--json]` (aliases `mem`, `ram`).
+- Doctor's high-memory finding now opens the Free up tab.
+- CodeQL workflow for Rust and GitHub Actions; Dependabot now also watches Cargo dependencies.
+- Tests for RAM helpers, Quick items, quarantine manifest safety, Unicode paths and `msiexec` command extraction.
+
+### Fixed
+- Dry run now covers the Backups tab too: restoring/purging quarantine, importing registry backups and undoing journal entries no longer change anything while dry run is on.
+- Quarantine restore rejects manifest entries that leave the quarantine folder or point at protected/personal folders; the folder is kept for manual recovery if anything could not be restored.
+- Cross-volume quarantine copies no longer follow symlinks/junctions.
+- Windows registry parsing no longer panics or mis-slices on non-ASCII paths (`path_missing`, `exe_from_command`, MSI quiet-uninstall detection) and reads only the first 4 MiB of an uninstaller.
+- macOS app removal passes the path as an `osascript` argument instead of pasting it into the script.
+- Elevated relaunch quotes arguments correctly.
+- Home quick actions now show the real tab numbers.
+- Stale project build output uses the safe delete helper and tolerates a missing system clock.
+- Tweaks view no longer creates a restore point while dry run is on.
+
+### Security
+- Updated `serde_json` to 1.0.157 (RUSTSEC-2026-0649, -0650, -0659) and `rustix` to 1.1.6 (RUSTSEC-2026-0486).
+
 ## [2.0.0] - 2026-10-04
 
 Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows, macOS and Linux** (x64 and ARM64).
@@ -46,6 +70,7 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/philppplik/broom/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/philppplik/broom/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/philppplik/broom/releases/tag/v1.0.0

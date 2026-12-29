@@ -8,7 +8,7 @@ body:
         Thanks for reporting! **Security problems** (e.g. user data deleted, junctions followed) go to a [private advisory](https://github.com/philppplik/broom/security/advisories/new) instead.
   - type: input
     id: version
-    attributes: { label: Broom version, placeholder: '2.0.0' }
+    attributes: { label: Broom version, placeholder: '2.1.0' }
     validations: { required: true }
   - type: dropdown
     id: os
@@ -24,7 +24,7 @@ body:
     validations: { required: true }
   - type: input
     id: item
-    attributes: { label: Which item / mode?, placeholder: 'Deep Clean > App caches' }
+    attributes: { label: Which item / mode?, placeholder: 'Deep Clean > App caches / Free up > Quick Free Up' }
   - type: textarea
     id: what
     attributes: { label: What happened, and what did you expect? }

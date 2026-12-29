@@ -133,7 +133,8 @@ jobs:
       - name: Release notes from CHANGELOG
         run: |
           v="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
-          awk -v v="$v" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} /^\[[^]]+\]:/ {f=0} f' CHANGELOG.md > notes.md
+          awk -v v="$v" 'index($0, "## [" v "]") == 1 {f=1; next} /^## \[/ {f=0} /^\[[^]]+\]:/ {f=0} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "CHANGELOG.md has no section for $v"; exit 1; }
           cat >> notes.md <<'EOF'
 
           ### Downloads

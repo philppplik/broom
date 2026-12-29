@@ -4,6 +4,7 @@ mod backups;
 mod clean;
 mod doctor;
 pub mod export;
+mod freeup;
 mod home;
 mod list;
 pub mod theme;
@@ -170,7 +171,8 @@ pub const TAB_CLEAN: usize = 1;
 pub const TAB_UNINSTALL: usize = 2;
 pub const TAB_TWEAKS: usize = 3;
 pub const TAB_DOCTOR: usize = 4;
-pub const TAB_BACKUPS: usize = 5;
+pub const TAB_FREEUP: usize = 5;
+pub const TAB_BACKUPS: usize = 6;
 
 impl App {
     fn new(start_tab: usize) -> Self {
@@ -181,6 +183,7 @@ impl App {
                 Box::new(uninstall::UninstallTab::new()),
                 Box::new(tweaks::TweaksTab::new()),
                 Box::new(doctor::DoctorTab::new()),
+                Box::new(freeup::FreeUpTab::new()),
                 Box::new(backups::BackupsTab::new()),
             ],
             active: start_tab,
@@ -354,7 +357,7 @@ impl App {
                     self.switch((self.active + self.tabs.len() - 1) % self.tabs.len());
                     return None;
                 }
-                KeyCode::Char(c @ '1'..='6') => {
+                KeyCode::Char(c @ '1'..='7') => {
                     self.switch(c as usize - '1' as usize);
                     return None;
                 }
@@ -423,7 +426,7 @@ impl App {
         self.tabs[a].render(f, body, &self.ctx);
         self.draw_status(f, status);
         let mut h = self.tabs[a].hints();
-        h.extend_from_slice(&[("Tab/1-6", "tabs"), ("F2", "dry run"), ("?", "help"), ("q", "quit")]);
+        h.extend_from_slice(&[("Tab/1-7", "tabs"), ("F2", "dry run"), ("?", "help"), ("q", "quit")]);
         f.render_widget(Paragraph::new(hints(&h)), footer);
         match &self.modal {
             Some(Modal::Confirm(_, c)) => draw_confirm(f, c),
@@ -532,7 +535,7 @@ fn draw_help(f: &mut Frame, tab_hints: &[(&str, &str)]) {
     l.push(Line::default());
     l.push(Line::from("Global").fg(ACCENT).bold());
     for (k, d) in [
-        ("1-6 / Tab", "switch tabs (or click them)"),
+        ("1-7 / Tab", "switch tabs (or click them)"),
         ("← →", "switch views inside a tab"),
         ("↑ ↓ PgUp PgDn", "move (mouse wheel works too)"),
         ("F2", "toggle dry run - nothing is changed while on"),

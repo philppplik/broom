@@ -95,9 +95,13 @@ pub fn uninstall(p: &Program, _mode: UninstallMode) -> Result<String, String> {
     match p.kind {
         Kind::App => {
             let loc = p.location.clone().ok_or("no location")?;
-            // move to the user's Trash so it can be restored from Finder
-            let script = format!("tell application \"Finder\" to delete POSIX file \"{}\"", loc.display());
-            let (c, o) = util::run_status("osascript", &["-e", &script]);
+            // Move to the user's Trash so it can be restored from Finder. The path is passed as
+            // an argument (not pasted into the script) so quotes in an app name cannot break out.
+            let path = loc.to_string_lossy().to_string();
+            let (c, o) = util::run_status(
+                "osascript",
+                &["-e", "on run argv", "-e", "tell application \"Finder\" to delete POSIX file (item 1 of argv)", "-e", "end run", &path],
+            );
             if c == 0 && !loc.exists() {
                 Ok("moved to Trash".into())
             } else {

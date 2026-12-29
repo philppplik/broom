@@ -74,6 +74,8 @@ jobs:
           B=target/release/broom; [ -f "$B.exe" ] && B="$B.exe"
           "$B" --version
           "$B" --dry-run --no-elevate clean --tier nuclear --json > clean.json
+          "$B" --dry-run --no-elevate freeup --json > freeup.json
+          "$B" --dry-run --no-elevate memory --json > memory.json
           "$B" --no-elevate tweaks list --json > tweaks.json
           "$B" --no-elevate uninstall --json > uninstall.json
           "$B" --no-elevate doctor --json > doctor.json
@@ -81,6 +83,8 @@ jobs:
           "$PYTHON" - <<'PY'
           import json
           c = json.load(open("clean.json")); assert c["dry_run"] and c["items"], "clean"
+          f = json.load(open("freeup.json")); assert f["dry_run"] and f["items"] and f["memory"]["dry_run"], "freeup"
+          m = json.load(open("memory.json")); assert m["total"] > 0 and "processes" in m, "memory"
           assert len(json.load(open("tweaks.json"))) > 5, "tweaks"
           json.load(open("uninstall.json"))
           d = json.load(open("doctor.json")); assert "score" in d and d["hardware"]["cpu"], "doctor"
@@ -89,7 +93,7 @@ jobs:
       - name: Smoke test - render every TUI tab headless
         run: |
           B=target/release/broom; [ -f "$B.exe" ] && B="$B.exe"
-          for t in home clean uninstall tweaks doctor backups; do
+          for t in home clean uninstall tweaks doctor freeup backups; do
             "$B" --dry-run --no-elevate snapshot --tab $t --width 140 --height 40 --wait 90 > "snap-$t.txt"
             grep -q "BROOM" "snap-$t.txt" || { echo "tab $t did not render"; cat "snap-$t.txt"; exit 1; }
           done
