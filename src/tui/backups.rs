@@ -213,7 +213,7 @@ impl Tab for BackupsTab {
                     "harry0703",
                     "GPL-3.0",
                     "https://github.com/harry0703/MangoDisk",
-                    "Project build artifacts, AI caches, startup management, system maintenance.",
+                    "Project build artifacts, AI caches, startup management, system maintenance, memory cleanup.",
                 ));
                 l.push(Line::default());
                 l.push(Line::from(format!("Data folder: {}   (o opens it)", util::data_dir().display())).fg(DIM));
@@ -299,6 +299,7 @@ impl Tab for BackupsTab {
             TAG_UNDO => {
                 if let Some(e) = self.journal.get(self.lists[0].sel).cloned() {
                     match crate::tweaks::undo_journal_entry(&e.id) {
+                        Ok(()) if bfs::dry() => ctx.toast(format!("Dry run: would undo {}", e.name)),
                         Ok(()) => ctx.toast(format!("Undone: {}", e.name)),
                         Err(x) => ctx.error(x),
                     }
@@ -310,18 +311,28 @@ impl Tab for BackupsTab {
                     let mut files: Vec<PathBuf> =
                         std::fs::read_dir(&b.path).map(|r| r.flatten().map(|e| e.path()).collect()).unwrap_or_default();
                     files.sort();
-                    let ok = files.iter().filter(|f| crate::util::reg::import(f)).count();
-                    ctx.toast(format!("Imported {ok} of {} registry files", files.len()));
+                    if bfs::dry() {
+                        ctx.toast(format!("Dry run: would import {} registry file(s)", files.len()));
+                    } else {
+                        let ok = files.iter().filter(|f| crate::util::reg::import(f)).count();
+                        ctx.toast(format!("Imported {ok} of {} registry files", files.len()));
+                    }
                 }
             }
             TAG_RESTORE => {
                 if let Some(b) = self.quarantine.get(self.lists[2].sel) {
                     let n = bfs::restore_quarantine(&b.path);
-                    ctx.toast(format!("Restored {n} item(s)"));
+                    if bfs::dry() {
+                        ctx.toast(format!("Dry run: would restore {n} item(s)"));
+                    } else {
+                        ctx.toast(format!("Restored {n} item(s)"));
+                    }
                 }
             }
             TAG_PURGE => {
-                if let Some(b) = self.quarantine.get(self.lists[2].sel) {
+                if bfs::dry() {
+                    ctx.toast("Dry run: quarantine folder would be deleted");
+                } else if let Some(b) = self.quarantine.get(self.lists[2].sel) {
                     match std::fs::remove_dir_all(&b.path) {
                         Ok(()) => ctx.toast("Deleted"),
                         Err(e) => ctx.error(e.to_string()),

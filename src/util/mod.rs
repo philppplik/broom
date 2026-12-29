@@ -1,6 +1,7 @@
 //! Small cross-platform helpers: commands, formatting, paths, logging.
 
 pub mod fs;
+pub mod mem;
 #[cfg(windows)]
 pub mod reg;
 pub mod sys;
@@ -98,6 +99,35 @@ pub fn is_admin() -> bool {
     }
 }
 
+/// Quote one argument so the Windows command-line parser reads it back verbatim
+/// (spaces and quotes included).
+#[cfg(windows)]
+fn win_quote(arg: &str) -> String {
+    if !arg.is_empty() && !arg.chars().any(|c| c == ' ' || c == '\t' || c == '"') {
+        return arg.to_string();
+    }
+    let mut out = String::from("\"");
+    let mut backslashes = 0usize;
+    for c in arg.chars() {
+        match c {
+            '\\' => backslashes += 1,
+            '"' => {
+                out.push_str(&"\\".repeat(backslashes * 2 + 1));
+                out.push('"');
+                backslashes = 0;
+            }
+            _ => {
+                out.push_str(&"\\".repeat(backslashes));
+                out.push(c);
+                backslashes = 0;
+            }
+        }
+    }
+    out.push_str(&"\\".repeat(backslashes * 2));
+    out.push('"');
+    out
+}
+
 /// Re-launch this executable elevated (UAC). Returns true if a new process was started.
 #[cfg(windows)]
 pub fn relaunch_elevated() -> bool {
@@ -107,7 +137,7 @@ pub fn relaunch_elevated() -> bool {
         Ok(p) => p,
         Err(_) => return false,
     };
-    let args: Vec<String> = std::env::args().skip(1).map(|a| if a.contains(' ') { format!("\"{a}\"") } else { a }).collect();
+    let args: Vec<String> = std::env::args().skip(1).map(|a| win_quote(&a)).collect();
     let w = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
     let (verb, file, params) = (w("runas"), w(&exe.to_string_lossy()), w(&args.join(" ")));
     let r = unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), params.as_ptr(), std::ptr::null(), SW_SHOWNORMAL) };
@@ -332,5 +362,34 @@ pub fn ellipsize(s: &str, max: usize) -> String {
         let mut t: String = s.chars().take(max.saturating_sub(1)).collect();
         t.push('…');
         t
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base64_matches_rfc4648() {
+        assert_eq!(base64(b""), "");
+        assert_eq!(base64(b"f"), "Zg==");
+        assert_eq!(base64(b"fo"), "Zm8=");
+        assert_eq!(base64(b"foo"), "Zm9v");
+        assert_eq!(base64(b"foobar"), "Zm9vYmFy");
+    }
+
+    #[test]
+    fn ps_quote_escapes_single_quotes() {
+        assert_eq!(ps_quote("a'b"), "'a''b'");
+        assert_eq!(ps_quote("plain"), "'plain'");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn win_quote_handles_spaces_and_quotes() {
+        assert_eq!(win_quote("plain"), "plain");
+        assert_eq!(win_quote("a b"), "\"a b\"");
+        assert_eq!(win_quote("a\"b"), "\"a\\\"b\"");
+        assert_eq!(win_quote("C:\\my dir\\"), "\"C:\\my dir\\\\\"");
     }
 }

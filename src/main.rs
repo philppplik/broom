@@ -6,6 +6,7 @@
 
 mod clean;
 mod doctor;
+mod quick;
 mod tui;
 mod tweaks;
 mod uninstall;
@@ -38,6 +39,7 @@ enum StartTab {
     Uninstall,
     Tweaks,
     Doctor,
+    Freeup,
     Backups,
 }
 
@@ -57,6 +59,24 @@ enum Command {
         /// Actually delete (otherwise: analysis only)
         #[arg(long)]
         yes: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// One-key cleanup: Quick-tier junk plus reclaimable RAM. Without --yes only analyzes.
+    #[command(alias = "quick")]
+    Freeup {
+        /// Actually clean and free memory (otherwise: analysis only)
+        #[arg(long)]
+        yes: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show RAM use and top memory consumers; --free releases reclaimable memory
+    #[command(alias = "mem", alias = "ram")]
+    Memory {
+        /// Release reclaimable memory now (respects --dry-run)
+        #[arg(long)]
+        free: bool,
         #[arg(long)]
         json: bool,
     },
@@ -130,6 +150,8 @@ fn main() {
             | Some(Command::Snapshot { .. })
             | Some(Command::Tweaks { action: None })
             | Some(Command::Tweaks { action: Some(TweakCmd::List { .. }) })
+            | Some(Command::Freeup { yes: false, .. })
+            | Some(Command::Memory { free: false, .. })
     ) || matches!(&cli.cmd, Some(Command::Clean { yes: false, .. }));
     #[cfg(windows)]
     if !cli.no_elevate && !read_only && !util::is_admin() {
@@ -156,11 +178,13 @@ fn main() {
             }
         },
         Some(Command::Clean { tier, yes, json }) => cmd_clean(tier, yes, json),
+        Some(Command::Freeup { yes, json }) => cmd_freeup(yes, json),
+        Some(Command::Memory { free, json }) => cmd_memory(free, json),
         Some(Command::Uninstall { json, measure }) => {
             let mut v = uninstall::list();
             if measure {
                 uninstall::measure(&mut v);
-                v.sort_by(|a, b| b.size.cmp(&a.size));
+                v.sort_by_key(|a| std::cmp::Reverse(a.size));
             }
             if json {
                 println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
@@ -223,6 +247,7 @@ fn tab_index(t: StartTab) -> usize {
         StartTab::Uninstall => tui::TAB_UNINSTALL,
         StartTab::Tweaks => tui::TAB_TWEAKS,
         StartTab::Doctor => tui::TAB_DOCTOR,
+        StartTab::Freeup => tui::TAB_FREEUP,
         StartTab::Backups => tui::TAB_BACKUPS,
     }
 }
@@ -265,6 +290,93 @@ fn cmd_clean(tier: Tier, yes: bool, json: bool) -> i32 {
         if !yes {
             eprintln!("(analysis only - add --yes to clean)");
         }
+    }
+    0
+}
+
+fn cmd_freeup(yes: bool, json: bool) -> i32 {
+    let rep = if yes { quick::run(|_, _, _| {}) } else { quick::analyze() };
+    if json {
+        println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
+        return 0;
+    }
+    for it in &rep.items {
+        println!("{:<56}{:>10}  {}", util::ellipsize(&it.name, 55), util::fmt_size(it.bytes), it.note.clone().unwrap_or_default());
+    }
+    println!(
+        "\n{} disk: {}{}",
+        if rep.dry_run { "Could free" } else { "Freed" },
+        util::fmt_size(rep.disk_bytes),
+        if rep.dry_run { String::new() } else { format!(" in {} files", rep.disk_files) }
+    );
+    let m = &rep.memory;
+    if m.dry_run {
+        println!("RAM: {} (now {} available)", m.note, util::fmt_size(m.before_available));
+    } else if m.freed > 0 {
+        println!(
+            "RAM: freed {} (available {} -> {}){}",
+            util::fmt_size(m.freed),
+            util::fmt_size(m.before_available),
+            util::fmt_size(m.after_available),
+            if m.note.is_empty() { String::new() } else { format!(" - {}", m.note) }
+        );
+    } else {
+        println!(
+            "RAM: available unchanged ({} background process(es) trimmed, {} of cached pages) - {}",
+            m.processes,
+            util::fmt_size(m.trimmed_bytes),
+            m.note
+        );
+    }
+    if !yes {
+        println!("(analysis only - add --yes to clean and free memory)");
+    }
+    0
+}
+
+fn cmd_memory(free: bool, json: bool) -> i32 {
+    if free {
+        let r = util::mem::free();
+        if json {
+            println!("{}", serde_json::to_string_pretty(&r).unwrap_or_default());
+            return 0;
+        }
+        if r.dry_run {
+            println!("Dry run: {}", r.note);
+            println!("Available RAM: {}", util::fmt_size(r.before_available));
+        } else {
+            println!("Available RAM: {} -> {}", util::fmt_size(r.before_available), util::fmt_size(r.after_available));
+            println!("Freed: {}", util::fmt_size(r.freed));
+            if r.processes > 0 {
+                println!("Trimmed {} background process(es): {} of cached pages released", r.processes, util::fmt_size(r.trimmed_bytes));
+            }
+            if !r.note.is_empty() {
+                println!("Note: {}", r.note);
+            }
+        }
+        return 0;
+    }
+    let info = util::mem::info(15);
+    if json {
+        println!("{}", serde_json::to_string_pretty(&info).unwrap_or_default());
+        return 0;
+    }
+    println!(
+        "RAM: {} used of {} ({} available, {:.0}%)",
+        util::fmt_size(info.used),
+        util::fmt_size(info.total),
+        util::fmt_size(info.available),
+        info.used as f64 / info.total.max(1) as f64 * 100.0
+    );
+    println!("\nTop {} memory users:", info.processes.len());
+    for p in &info.processes {
+        println!(
+            "{:>10}  {:<32} pid {:<7}{}",
+            util::fmt_size(p.bytes),
+            util::ellipsize(&p.name, 31),
+            p.pid,
+            if p.protected { "protected" } else { "" }
+        );
     }
     0
 }

@@ -2,6 +2,20 @@
 
 Generated from `broom clean --tier nuclear --json`. Tiers: **Quick** ⊂ **Deep** ⊂ **Nuclear**. Every item supports a read-only analysis.
 
+## Quick Free Up & Memory
+
+`broom freeup` (TUI: **Free up** tab → *Quick Free Up*) runs every **Quick**-tier item below and then releases reclaimable RAM. Without `--yes` it only analyzes. On Windows a real run creates a restore point and registry backup first (as admin).
+
+`broom memory` shows RAM use and the top memory consumers; `broom memory --free` releases cached memory the safe way:
+
+| OS | What it does | Needs |
+|---|---|---|
+| Windows | Empties working sets of background processes (≥24 MB, foreground app/system processes/Broom skipped), flushes modified pages and purges the standby list | admin for the standby purge |
+| Linux | `sync`, then drops page cache, dentries and inodes via `/proc/sys/vm/drop_caches` | root (`sudo broom`) |
+| macOS | `sync` and `purge` | admin for `purge` on some setups |
+
+No process is killed and no user data is touched. With `--dry-run` (or F2 in the TUI) nothing is trimmed; Broom only reports what it would do.
+
 macOS (20 items) and Linux (17 items) catalogs are listed by `broom clean --tier nuclear` on those systems. Exact paths and rules: see `src/clean/`.
 
 ## System junk

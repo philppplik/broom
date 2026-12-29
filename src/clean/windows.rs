@@ -30,10 +30,13 @@ fn clear_many(paths: impl IntoIterator<Item = PathBuf>, w: &Walk) -> Outcome {
 /// also after trying System32/SysWOW64/SysArm32 and Program Files/(x86)/(Arm) variants.
 pub fn path_missing(path: &str) -> bool {
     let p = util::expand_env(path.trim().trim_matches('"').trim());
-    if p.contains('%') || p.len() < 4 || !p.as_bytes()[0].is_ascii_alphabetic() || &p[1..3] != ":\\" {
+    let b = p.as_bytes();
+    // Byte checks: never slice a possibly multi-byte UTF-8 string at a fixed offset.
+    if p.contains('%') || b.len() < 4 || !b[0].is_ascii_alphabetic() || b[1] != b':' || b[2] != b'\\' {
         return false;
     }
-    let lower = p.to_lowercase();
+    // ASCII-only lowercasing keeps byte offsets identical to `p`.
+    let lower = p.to_ascii_lowercase();
     if lower.contains("\\windowsapps\\") {
         return false;
     }
@@ -76,10 +79,12 @@ pub fn exe_from_command(cmd: &str) -> Option<String> {
     if let Some(rest) = c.strip_prefix('"') {
         return rest.find('"').map(|e| rest[..e].to_string()).filter(|s| !s.is_empty());
     }
-    let lower = c.to_lowercase();
-    if !(c.len() > 3 && &c[1..3] == ":\\") {
+    let b = c.as_bytes();
+    if !(b.len() > 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\') {
         return None;
     }
+    // ASCII-only lowercasing keeps byte offsets identical to `c`.
+    let lower = c.to_ascii_lowercase();
     for ext in [".exe", ".com", ".bat", ".cmd", ".msc", ".cpl", ".lnk"] {
         let mut from = 0;
         while let Some(i) = lower[from..].find(ext) {
@@ -419,7 +424,7 @@ fn old_drivers() -> Outcome {
         if g.len() < 2 {
             continue;
         }
-        g.sort_by(|a, b| ver(&b.version).cmp(&ver(&a.version)));
+        g.sort_by_key(|d| std::cmp::Reverse(ver(&d.version)));
         for old in g.iter().skip(1) {
             let folder = Path::new(old.original_file_name.as_deref().unwrap_or("")).parent().map(|p| p.to_path_buf()).unwrap_or_default();
             let size = bfs::size_of(&folder);
@@ -1137,5 +1142,13 @@ mod tests {
         assert!(!path_missing(r"Z:\nope\x.exe")); // drive absent -> never judged
         assert!(!path_missing("shell32.dll"));
         assert!(path_missing(r"C:\Windows\definitely-not-here-broom.exe"));
+    }
+    #[test]
+    fn unicode_paths_never_panic() {
+        // Multi-byte characters right after the drive prefix used to panic on byte slicing.
+        assert!(!path_missing("C:\u{e9}"));
+        assert!(!path_missing("C:\u{130}\u{1e9e}\\x.exe"));
+        assert_eq!(exe_from_command("C:\u{e9}").as_deref(), None);
+        assert_eq!(exe_from_command("C:\\\u{e9}\\tool.exe -x").as_deref(), Some("C:\\\u{e9}\\tool.exe"));
     }
 }

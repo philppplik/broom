@@ -314,7 +314,7 @@ fn project_artifacts() -> Outcome {
         ("zig-cache", &["build.zig"]),
         (".zig-cache", &["build.zig"]),
     ];
-    let month = std::time::SystemTime::now() - std::time::Duration::from_secs(30 * 86_400);
+    let month = std::time::SystemTime::now().checked_sub(std::time::Duration::from_secs(30 * 86_400));
     let mut o = Outcome::default();
     let mut n = 0;
     for h in util::profiles() {
@@ -360,15 +360,12 @@ fn project_artifacts() -> Outcome {
                                     dir.join(m).exists()
                                 }
                             });
-                        let stale = md.modified().map(|m| m < month).unwrap_or(false);
+                        let stale = md.modified().ok().zip(month).map(|(m, cutoff)| m < cutoff).unwrap_or(false);
                         if marker_ok && stale {
                             // project root bypasses the personal-folder guard on purpose: only build output is touched
                             let mut f = bfs::Freed::default();
-                            bfs::walk_files(&p, &Walk::all(), &mut |file, fmd| {
-                                if bfs::dry() || std::fs::remove_file(file).is_ok() {
-                                    f.bytes += fmd.len();
-                                    f.files += 1;
-                                }
+                            bfs::walk_files(&p, &Walk::all(), &mut |file, _| {
+                                f += bfs::remove_file(file);
                             });
                             if !bfs::dry() {
                                 bfs::remove_empty_dirs(&p);

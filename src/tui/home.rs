@@ -6,12 +6,13 @@ use super::{Cmd, Ctx, Job, Tab};
 use crate::util;
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Style, Stylize};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
-const ACTIONS: [(&str, &str, usize); 5] = [
+const ACTIONS: [(&str, &str, usize); 6] = [
+    ("Free up", "Quick Free Up: disk junk + RAM in one key, or trim memory only", super::TAB_FREEUP),
     ("Clean", "See how much junk can go - analysis is read-only", super::TAB_CLEAN),
     ("Uninstall", "Biggest programs first, with leftovers hunting", super::TAB_UNINSTALL),
     ("Doctor", "Health check with fixes tailored to this hardware", super::TAB_DOCTOR),
@@ -126,10 +127,9 @@ impl Tab for Home {
         // quick actions
         let rows: Vec<Line<'static>> = ACTIONS
             .iter()
-            .enumerate()
-            .map(|(i, (n, d, _))| {
+            .map(|(n, d, tab)| {
                 Line::from(vec![
-                    Span::styled(format!(" {} ", i + 2), Style::new().fg(ACCENT2).bold()),
+                    Span::styled(format!(" {} ", tab + 1), Style::new().fg(ACCENT2).bold()),
                     Span::styled(format!("{n:<10}"), Style::new().fg(ACCENT).bold()),
                     Span::styled(d.to_string(), Style::new().fg(TEXT)),
                 ])

@@ -82,6 +82,11 @@ pub fn categories() -> Vec<&'static str> {
     vec!["System junk", "Updates & installers", "Browsers & apps", "Developer", "Registry", "Privacy"]
 }
 
+/// The Quick tier: safe everyday items that need no decisions (Quick Free Up and `--tier quick`).
+pub fn quick_items() -> Vec<Item> {
+    catalog().into_iter().filter(|i| i.tier == 1 && i.risk != Risk::Aggressive).collect()
+}
+
 /// Run one item, measuring by free-space delta where needed.
 pub fn execute(item: &Item) -> Outcome {
     let root = bfs::system_root();
