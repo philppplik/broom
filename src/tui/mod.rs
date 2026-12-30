@@ -15,10 +15,10 @@ use crate::util::{self, fs as bfs};
 use crossterm::event::{
     self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Color, Modifier, Style, Stylize};
 use ratatui::text::{Line, Span, Text};
-use ratatui::widgets::{Clear, Paragraph, Wrap};
+use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
 use ratatui::Frame;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::time::{Duration, Instant};
@@ -411,7 +411,9 @@ impl App {
     }
 
     fn draw(&mut self, f: &mut Frame) {
-        let [header, tabs, body, status, footer] = Layout::vertical([
+        let [header, _, tabs, _, body, status, footer] = Layout::vertical([
+            Constraint::Length(1),
+            Constraint::Length(1),
             Constraint::Length(1),
             Constraint::Length(1),
             Constraint::Min(5),
@@ -421,12 +423,12 @@ impl App {
         .areas(f.area());
         self.draw_header(f, header);
         self.draw_tabs(f, tabs);
-        self.body = body;
+        self.body = body.inner(Margin { horizontal: 1, vertical: 0 });
         let a = self.active;
-        self.tabs[a].render(f, body, &self.ctx);
+        self.tabs[a].render(f, self.body, &self.ctx);
         self.draw_status(f, status);
         let mut h = self.tabs[a].hints();
-        h.extend_from_slice(&[("Tab/1-7", "tabs"), ("F2", "dry run"), ("?", "help"), ("q", "quit")]);
+        h.extend_from_slice(&[("Tab", "tabs"), ("F2", "dry run"), ("?", "help"), ("q", "quit")]);
         f.render_widget(Paragraph::new(hints(&h)), footer);
         match &self.modal {
             Some(Modal::Confirm(_, c)) => draw_confirm(f, c),
@@ -439,47 +441,74 @@ impl App {
     fn draw_header(&self, f: &mut Frame, area: Rect) {
         let sys = bfs::system_root();
         let disk = util::sys::disks().into_iter().find(|d| sys.starts_with(&d.mount) || d.mount == sys);
+        let sep = Style::new().fg(BORDER);
+        let dry = bfs::dry();
+        let badge = if self.ctx.admin { " ADMIN " } else { " LIMITED " };
+        let badge_w = text_width(badge) + if dry { 1 + " DRY RUN ".len() } else { 0 };
         let mut spans = vec![
-            Span::styled(" ▌BROOM ", Style::new().fg(Color::Black).bg(ACCENT).bold()),
-            Span::styled(format!(" v{} ", util::VERSION), Style::new().fg(DIM)),
-            Span::styled(format!(" {} ", self.os_line), Style::new().fg(TEXT)),
+            Span::raw(" "),
+            Span::styled(" BROOM ", Style::new().fg(INK).bg(ACCENT).add_modifier(Modifier::BOLD)),
+            Span::styled(format!(" v{}", util::VERSION), Style::new().fg(DIM)),
         ];
+        // Room between the brand and the status badges; drop or shorten parts to fit narrow terminals.
+        let mut room = (area.width as usize).saturating_sub(1 + 7 + 1 + util::VERSION.len() + badge_w + 2);
+        if room >= 6 {
+            let os_avail = room.saturating_sub(5);
+            if os_avail >= 8 {
+                let shown = clip(&self.os_line, os_avail);
+                let w = text_width(&shown);
+                spans.push(Span::styled("  ·  ", sep));
+                spans.push(Span::styled(shown, Style::new().fg(TEXT)));
+                room -= 5 + w;
+            }
+        }
         if let Some(d) = disk {
             let used = 1.0 - d.free as f64 / d.total.max(1) as f64;
-            spans.push(Span::styled(format!(" {} ", d.mount.display()), Style::new().fg(TEXT)));
-            spans.push(Span::styled(bar(used, 10), Style::new().fg(bar_color(used))));
-            spans.push(Span::styled(format!(" {} free ", util::fmt_size(d.free)), Style::new().fg(TEXT)));
+            let mount = clip(&d.mount.display().to_string(), 12);
+            let tail = format!("{} free", util::fmt_size(d.free));
+            let need = 5 + text_width(&mount) + 1 + 10 + 1 + text_width(&tail);
+            if room >= need {
+                spans.push(Span::styled("  ·  ", sep));
+                spans.push(Span::styled(mount, Style::new().fg(TEXT)));
+                spans.push(Span::raw(" "));
+                spans.push(Span::styled(bar(used, 10), Style::new().fg(bar_color(used))));
+                spans.push(Span::styled(format!(" {tail}"), Style::new().fg(DIM)));
+            }
         }
+        spans.push(Span::raw("  "));
         if self.ctx.admin {
-            spans.push(Span::styled(" ADMIN ", Style::new().fg(Color::Black).bg(OK)));
+            spans.push(Span::styled(badge, Style::new().fg(INK).bg(OK).add_modifier(Modifier::BOLD)));
         } else {
-            spans.push(Span::styled(" LIMITED ", Style::new().fg(Color::Black).bg(WARN)));
+            spans.push(Span::styled(badge, Style::new().fg(INK).bg(WARN)));
         }
-        if bfs::dry() {
+        if dry {
             spans.push(Span::raw(" "));
-            spans.push(Span::styled(" DRY RUN ", Style::new().fg(Color::Black).bg(Color::Magenta).bold()));
+            spans.push(Span::styled(" DRY RUN ", Style::new().fg(INK).bg(ACCENT2).add_modifier(Modifier::BOLD)));
         }
         f.render_widget(Paragraph::new(Line::from(spans)), area);
     }
 
     fn draw_tabs(&mut self, f: &mut Frame, area: Rect) {
         self.tab_rects.clear();
+        let bar = Style::new().bg(SURFACE);
+        f.render_widget(Block::new().style(bar), area);
         let mut x = area.x + 1;
-        let mut spans = vec![Span::raw(" ")];
+        let mut spans = vec![Span::styled(" ", bar)];
         for (i, t) in self.tabs.iter().enumerate() {
-            let label = format!(" {} {} ", i + 1, t.title());
-            let w = label.chars().count() as u16;
+            let num = format!(" {} ", i + 1);
+            let name = format!("{} ", t.title());
+            let w = (num.chars().count() + name.chars().count()) as u16;
             self.tab_rects.push(Rect::new(x, area.y, w, 1));
-            x += w + 1;
-            let style = if i == self.active {
-                Style::new().fg(Color::Black).bg(ACCENT2).add_modifier(Modifier::BOLD)
+            x += w;
+            if i == self.active {
+                spans.push(Span::styled(format!("{num}{name}"), Style::new().fg(INK).bg(ACCENT).add_modifier(Modifier::BOLD)));
             } else if self.tabs[i].busy(0).is_some() {
-                Style::new().fg(ACCENT)
+                spans.push(Span::styled(num, Style::new().fg(ACCENT).bg(SURFACE)));
+                spans.push(Span::styled(name, Style::new().fg(ACCENT).bg(SURFACE).add_modifier(Modifier::BOLD)));
             } else {
-                Style::new().fg(TEXT)
-            };
-            spans.push(Span::styled(label, style));
-            spans.push(Span::raw(" "));
+                spans.push(Span::styled(num, Style::new().fg(DIM).bg(SURFACE)));
+                spans.push(Span::styled(name, Style::new().fg(TEXT).bg(SURFACE)));
+            }
         }
         f.render_widget(Paragraph::new(Line::from(spans)), area);
     }
@@ -508,12 +537,12 @@ fn draw_confirm(f: &mut Frame, c: &Confirm) {
     let mut lines = c.body.clone();
     lines.push(Line::default());
     lines.push(Line::from(vec![
-        Span::styled(format!(" Y  {} ", c.yes), Style::new().fg(Color::Black).bg(if c.danger { BAD } else { OK }).bold()),
+        Span::styled(format!(" Y  {} ", c.yes), Style::new().fg(INK).bg(if c.danger { BAD } else { OK }).add_modifier(Modifier::BOLD)),
         Span::raw("   "),
-        Span::styled(" N  Cancel ", Style::new().fg(Color::Black).bg(DIM)),
+        Span::styled(" N  Cancel ", Style::new().fg(TEXT).bg(SURFACE)),
     ]));
     let block = if c.danger { block(&c.title).border_style(Style::new().fg(BAD)) } else { focused_block(&c.title) };
-    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }).block(block), area);
+    f.render_widget(Paragraph::new(lines).style(Style::new().fg(TEXT)).wrap(Wrap { trim: false }).block(block), area);
 }
 
 fn draw_info(f: &mut Frame, title: &str, lines: &[Line<'static>], scroll: u16) {
@@ -521,6 +550,7 @@ fn draw_info(f: &mut Frame, title: &str, lines: &[Line<'static>], scroll: u16) {
     f.render_widget(Clear, area);
     f.render_widget(
         Paragraph::new(Text::from(lines.to_vec()))
+            .style(Style::new().fg(TEXT))
             .wrap(Wrap { trim: false })
             .scroll((scroll, 0))
             .block(focused_block(title).title_bottom(Line::from(" ↑↓ scroll · Esc close ").fg(DIM))),
@@ -549,5 +579,5 @@ fn draw_help(f: &mut Frame, tab_hints: &[(&str, &str)]) {
     for (k, d) in tab_hints {
         l.push(Line::from(vec![Span::styled(format!("  {k:<16}"), Style::new().fg(ACCENT2)), Span::raw(d.to_string())]));
     }
-    f.render_widget(Paragraph::new(l).block(focused_block("Help")), area);
+    f.render_widget(Paragraph::new(l).style(Style::new().fg(TEXT)).block(focused_block("Help")), area);
 }

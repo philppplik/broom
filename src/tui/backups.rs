@@ -6,7 +6,7 @@ use super::{Cmd, Confirm, Ctx, Tab};
 use crate::util::{self, fs as bfs};
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
@@ -91,28 +91,24 @@ impl Tab for BackupsTab {
     }
 
     fn render(&mut self, f: &mut Frame, area: Rect, _ctx: &Ctx) {
-        let [tabs, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(4)]).areas(area);
-        let mut spans = Vec::new();
-        for (i, v) in VIEWS.iter().enumerate() {
-            spans.push(if i == self.view {
-                Span::styled(format!(" {v} "), Style::new().fg(Color::Black).bg(ACCENT))
-            } else {
-                Span::styled(format!(" {v} "), Style::new().fg(TEXT))
-            });
-            spans.push(Span::raw(" "));
-        }
-        spans.push(Span::styled("  ← → switch view", Style::new().fg(DIM)));
-        f.render_widget(Paragraph::new(Line::from(spans)), tabs);
+        let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
+        f.render_widget(Paragraph::new(subviews(&VIEWS, self.view)), tabs);
         match self.view {
             0 => {
+                let budget = content_width(body);
+                let count_w = 22;
+                let name_w = budget.saturating_sub(1 + 18 + count_w).max(10);
                 let rows = self
                     .journal
                     .iter()
                     .map(|e| {
                         Line::from(vec![
-                            Span::styled(format!(" {:<18}", e.time), Style::new().fg(DIM)),
-                            Span::styled(format!("{:<60}", util::ellipsize(&e.name, 59)), Style::new().fg(Color::White)),
-                            Span::styled(format!("{} value(s) recorded", e.restore.len()), Style::new().fg(DIM)),
+                            Span::styled(format!(" {}", fit(&e.time, 18)), Style::new().fg(DIM)),
+                            Span::styled(fit(&e.name, name_w), Style::new().fg(BRIGHT)),
+                            Span::styled(
+                                format!(" {}", fit(&format!("{} value(s) recorded", e.restore.len()), count_w - 1)),
+                                Style::new().fg(DIM),
+                            ),
                         ])
                     })
                     .collect();
@@ -125,12 +121,15 @@ impl Tab for BackupsTab {
             }
             1 | 2 => {
                 let (list, what) = if self.view == 1 { (&self.regs, "registry backup") } else { (&self.quarantine, "quarantine") };
+                let budget = content_width(body);
+                let count_w = 16;
+                let name_w = 60usize.min(budget.saturating_sub(1 + count_w + 10)).max(12);
                 let rows = list
                     .iter()
                     .map(|b| {
                         Line::from(vec![
-                            Span::styled(format!(" {:<50}", util::ellipsize(&pretty(&b.name), 49)), Style::new().fg(Color::White)),
-                            Span::styled(format!("{:>5} item(s)  ", b.count), Style::new().fg(DIM)),
+                            Span::styled(format!(" {}", fit(&pretty(&b.name), name_w)), Style::new().fg(BRIGHT)),
+                            Span::styled(format!(" {:>5} item(s)  ", b.count), Style::new().fg(DIM)),
                             size_span(b.bytes, true),
                         ])
                     })
@@ -218,7 +217,10 @@ impl Tab for BackupsTab {
                 l.push(Line::default());
                 l.push(Line::from(format!("Data folder: {}   (o opens it)", util::data_dir().display())).fg(DIM));
                 l.push(Line::from(format!("This session's log: {}", util::log_path().display())).fg(DIM));
-                f.render_widget(Paragraph::new(l).wrap(Wrap { trim: false }).block(focused_block("About & credits")), body);
+                f.render_widget(
+                    Paragraph::new(l).style(Style::new().fg(TEXT)).wrap(Wrap { trim: false }).block(focused_block("About & credits")),
+                    body,
+                );
             }
         }
     }

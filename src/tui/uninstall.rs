@@ -7,7 +7,7 @@ use crate::uninstall::{self, startup, Confidence, Kind, Leftover, Program, Unins
 use crate::util::{self, fs as bfs};
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
@@ -152,28 +152,41 @@ impl UninstallTab {
 
     fn render_programs(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
         let [main, detail] = Layout::vertical([Constraint::Min(6), Constraint::Length(7)]).areas(area);
+        let budget = content_width(main);
+        let flags_w = 8;
+        let date_w = if budget >= 86 { 12 } else { 0 };
+        let pub_w = if budget >= 108 { 24 } else { 0 };
+        let name_w = budget.saturating_sub(4 + 1 + 7 + 10 + date_w + pub_w + if pub_w > 0 { 1 } else { 0 } + flags_w);
         let rows: Vec<Line<'static>> = self
             .shown
             .iter()
             .map(|i| {
                 let p = &self.programs[*i];
-                let name_style = if p.protected { Style::new().fg(DIM) } else { Style::new().fg(Color::White) };
-                Line::from(vec![
+                let name_style = if p.protected { Style::new().fg(DIM) } else { Style::new().fg(BRIGHT) };
+                let flag = if p.running {
+                    Span::styled(format!(" {}", fit("running", 7)), Style::new().fg(WARN))
+                } else if p.protected {
+                    Span::styled(format!(" {}", fit("system", 7)), Style::new().fg(DIM))
+                } else if p.can_quiet() {
+                    Span::styled(format!(" {}", fit("silent", 7)), Style::new().fg(OK))
+                } else {
+                    Span::raw(fit("", flags_w))
+                };
+                let mut spans = vec![
                     checkbox(self.marks.contains(&p.id)),
-                    Span::styled(format!("{:<46}", util::ellipsize(&p.name, 45)), name_style),
-                    Span::styled(format!("{:<7}", p.kind.label()), Style::new().fg(ACCENT)),
+                    Span::styled(fit(&p.name, name_w), name_style),
+                    Span::raw(" "),
+                    Span::styled(fit(p.kind.label(), 7), Style::new().fg(ACCENT)),
                     size_span(p.size, p.measured),
-                    Span::styled(format!("  {:<10}", p.installed), Style::new().fg(DIM)),
-                    Span::styled(format!(" {:<26}", util::ellipsize(&p.publisher, 25)), Style::new().fg(DIM)),
-                    if p.running { Span::styled(" running", Style::new().fg(WARN)) } else { Span::raw("") },
-                    if p.protected {
-                        Span::styled(" system", Style::new().fg(DIM))
-                    } else if p.can_quiet() {
-                        Span::styled(" silent", Style::new().fg(OK))
-                    } else {
-                        Span::raw("")
-                    },
-                ])
+                ];
+                if date_w > 0 {
+                    spans.push(Span::styled(format!("  {}", fit(&p.installed, date_w - 2)), Style::new().fg(DIM)));
+                }
+                if pub_w > 0 {
+                    spans.push(Span::styled(format!(" {}", fit(&p.publisher, pub_w)), Style::new().fg(DIM)));
+                }
+                spans.push(flag);
+                Line::from(spans)
             })
             .collect();
         let total: u64 = self.shown.iter().map(|i| self.programs[*i].size).sum();
@@ -234,24 +247,36 @@ impl UninstallTab {
 
     fn render_startup(&mut self, f: &mut Frame, area: Rect) {
         let [main, detail] = Layout::vertical([Constraint::Min(6), Constraint::Length(5)]).areas(area);
+        let budget = content_width(main);
+        let loc_w = if budget >= 92 { 26 } else { 0 };
+        let broken_w = 15;
+        let cmd_w = if budget >= 112 { 50usize.min(budget.saturating_sub(7 + loc_w + broken_w + 28)) } else { 0 };
+        let name_w = budget.saturating_sub(7 + 1 + loc_w + broken_w + cmd_w);
         let rows: Vec<Line<'static>> = self
             .startup
             .iter()
             .map(|s| {
-                Line::from(vec![
+                let mut spans = vec![
                     if s.enabled {
                         Span::styled(" ● on  ", Style::new().fg(OK))
                     } else {
                         Span::styled(" ○ off ", Style::new().fg(DIM))
                     },
-                    Span::styled(
-                        format!("{:<40}", util::ellipsize(&s.name, 39)),
-                        Style::new().fg(if s.enabled { Color::White } else { TEXT }),
-                    ),
-                    Span::styled(format!("{:<26}", s.location), Style::new().fg(DIM)),
-                    if s.broken { Span::styled("target missing ", Style::new().fg(BAD)) } else { Span::raw("") },
-                    Span::styled(util::ellipsize(&s.command, 70), Style::new().fg(DIM)),
-                ])
+                    Span::styled(fit(&s.name, name_w), Style::new().fg(if s.enabled { BRIGHT } else { TEXT })),
+                    Span::raw(" "),
+                ];
+                if loc_w > 0 {
+                    spans.push(Span::styled(format!(" {}", fit(&s.location, loc_w - 1)), Style::new().fg(DIM)));
+                }
+                if s.broken {
+                    spans.push(Span::styled(format!(" {}", fit("target missing", broken_w - 1)), Style::new().fg(BAD)));
+                } else {
+                    spans.push(Span::raw(fit("", broken_w)));
+                }
+                if cmd_w > 0 {
+                    spans.push(Span::styled(format!(" {}", fit(&s.command, cmd_w - 1)), Style::new().fg(DIM)));
+                }
+                Line::from(spans)
             })
             .collect();
         let on = self.startup.iter().filter(|s| s.enabled).count();
@@ -273,23 +298,23 @@ impl UninstallTab {
     fn render_review(&mut self, f: &mut Frame, area: Rect) {
         let Some(rv) = self.review.as_mut() else { return };
         let [main, detail] = Layout::vertical([Constraint::Min(6), Constraint::Length(4)]).areas(area);
+        let budget = content_width(main);
+        let path_w = budget.saturating_sub(4 + 8 + 10 + 10 + 2);
         let rows: Vec<Line<'static>> = rv
             .items
             .iter()
             .enumerate()
             .map(|(i, l)| {
+                let kind = format!("{:?}", l.kind).split([' ', '{']).next().unwrap_or("").to_string();
                 Line::from(vec![
                     checkbox(rv.sel[i]),
                     match l.confidence {
-                        Confidence::High => Span::styled("HIGH    ", Style::new().fg(OK)),
-                        Confidence::Medium => Span::styled("MEDIUM  ", Style::new().fg(WARN)),
+                        Confidence::High => Span::styled(fit("HIGH", 8), Style::new().fg(OK)),
+                        Confidence::Medium => Span::styled(fit("MEDIUM", 8), Style::new().fg(WARN)),
                     },
-                    Span::styled(
-                        format!("{:<10}", format!("{:?}", l.kind).split([' ', '{']).next().unwrap_or("").to_string()),
-                        Style::new().fg(ACCENT),
-                    ),
+                    Span::styled(fit(&kind, 10), Style::new().fg(ACCENT)),
                     size_span(l.size, true),
-                    Span::raw(format!("  {}", util::ellipsize(&l.path, 90))),
+                    Span::raw(format!("  {}", fit(&l.path, path_w))),
                 ])
             })
             .collect();
@@ -368,23 +393,9 @@ impl Tab for UninstallTab {
     }
 
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
-        let [tabs, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(4)]).areas(area);
-        let v = |i: usize, t: &str| {
-            if self.view == i && self.review.is_none() {
-                Span::styled(format!(" {t} "), Style::new().fg(Color::Black).bg(ACCENT))
-            } else {
-                Span::styled(format!(" {t} "), Style::new().fg(TEXT))
-            }
-        };
-        f.render_widget(
-            Paragraph::new(Line::from(vec![
-                v(0, "Programs"),
-                Span::raw(" "),
-                v(1, "Startup"),
-                Span::styled("   ← → switch view", Style::new().fg(DIM)),
-            ])),
-            tabs,
-        );
+        let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
+        let active = if self.review.is_some() { usize::MAX } else { self.view };
+        f.render_widget(Paragraph::new(subviews(&["Programs", "Startup"], active)), tabs);
         if self.review.is_some() {
             self.render_review(f, body);
         } else if self.view == 0 {

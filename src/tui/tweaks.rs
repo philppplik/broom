@@ -7,7 +7,7 @@ use crate::tweaks::{self, dns, State, Tweak};
 use crate::util::{self, Risk};
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
@@ -148,6 +148,11 @@ impl TweaksTab {
 
     fn render_tweaks(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
         let [main, detail] = Layout::vertical([Constraint::Min(6), Constraint::Length(7)]).areas(area);
+        let budget = content_width(main);
+        let source_w = if budget >= 118 { 8 } else { 0 };
+        let restart_w = 8;
+        let cat_w = if budget >= 96 { 20 } else { 0 };
+        let name_w = budget.saturating_sub(4 + 2 + 2 + 1 + cat_w + 10 + source_w + restart_w);
         let rows: Vec<Line<'static>> = self
             .shown
             .iter()
@@ -163,16 +168,24 @@ impl TweaksTab {
                     Some(_) => Span::styled(" ⚠", Style::new().fg(WARN)),
                     None => Span::raw("  "),
                 };
-                Line::from(vec![
-                    checkbox(self.marks.contains(i)),
-                    st,
-                    Span::styled(format!("{:<58}", util::ellipsize(&t.name, 57)), Style::new().fg(Color::White)),
-                    hint,
-                    Span::styled(format!(" {:<22}", t.category), Style::new().fg(DIM)),
-                    risk_span(t.risk),
-                    Span::styled(format!("{:<8}", t.source), Style::new().fg(if t.source == "Broom" { ACCENT } else { Color::Magenta })),
-                    if t.restart { Span::styled("restart", Style::new().fg(DIM)) } else { Span::raw("") },
-                ])
+                let mut spans =
+                    vec![checkbox(self.marks.contains(i)), st, Span::styled(fit(&t.name, name_w), Style::new().fg(BRIGHT)), hint];
+                if cat_w > 0 {
+                    spans.push(Span::styled(format!(" {} ", fit(&t.category, cat_w - 2)), Style::new().fg(DIM)));
+                }
+                spans.push(risk_span(t.risk));
+                if source_w > 0 {
+                    spans.push(Span::styled(
+                        format!(" {}", fit(t.source, source_w - 1)),
+                        Style::new().fg(if t.source == "Broom" { ACCENT } else { SOURCE }),
+                    ));
+                }
+                if t.restart {
+                    spans.push(Span::styled(format!(" {}", fit("restart", restart_w - 1)), Style::new().fg(DIM)));
+                } else {
+                    spans.push(Span::raw(fit("", restart_w)));
+                }
+                Line::from(spans)
             })
             .collect();
         let applied = self.states.iter().filter(|s| **s == State::Applied).count();
@@ -216,25 +229,33 @@ impl TweaksTab {
     #[cfg(windows)]
     fn render_bloat(&mut self, f: &mut Frame, area: Rect) {
         let [main, detail] = Layout::vertical([Constraint::Min(6), Constraint::Length(5)]).areas(area);
+        let budget = content_width(main);
+        let cat_w = if budget >= 86 { 18 } else { 0 };
+        let cat_cell = if cat_w > 0 { cat_w + 1 } else { 0 };
+        let desc_w = if budget >= 106 { 60usize.min(budget.saturating_sub(4 + 11 + cat_cell + 1 + 30)) } else { 0 };
+        let desc_cell = if desc_w > 0 { desc_w + 1 } else { 0 };
+        let name_w = budget.saturating_sub(4 + 11 + cat_cell + desc_cell).max(12);
         let rows: Vec<Line<'static>> = self
             .bloat
             .iter()
             .enumerate()
             .map(|(i, b)| {
-                Line::from(vec![
+                let mut spans = vec![
                     checkbox(self.bmarks.contains(&i)),
                     if b.installed {
-                        Span::styled("installed  ", Style::new().fg(WARN))
+                        Span::styled(fit("installed", 11), Style::new().fg(WARN))
                     } else {
-                        Span::styled("removed    ", Style::new().fg(DIM))
+                        Span::styled(fit("removed", 11), Style::new().fg(DIM))
                     },
-                    Span::styled(
-                        format!("{:<34}", util::ellipsize(&b.name, 33)),
-                        Style::new().fg(if b.installed { Color::White } else { DIM }),
-                    ),
-                    Span::styled(format!("{:<20}", b.category), Style::new().fg(DIM)),
-                    Span::styled(util::ellipsize(&b.desc, 80), Style::new().fg(TEXT)),
-                ])
+                    Span::styled(fit(&b.name, name_w), Style::new().fg(if b.installed { BRIGHT } else { DIM })),
+                ];
+                if cat_w > 0 {
+                    spans.push(Span::styled(format!(" {}", fit(&b.category, cat_w)), Style::new().fg(DIM)));
+                }
+                if desc_w > 0 {
+                    spans.push(Span::styled(format!(" {}", fit(&b.desc, desc_w)), Style::new().fg(TEXT)));
+                }
+                Line::from(spans)
             })
             .collect();
         let inst = self.bloat.iter().filter(|b| b.installed).count();
@@ -256,7 +277,7 @@ impl TweaksTab {
     }
 
     fn render_dns(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
-        let [info, main] = Layout::vertical([Constraint::Length(3), Constraint::Min(6)]).areas(area);
+        let [info, main] = Layout::vertical([Constraint::Length(5), Constraint::Min(6)]).areas(area);
         let cur = if self.dns_current.is_empty() { "unknown".into() } else { self.dns_current.join(", ") };
         let known = self
             .dns
@@ -266,13 +287,17 @@ impl TweaksTab {
             .unwrap_or_else(|| "your router / ISP".into());
         f.render_widget(
             Paragraph::new(vec![
-                Line::from(vec![Span::styled("In use: ", Style::new().fg(DIM)), Span::styled(format!("{cur}  ({known})"), Style::new().fg(Color::White).bold())]),
+                Line::from(vec![Span::styled("In use: ", Style::new().fg(DIM)), Span::styled(format!("{cur}  ({known})"), Style::new().fg(BRIGHT).bold())]),
                 Line::from("b benchmarks every provider with real DNS queries from this PC. Enter switches to the selected one, d goes back to automatic.").fg(DIM),
             ])
             .block(block("DNS")),
             info,
         );
         let best = self.dns.iter().filter_map(|p| p.latency).fold(f64::MAX, f64::min);
+        let budget = content_width(main);
+        let sec_w = if budget >= 92 { 18 } else { 0 };
+        let fast_w = if budget >= 78 { 9 } else { 0 };
+        let name_w = 36usize.min(budget.saturating_sub(3 + 12 + 18 + sec_w + fast_w));
         let rows: Vec<Line<'static>> = self
             .dns
             .iter()
@@ -291,17 +316,24 @@ impl TweaksTab {
                     None => Span::styled(format!("{:>11} ", "-"), Style::new().fg(DIM)),
                 };
                 let inuse = self.dns_current.contains(&p.primary);
-                Line::from(vec![
+                let fastest = p.latency.is_some() && (p.latency.unwrap() - best).abs() < 0.01;
+                let mut spans = vec![
                     if inuse { Span::styled(" ● ", Style::new().fg(OK)) } else { Span::raw("   ") },
-                    Span::styled(format!("{:<36}", p.name), Style::new().fg(Color::White)),
+                    Span::styled(fit(&p.name, name_w), Style::new().fg(if inuse { BRIGHT } else { TEXT })),
                     lat,
-                    Span::styled(format!("{:<18}{:<18}", p.primary, p.secondary), Style::new().fg(DIM)),
-                    if p.latency.is_some() && (p.latency.unwrap() - best).abs() < 0.01 {
-                        Span::styled(" fastest", Style::new().fg(OK).bold())
+                    Span::styled(format!(" {}", fit(&p.primary, 17)), Style::new().fg(DIM)),
+                ];
+                if sec_w > 0 {
+                    spans.push(Span::styled(format!(" {}", fit(&p.secondary, sec_w - 1)), Style::new().fg(DIM)));
+                }
+                if fast_w > 0 {
+                    spans.push(if fastest {
+                        Span::styled(format!(" {}", fit("fastest", fast_w - 1)), Style::new().fg(OK).bold())
                     } else {
-                        Span::raw("")
-                    },
-                ])
+                        Span::raw(fit("", fast_w))
+                    });
+                }
+                Line::from(spans)
             })
             .collect();
         let _ = ctx;
@@ -380,18 +412,9 @@ impl Tab for TweaksTab {
     }
 
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
-        let [tabs, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(4)]).areas(area);
-        let mut spans = Vec::new();
-        for (i, v) in self.views().iter().enumerate() {
-            spans.push(if i == self.view {
-                Span::styled(format!(" {v} "), Style::new().fg(Color::Black).bg(ACCENT))
-            } else {
-                Span::styled(format!(" {v} "), Style::new().fg(TEXT))
-            });
-            spans.push(Span::raw(" "));
-        }
-        spans.push(Span::styled("  ← → switch view", Style::new().fg(DIM)));
-        f.render_widget(Paragraph::new(Line::from(spans)), tabs);
+        let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
+        let views = self.views();
+        f.render_widget(Paragraph::new(subviews(&views, self.view)), tabs);
         match self.view_name() {
             "Tweaks" => self.render_tweaks(f, body, ctx),
             #[cfg(windows)]

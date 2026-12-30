@@ -9,7 +9,7 @@ use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Gauge, Paragraph, Wrap};
+use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -210,7 +210,11 @@ impl Tab for CleanTab {
     }
 
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
-        let [main, detail, gauge] = Layout::vertical([Constraint::Min(6), Constraint::Length(5), Constraint::Length(1)]).areas(area);
+        let [main, detail, progress] = Layout::vertical([Constraint::Min(6), Constraint::Length(5), Constraint::Length(1)]).areas(area);
+        let budget = content_width(main);
+        let cat_w = if budget >= 102 { 20 } else { 0 };
+        let note_w = if budget >= 116 { 30usize.min(budget.saturating_sub(4 + cat_w + 10 + 10 + 2 + 36)) } else { 0 };
+        let name_w = budget.saturating_sub(4 + cat_w + 10 + 10 + if note_w > 0 { note_w + 2 } else { 0 });
         let busy_idx = self.running_idx;
         let rows: Vec<Line<'static>> = self
             .items
@@ -223,17 +227,19 @@ impl Tab for CleanTab {
                     (None, _) => Span::styled(format!("{:>10}", "·"), Style::new().fg(DIM)),
                 };
                 let note = self.res[i].as_ref().and_then(|o| o.note.clone()).unwrap_or_default();
-                Line::from(vec![
+                let mut spans = vec![
                     checkbox(self.sel[i]),
-                    Span::styled(
-                        format!("{:<56}", util::ellipsize(it.name, 55)),
-                        Style::new().fg(if self.sel[i] { ratatui::style::Color::White } else { TEXT }),
-                    ),
-                    Span::styled(format!("{:<21}", it.category), Style::new().fg(DIM)),
-                    risk_span(it.risk),
-                    res,
-                    Span::styled(format!("  {}", util::ellipsize(&note, 34)), Style::new().fg(DIM)),
-                ])
+                    Span::styled(fit(it.name, name_w), Style::new().fg(if self.sel[i] { BRIGHT } else { TEXT })),
+                ];
+                if cat_w > 0 {
+                    spans.push(Span::styled(format!(" {} ", fit(it.category, cat_w - 2)), Style::new().fg(DIM)));
+                }
+                spans.push(risk_span(it.risk));
+                spans.push(res);
+                if note_w > 0 {
+                    spans.push(Span::styled(format!("  {}", fit(&note, note_w)), Style::new().fg(DIM)));
+                }
+                Line::from(spans)
             })
             .collect();
         let (sel_b, _) = self.total(true);
@@ -262,20 +268,14 @@ impl Tab for CleanTab {
 
         if let Some(j) = &self.job {
             let ratio = if j.total > 0 { j.done as f64 / j.total as f64 } else { 0.0 };
-            f.render_widget(
-                Gauge::default()
-                    .ratio(ratio)
-                    .gauge_style(Style::new().fg(ACCENT).bg(ratatui::style::Color::Black))
-                    .label(format!("{} {}/{}", j.label, j.done, j.total)),
-                gauge,
-            );
+            f.render_widget(gauge(ratio, format!("{} {}/{}", j.label, j.done, j.total)), progress);
         } else {
             let msg = if self.last_run.is_some() {
                 "Enter re-analyzes · r cleans the selection"
             } else {
                 "Analysis is read-only. Nothing is deleted until you press r."
             };
-            f.render_widget(Paragraph::new(Line::from(msg).fg(DIM)), gauge);
+            f.render_widget(Paragraph::new(Line::from(msg).fg(DIM)), progress);
         }
     }
 

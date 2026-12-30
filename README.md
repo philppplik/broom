@@ -43,6 +43,10 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 
 <table>
 <tr>
+<td width="50%"><b>Free up</b> — Quick Free Up: disk junk + RAM in one key<br><img src="docs/screenshots/freeup.svg" alt="Free up tab"></td>
+<td width="50%"><b>Memory</b> — RAM use, top consumers, safe clean<br><img src="docs/screenshots/memory.svg" alt="Memory view"></td>
+</tr>
+<tr>
 <td width="50%"><b>Clean</b> — analysis first, then sweep<br><img src="docs/screenshots/clean.svg" alt="Clean tab"></td>
 <td width="50%"><b>Uninstall</b> — biggest first, silent where possible<br><img src="docs/screenshots/uninstall.svg" alt="Uninstall tab"></td>
 </tr>

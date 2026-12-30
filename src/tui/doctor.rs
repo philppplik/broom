@@ -7,9 +7,9 @@ use crate::doctor::{self, Fix, Report, Severity};
 use crate::util::{self, Risk};
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::style::{Modifier, Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Gauge, Paragraph, Wrap};
+use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
 
 enum Ev {
@@ -33,10 +33,10 @@ const TAG_FIX: u32 = 1;
 
 fn sev_style(s: Severity) -> Style {
     match s {
-        Severity::Critical => Style::new().fg(Color::Black).bg(BAD),
-        Severity::Warning => Style::new().fg(Color::Black).bg(WARN),
-        Severity::Advice => Style::new().fg(Color::Black).bg(ACCENT),
-        Severity::Ok => Style::new().fg(Color::Black).bg(OK),
+        Severity::Critical => Style::new().fg(INK).bg(BAD).add_modifier(Modifier::BOLD),
+        Severity::Warning => Style::new().fg(INK).bg(WARN).add_modifier(Modifier::BOLD),
+        Severity::Advice => Style::new().fg(INK).bg(ACCENT).add_modifier(Modifier::BOLD),
+        Severity::Ok => Style::new().fg(INK).bg(OK).add_modifier(Modifier::BOLD),
     }
 }
 
@@ -137,20 +137,17 @@ impl DoctorTab {
                     counts(Severity::Advice),
                     counts(Severity::Ok)
                 );
-                f.render_widget(
-                    Gauge::default()
-                        .ratio(r.score as f64 / 100.0)
-                        .label(label)
-                        .gauge_style(Style::new().fg(c).bg(Color::Black))
-                        .block(block("Health")),
-                    score,
-                );
+                f.render_widget(gauge_with(r.score as f64 / 100.0, label, c).block(block("Health")), score);
             }
             None => f.render_widget(
                 Paragraph::new(Line::from(format!("{} scanning...", spinner(ctx.tick))).fg(ACCENT)).block(block("Health")),
                 score,
             ),
         }
+        let budget = content_width(main);
+        let fix_w = 8;
+        let area_w = if budget >= 72 { 15 } else { 0 };
+        let title_w = budget.saturating_sub(10 + area_w + fix_w);
         let rows: Vec<Line<'static>> = self
             .report
             .as_ref()
@@ -158,12 +155,17 @@ impl DoctorTab {
                 r.findings
                     .iter()
                     .map(|x| {
-                        Line::from(vec![
-                            Span::styled(format!(" {:<8} ", x.severity.label()), sev_style(x.severity)),
-                            Span::styled(format!("  {:<13}", x.area), Style::new().fg(DIM)),
-                            Span::styled(util::ellipsize(&x.title, 80), Style::new().fg(Color::White)),
-                            if x.fix.is_some() { Span::styled("  ⏎ fix", Style::new().fg(ACCENT2)) } else { Span::raw("") },
-                        ])
+                        let mut spans = vec![Span::styled(format!(" {:<8} ", x.severity.label()), sev_style(x.severity))];
+                        if area_w > 0 {
+                            spans.push(Span::styled(format!("  {} ", fit(x.area, 12)), Style::new().fg(DIM)));
+                        }
+                        spans.push(Span::styled(fit(&x.title, title_w), Style::new().fg(BRIGHT)));
+                        if x.fix.is_some() {
+                            spans.push(Span::styled(fit("  ⏎ fix", fix_w), Style::new().fg(ACCENT2)));
+                        } else {
+                            spans.push(Span::raw(fit("", fix_w)));
+                        }
+                        Line::from(spans)
                     })
                     .collect()
             })
@@ -182,17 +184,27 @@ impl DoctorTab {
 
     fn render_actions(&mut self, f: &mut Frame, area: Rect) {
         let [main, detail] = Layout::vertical([Constraint::Min(6), Constraint::Length(4)]).areas(area);
+        let budget = content_width(main);
+        let flags_w = 13;
+        let name_w = 40usize.min(budget.saturating_sub(1 + 1 + 10 + flags_w + 20)).max(16);
+        let desc_w = budget.saturating_sub(1 + name_w + 1 + 10 + flags_w);
         let rows: Vec<Line<'static>> = self
             .actions
             .iter()
             .map(|a| {
-                Line::from(vec![
-                    Span::styled(format!(" {:<48}", a.name), Style::new().fg(Color::White)),
+                let mut spans = vec![
+                    Span::styled(format!(" {}", fit(a.name, name_w)), Style::new().fg(BRIGHT)),
+                    Span::raw(" "),
                     risk_span(a.risk),
-                    Span::styled(if a.needs_admin { "admin " } else { "      " }, Style::new().fg(DIM)),
-                    Span::styled(if a.slow { "slow  " } else { "      " }, Style::new().fg(DIM)),
-                    Span::styled(util::ellipsize(a.desc, 70), Style::new().fg(TEXT)),
-                ])
+                    Span::styled(
+                        format!(" {:<5} {:<5} ", if a.needs_admin { "admin" } else { "" }, if a.slow { "slow" } else { "" }),
+                        Style::new().fg(DIM),
+                    ),
+                ];
+                if desc_w > 0 {
+                    spans.push(Span::styled(fit(a.desc, desc_w), Style::new().fg(TEXT)));
+                }
+                Line::from(spans)
             })
             .collect();
         self.alist.render(f, main, focused_block("Repair & maintenance toolbox"), rows);
@@ -304,18 +316,8 @@ impl Tab for DoctorTab {
     }
 
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
-        let [tabs, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(4)]).areas(area);
-        let mut spans = Vec::new();
-        for (i, v) in ["Findings", "Repair", "Hardware"].iter().enumerate() {
-            spans.push(if i == self.view {
-                Span::styled(format!(" {v} "), Style::new().fg(Color::Black).bg(ACCENT))
-            } else {
-                Span::styled(format!(" {v} "), Style::new().fg(TEXT))
-            });
-            spans.push(Span::raw(" "));
-        }
-        spans.push(Span::styled("  ← → switch view", Style::new().fg(DIM)));
-        f.render_widget(Paragraph::new(Line::from(spans)), tabs);
+        let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
+        f.render_widget(Paragraph::new(subviews(&["Findings", "Repair", "Hardware"], self.view)), tabs);
         match self.view {
             0 => self.render_findings(f, body, ctx),
             1 => self.render_actions(f, body),

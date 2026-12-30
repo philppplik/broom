@@ -8,9 +8,9 @@ use crate::quick::{self, QuickReport};
 use crate::util::{self, fs as bfs, mem};
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Gauge, Paragraph, Wrap};
+use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
 
 enum Ev {
@@ -169,8 +169,8 @@ impl FreeUpTab {
     }
 
     fn render_quick(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
-        let [top, main, detail, gauge] =
-            Layout::vertical([Constraint::Length(4), Constraint::Min(6), Constraint::Length(4), Constraint::Length(1)]).areas(area);
+        let [top, main, detail, progress] =
+            Layout::vertical([Constraint::Length(6), Constraint::Min(6), Constraint::Length(6), Constraint::Length(1)]).areas(area);
         let (b, _) = self.total();
         let m = util::sys::memory();
         let mut info = vec![
@@ -202,6 +202,10 @@ impl FreeUpTab {
         }
         f.render_widget(Paragraph::new(info).wrap(Wrap { trim: true }).block(focused_block("Quick Free Up")), top);
 
+        let budget = content_width(main);
+        let cat_w = if budget >= 96 { 20 } else { 0 };
+        let note_w = if budget >= 114 { 28usize.min(budget.saturating_sub(3 + cat_w + 10 + 10 + 2 + 38)) } else { 0 };
+        let name_w = budget.saturating_sub(3 + cat_w + 10 + 10 + if note_w > 0 { note_w + 2 } else { 0 });
         let busy_idx = self.job.as_ref().and_then(|j| self.items.iter().position(|it| it.name == j.label));
         let rows: Vec<Line<'static>> = self
             .items
@@ -214,14 +218,16 @@ impl FreeUpTab {
                     (None, _) => Span::styled(format!("{:>10}", "·"), Style::new().fg(DIM)),
                 };
                 let note = self.res[i].as_ref().and_then(|o| o.note.clone()).unwrap_or_default();
-                Line::from(vec![
-                    Span::styled(" ✓ ", Style::new().fg(OK)),
-                    Span::styled(format!("{:<48}", util::ellipsize(it.name, 47)), Style::new().fg(Color::White)),
-                    Span::styled(format!("{:<18}", util::ellipsize(it.category, 17)), Style::new().fg(DIM)),
-                    risk_span(it.risk),
-                    res,
-                    Span::styled(format!("  {}", util::ellipsize(&note, 34)), Style::new().fg(DIM)),
-                ])
+                let mut spans = vec![Span::styled(" ✓ ", Style::new().fg(OK)), Span::styled(fit(it.name, name_w), Style::new().fg(BRIGHT))];
+                if cat_w > 0 {
+                    spans.push(Span::styled(format!(" {} ", fit(it.category, cat_w - 2)), Style::new().fg(DIM)));
+                }
+                spans.push(risk_span(it.risk));
+                spans.push(res);
+                if note_w > 0 {
+                    spans.push(Span::styled(format!("  {}", fit(&note, note_w)), Style::new().fg(DIM)));
+                }
+                Line::from(spans)
             })
             .collect();
         let title = format!(
@@ -247,23 +253,17 @@ impl FreeUpTab {
 
         if let Some(j) = &self.job {
             let ratio = if j.total > 0 { j.done as f64 / j.total as f64 } else { 0.0 };
-            f.render_widget(
-                Gauge::default()
-                    .ratio(ratio)
-                    .gauge_style(Style::new().fg(ACCENT).bg(Color::Black))
-                    .label(format!("{} {}/{}", j.label, j.done, j.total)),
-                gauge,
-            );
+            f.render_widget(gauge(ratio, format!("{} {}/{}", j.label, j.done, j.total)), progress);
         } else {
             f.render_widget(
                 Paragraph::new(Line::from("Enter: Quick Free Up   ·   r: re-analyze   ·   → Memory view   ·   F2: dry run").fg(DIM)),
-                gauge,
+                progress,
             );
         }
     }
 
     fn render_memory(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
-        let [top, main, gauge] = Layout::vertical([Constraint::Length(5), Constraint::Min(6), Constraint::Length(1)]).areas(area);
+        let [top, main, progress] = Layout::vertical([Constraint::Length(7), Constraint::Min(6), Constraint::Length(1)]).areas(area);
         let m = util::sys::memory();
         let used = 1.0 - m.available as f64 / m.total.max(1) as f64;
         let proc_count = self.mem_info.as_ref().map(|i| i.processes.len()).unwrap_or(0);
@@ -312,6 +312,8 @@ impl FreeUpTab {
         }
         f.render_widget(Paragraph::new(info).wrap(Wrap { trim: true }).block(focused_block("Memory")), top);
 
+        let budget = content_width(main);
+        let name_w = 36usize.min(budget.saturating_sub(10 + 2 + 11 + 9)).max(8);
         let rows: Vec<Line<'static>> = self
             .mem_info
             .as_ref()
@@ -322,9 +324,9 @@ impl FreeUpTab {
                         Line::from(vec![
                             size_span(p.bytes, true),
                             Span::raw("  "),
-                            Span::styled(format!("{:<32}", util::ellipsize(&p.name, 31)), Style::new().fg(Color::White)),
+                            Span::styled(fit(&p.name, name_w), Style::new().fg(BRIGHT)),
                             Span::styled(format!("pid {:<7}", p.pid), Style::new().fg(DIM)),
-                            if p.protected { Span::styled("protected", Style::new().fg(DIM)) } else { Span::raw("") },
+                            if p.protected { Span::styled(fit("protected", 9), Style::new().fg(DIM)) } else { Span::raw(fit("", 9)) },
                         ])
                     })
                     .collect()
@@ -334,17 +336,11 @@ impl FreeUpTab {
 
         if let Some(j) = &self.job {
             let ratio = if j.total > 0 { j.done as f64 / j.total as f64 } else { 0.0 };
-            f.render_widget(
-                Gauge::default()
-                    .ratio(ratio)
-                    .gauge_style(Style::new().fg(ACCENT).bg(Color::Black))
-                    .label(format!("{} {}/{}", j.label, j.done, j.total)),
-                gauge,
-            );
+            f.render_widget(gauge(ratio, format!("{} {}/{}", j.label, j.done, j.total)), progress);
         } else {
             f.render_widget(
                 Paragraph::new(Line::from("Enter / f: free memory   ·   r: refresh   ·   ← Quick Free Up   ·   F2: dry run").fg(DIM)),
-                gauge,
+                progress,
             );
         }
     }
@@ -424,18 +420,8 @@ impl Tab for FreeUpTab {
     }
 
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
-        let [tabs, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(4)]).areas(area);
-        let mut spans = Vec::new();
-        for (i, v) in ["Quick Free Up", "Memory"].iter().enumerate() {
-            spans.push(if i == self.view {
-                Span::styled(format!(" {v} "), Style::new().fg(Color::Black).bg(ACCENT))
-            } else {
-                Span::styled(format!(" {v} "), Style::new().fg(TEXT))
-            });
-            spans.push(Span::raw(" "));
-        }
-        spans.push(Span::styled("  ← → switch view", Style::new().fg(DIM)));
-        f.render_widget(Paragraph::new(Line::from(spans)), tabs);
+        let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
+        f.render_widget(Paragraph::new(subviews(&["Quick Free Up", "Memory"], self.view)), tabs);
         match self.view {
             0 => self.render_quick(f, body, ctx),
             _ => self.render_memory(f, body, ctx),
