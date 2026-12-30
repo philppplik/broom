@@ -6,8 +6,8 @@ Broom runs with administrator rights, so security reports are taken seriously.
 
 | Version | Supported |
 |---|---|
-| 2.1.x (latest release) | ✅ |
-| 2.0.x and older | ❌ |
+| 2.2.x (latest release) | ✅ |
+| 2.1.x and older | ❌ |
 
 Only the latest release receives fixes.
 

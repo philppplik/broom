@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-30
+
+### Changed
+- Terminal UI refresh: calmer palette, a clearer tab bar with a filled active tab, more spacing between sections, and columns that adapt to the terminal width and end long text with "…" instead of running into the next column. The Memory, DNS and Free up panels now show all their lines, the header shortens cleanly on narrow terminals, and list scrollbars sit inside the panel border.
+- Refreshed README screenshots; the tour now also shows the Free up and Memory views.
+
 ## [2.1.0] - 2026-12-29
 
 ### Added
@@ -70,7 +76,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/philppplik/broom/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/philppplik/broom/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/philppplik/broom/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/philppplik/broom/releases/tag/v1.0.0

@@ -2,7 +2,8 @@
 
 use super::theme::*;
 use crossterm::event::{KeyCode, KeyEvent};
-use ratatui::layout::{Margin, Rect};
+use ratatui::layout::Rect;
+use ratatui::style::Style;
 use ratatui::text::Line;
 use ratatui::widgets::{Block, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState};
 use ratatui::Frame;
@@ -99,11 +100,18 @@ impl ListView {
             })
             .collect();
         f.render_widget(Paragraph::new(visible).block(block), area);
-        if self.len > h {
+        if self.len > h && inner.width > 0 {
             let mut st = ScrollbarState::new(self.len.saturating_sub(h)).position(self.offset);
+            let track = Rect { x: inner.x + inner.width - 1, y: inner.y, width: 1, height: inner.height };
             f.render_stateful_widget(
-                Scrollbar::new(ScrollbarOrientation::VerticalRight).begin_symbol(None).end_symbol(None),
-                area.inner(Margin { vertical: 1, horizontal: 0 }),
+                Scrollbar::new(ScrollbarOrientation::VerticalRight)
+                    .begin_symbol(None)
+                    .end_symbol(None)
+                    .track_symbol(Some("│"))
+                    .thumb_symbol("▌")
+                    .track_style(Style::new().fg(BORDER))
+                    .thumb_style(Style::new().fg(ACCENT)),
+                track,
                 &mut st,
             );
         }

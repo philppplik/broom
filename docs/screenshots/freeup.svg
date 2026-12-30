@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1204" height="696" viewBox="0 0 1204 696">
+<style>text{font-family:'Cascadia Mono','Cascadia Code',Consolas,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}</style>
+<rect width="100%" height="100%" rx="10" fill="#0C0C0C"/>
+<rect width="100%" height="28" rx="10" fill="#1F1F1F"/><rect y="18" width="100%" height="10" fill="#1F1F1F"/>
+<circle cx="18" cy="14" r="5.5" fill="#FF5F57"/><circle cx="36" cy="14" r="5.5" fill="#FEBC2E"/><circle cx="54" cy="14" r="5.5" fill="#28C840"/>
+<text x="602" y="18" fill="#9D9D9D" text-anchor="middle" style="font-size:12px">broom</text>
+<rect x="22.4" y="36.0" width="58.8" height="18" fill="#7EA8E8"/>
+<text x="22.4" y="49.5" fill="#141620" font-weight="bold" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> BROOM </text>
+<text x="81.2" y="49.5" fill="#707892" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> v2.2.0</text>
+<text x="140.0" y="49.5" fill="#3A4058" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ·  </text>
+<text x="182.0" y="49.5" fill="#AAB2CD" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Windows 11 Home 26H2 (26300.10253) · ARM64</text>
+<text x="534.8" y="49.5" fill="#3A4058" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ·  </text>
+<text x="576.8" y="49.5" fill="#AAB2CD" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\</text>
+<text x="610.4" y="49.5" fill="#E2B878" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">████████░░</text>
+<text x="694.4" y="49.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 58.63 GB free</text>
+<rect x="828.8" y="36.0" width="75.6" height="18" fill="#E2B878"/>
+<text x="828.8" y="49.5" fill="#141620" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> LIMITED </text>
+<rect x="912.8" y="36.0" width="75.6" height="18" fill="#E0B278"/>
+<text x="912.8" y="49.5" fill="#141620" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> DRY RUN </text>
+<rect x="14.0" y="72.0" width="8.4" height="18" fill="#1C2030"/>
+<rect x="22.4" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="22.4" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 1 </text>
+<rect x="47.6" y="72.0" width="42.0" height="18" fill="#1C2030"/>
+<text x="47.6" y="85.5" fill="#AAB2CD" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Home </text>
+<rect x="89.6" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="89.6" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 2 </text>
+<rect x="114.8" y="72.0" width="50.4" height="18" fill="#1C2030"/>
+<text x="114.8" y="85.5" fill="#AAB2CD" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Clean </text>
+<rect x="165.2" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="165.2" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 3 </text>
+<rect x="190.4" y="72.0" width="84.0" height="18" fill="#1C2030"/>
+<text x="190.4" y="85.5" fill="#AAB2CD" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Uninstall </text>
+<rect x="274.4" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="274.4" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 4 </text>
+<rect x="299.6" y="72.0" width="58.8" height="18" fill="#1C2030"/>
+<text x="299.6" y="85.5" fill="#AAB2CD" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Tweaks </text>
+<rect x="358.4" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="358.4" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 5 </text>
+<rect x="383.6" y="72.0" width="58.8" height="18" fill="#1C2030"/>
+<text x="383.6" y="85.5" fill="#AAB2CD" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Doctor </text>
+<rect x="442.4" y="72.0" width="92.4" height="18" fill="#7EA8E8"/>
+<text x="442.4" y="85.5" fill="#141620" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 6 Free up </text>
+<rect x="534.8" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="534.8" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 7 </text>
+<rect x="560.0" y="72.0" width="67.2" height="18" fill="#1C2030"/>
+<text x="560.0" y="85.5" fill="#AAB2CD" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Backups </text>
+<rect x="627.2" y="72.0" width="562.8" height="18" fill="#1C2030"/>
+<rect x="30.8" y="108.0" width="126.0" height="18" fill="#7EA8E8"/>
+<text x="30.8" y="121.5" fill="#141620" font-weight="bold" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Quick Free Up </text>
+<text x="165.2" y="121.5" fill="#AAB2CD" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Memory </text>
+<text x="232.4" y="121.5" fill="#707892" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ← → switch view</text>
+<text x="22.4" y="157.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭</text>
+<text x="30.8" y="157.5" fill="#7EA8E8" font-weight="bold" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Quick Free Up </text>
+<text x="156.8" y="157.5" fill="#7EA8E8" textLength="1024.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="22.4" y="175.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="175.5" fill="#AAB2CD" textLength="680.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Frees the Quick-tier junk and reclaimable RAM in one step. Analysis is read-only.</text>
+<text x="1173.2" y="175.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="193.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="193.5" fill="#707892" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Ready to free: </text>
+<text x="165.2" y="193.5" fill="#96C88C" font-weight="bold" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">~34.96 GB disk</text>
+<text x="282.8" y="193.5" fill="#707892" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ·  RAM in use: </text>
+<text x="425.6" y="193.5" fill="#AAB2CD" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">14.82 GB of 15.60 GB</text>
+<text x="1173.2" y="193.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="211.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="211.5" fill="#707892" textLength="277.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Press Enter to run Quick Free Up.</text>
+<text x="1173.2" y="211.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="229.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1173.2" y="229.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="247.5" fill="#7EA8E8" textLength="1159.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="22.4" y="265.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭</text>
+<text x="30.8" y="265.5" fill="#7EA8E8" font-weight="bold" textLength="361.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Quick items · 12 · ~34.96 GB can be freed </text>
+<text x="392.0" y="265.5" fill="#7EA8E8" textLength="789.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">─────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="22.4" y="283.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<rect x="39.2" y="270.0" width="25.2" height="18" fill="#2C3452"/>
+<text x="39.2" y="283.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<rect x="64.4" y="270.0" width="504.0" height="18" fill="#2C3452"/>
+<text x="64.4" y="283.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">User temp files                                             </text>
+<rect x="568.4" y="270.0" width="168.0" height="18" fill="#2C3452"/>
+<text x="568.4" y="283.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> System junk        </text>
+<rect x="736.4" y="270.0" width="84.0" height="18" fill="#2C3452"/>
+<text x="736.4" y="283.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<rect x="820.4" y="270.0" width="84.0" height="18" fill="#2C3452"/>
+<text x="820.4" y="283.5" fill="#E8828C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  29.75 GB</text>
+<rect x="904.4" y="270.0" width="252.0" height="18" fill="#2C3452"/>
+<rect x="1156.4" y="270.0" width="8.4" height="18" fill="#2C3452"/>
+<text x="1173.2" y="283.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="301.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="301.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="301.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Windows temp files                                          </text>
+<text x="568.4" y="301.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> System junk        </text>
+<text x="736.4" y="301.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="820.4" y="301.5" fill="#707892" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">         -                              </text>
+<text x="1173.2" y="301.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="319.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="319.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="319.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Error reports (WER)                                         </text>
+<text x="568.4" y="319.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> System junk        </text>
+<text x="736.4" y="319.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="820.4" y="319.5" fill="#AAB2CD" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">    2.5 MB</text>
+<text x="1173.2" y="319.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="337.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="337.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="337.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Crash &amp; memory dumps                                        </text>
+<text x="568.4" y="337.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> System junk        </text>
+<text x="736.4" y="337.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="820.4" y="337.5" fill="#AAB2CD" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">    4.2 MB</text>
+<text x="1173.2" y="337.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="355.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="355.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="355.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Windows log files                                           </text>
+<text x="568.4" y="355.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> System junk        </text>
+<text x="736.4" y="355.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="820.4" y="355.5" fill="#E2B878" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  485.0 MB</text>
+<text x="1173.2" y="355.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="373.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="373.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="373.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Recycle Bin (all drives, all users)                         </text>
+<text x="568.4" y="373.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> System junk        </text>
+<text x="736.4" y="373.5" fill="#E2B878" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">MODERATE  </text>
+<text x="820.4" y="373.5" fill="#AAB2CD" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">    3.5 MB</text>
+<text x="1173.2" y="373.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="391.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="391.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="391.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">DNS, ARP &amp; NetBIOS caches                                   </text>
+<text x="568.4" y="391.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> System junk        </text>
+<text x="736.4" y="391.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="820.4" y="391.5" fill="#707892" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">         -  would flush                 </text>
+<text x="1173.2" y="391.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="409.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="409.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="409.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Windows Update download cache                               </text>
+<text x="568.4" y="409.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Updates &amp; install… </text>
+<text x="736.4" y="409.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="820.4" y="409.5" fill="#AAB2CD" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">    3.4 MB</text>
+<text x="1173.2" y="409.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="427.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="427.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="427.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Delivery Optimization cache                                 </text>
+<text x="568.4" y="427.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Updates &amp; install… </text>
+<text x="736.4" y="427.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="820.4" y="427.5" fill="#707892" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">         -                              </text>
+<text x="1173.2" y="427.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="445.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="445.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="445.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Browser caches (Edge, Chrome, Brave, Opera, Vivaldi, Arc)   </text>
+<text x="568.4" y="445.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Browsers &amp; apps    </text>
+<text x="736.4" y="445.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="820.4" y="445.5" fill="#E2B878" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  996.4 MB</text>
+<text x="1173.2" y="445.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="463.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="463.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="463.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Firefox-family caches (Firefox, LibreWolf, Zen...)          </text>
+<text x="568.4" y="463.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Browsers &amp; apps    </text>
+<text x="736.4" y="463.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="820.4" y="463.5" fill="#707892" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">         -                              </text>
+<text x="1173.2" y="463.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="481.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="481.5" fill="#96C88C" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✓ </text>
+<text x="64.4" y="481.5" fill="#E2E8FA" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">App caches (Discord, Teams, Slack, VS Code, Steam...)       </text>
+<text x="568.4" y="481.5" fill="#707892" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Browsers &amp; apps    </text>
+<text x="736.4" y="481.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="820.4" y="481.5" fill="#E8828C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   3.74 GB</text>
+<text x="1173.2" y="481.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="499.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1173.2" y="499.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="517.5" fill="#7EA8E8" textLength="1159.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="22.4" y="535.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭</text>
+<text x="30.8" y="535.5" fill="#7EA8E8" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Details </text>
+<text x="106.4" y="535.5" fill="#3A4058" textLength="1075.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="22.4" y="553.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="553.5" fill="#7EA8E8" font-weight="bold" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">User temp files</text>
+<text x="165.2" y="553.5" fill="#707892" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   tier Quick · </text>
+<text x="299.6" y="553.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SAFE      </text>
+<text x="1173.2" y="553.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="571.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="571.5" fill="#AAB2CD" textLength="680.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Everything in AppData\Local\Temp of every user profile. Files in use are skipped.</text>
+<text x="1173.2" y="571.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="589.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="589.5" fill="#707892" textLength="907.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Also releases RAM: trims cached working sets of background apps and the standby cache. No process is closed.</text>
+<text x="1173.2" y="589.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="607.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1173.2" y="607.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="625.5" fill="#3A4058" textLength="1159.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="22.4" y="643.5" fill="#707892" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Enter: Quick Free Up   ·   r: re-analyze   ·   → Memory view   ·   F2: dry run</text>
+<rect x="22.4" y="666.0" width="58.8" height="18" fill="#1C2030"/>
+<text x="22.4" y="679.5" fill="#E2E8FA" font-weight="bold" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Enter </text>
+<text x="81.2" y="679.5" fill="#AAB2CD" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Quick Free Up</text>
+<rect x="215.6" y="666.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="215.6" y="679.5" fill="#E2E8FA" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> r </text>
+<text x="240.8" y="679.5" fill="#AAB2CD" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> re-analyze</text>
+<rect x="350.0" y="666.0" width="33.6" height="18" fill="#1C2030"/>
+<text x="350.0" y="679.5" fill="#E2E8FA" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ←→ </text>
+<text x="383.6" y="679.5" fill="#AAB2CD" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Memory</text>
+<rect x="459.2" y="666.0" width="42.0" height="18" fill="#1C2030"/>
+<text x="459.2" y="679.5" fill="#E2E8FA" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Tab </text>
+<text x="501.2" y="679.5" fill="#AAB2CD" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> tabs</text>
+<rect x="560.0" y="666.0" width="33.6" height="18" fill="#1C2030"/>
+<text x="560.0" y="679.5" fill="#E2E8FA" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> F2 </text>
+<text x="593.6" y="679.5" fill="#AAB2CD" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> dry run</text>
+<rect x="677.6" y="666.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="677.6" y="679.5" fill="#E2E8FA" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ? </text>
+<text x="702.8" y="679.5" fill="#AAB2CD" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> help</text>
+<rect x="761.6" y="666.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="761.6" y="679.5" fill="#E2E8FA" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> q </text>
+<text x="786.8" y="679.5" fill="#AAB2CD" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> quit</text>
+</svg>

@@ -8,7 +8,7 @@ body:
         Thanks for reporting! **Security problems** (e.g. user data deleted, junctions followed) go to a [private advisory](https://github.com/philppplik/broom/security/advisories/new) instead.
   - type: input
     id: version
-    attributes: { label: Broom version, placeholder: '2.1.0' }
+    attributes: { label: Broom version, placeholder: '2.2.0' }
     validations: { required: true }
   - type: dropdown
     id: os
