@@ -114,6 +114,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,6 +127,11 @@ jobs:
       - name: Checksums
         run: |
           cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Attest build provenance
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        with:
+          subject-path: 'dist/*'
       - name: Check version matches tag
         if: github.ref_type == 'tag'
         run: |
@@ -147,7 +154,9 @@ jobs:
           | Fedora / openSUSE / RHEL | `broom-*.x86_64.rpm` / `broom-*.aarch64.rpm` |
           | Any Linux | `broom-linux-x64.tar.gz` / `broom-linux-arm64.tar.gz` |
 
-          Verify with `SHA256SUMS.txt`. One-line installers are in the README.
+          Verify the checksums with `SHA256SUMS.txt`, and check the build provenance of every file with
+          `gh attestation verify <file> --repo philppplik/broom`. One-line installers are in the README;
+          `broom update --yes` verifies both before updating.
           EOF
           cat notes.md
       - name: Publish

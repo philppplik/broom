@@ -4,12 +4,16 @@
 // Parts of the API are only used on some operating systems.
 #![allow(dead_code)]
 
+mod about;
+mod backups;
 mod clean;
 mod doctor;
 mod quick;
+mod report;
 mod tui;
 mod tweaks;
 mod uninstall;
+mod update;
 mod util;
 
 use clap::{Parser, Subcommand, ValueEnum};
@@ -121,6 +125,53 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Show the developer and project details
+    About {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Check for a newer release, or install it (checksum and build provenance verified)
+    Update {
+        /// Download, verify and replace the running binary
+        #[arg(long)]
+        yes: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Create an issue-ready support report (home folder and host name are redacted)
+    Report {
+        /// Write the report to this file instead of stdout
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// List, restore or purge quarantined uninstall leftovers
+    Backups {
+        #[command(subcommand)]
+        action: BackupCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum BackupCmd {
+    /// List quarantine sets
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Put a set back in its original place
+    Restore {
+        /// Folder name or unique prefix (see `broom backups list`)
+        name: String,
+    },
+    /// Delete a set for good
+    Purge {
+        name: String,
+        /// Actually delete (otherwise: report only)
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -135,6 +186,19 @@ enum TweakCmd {
     Undo {
         ids: Vec<String>,
     },
+    /// Export tweaks as a portable JSON profile (ids, or the tweak journal when no ids are given)
+    Export {
+        ids: Vec<String>,
+        /// Write to a file instead of stdout
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
+    },
+    /// Show which tweaks a profile contains; with --apply, apply the ones this machine knows
+    Import {
+        file: std::path::PathBuf,
+        #[arg(long)]
+        apply: bool,
+    },
 }
 
 fn main() {
@@ -148,8 +212,14 @@ fn main() {
             | Some(Command::Doctor { .. })
             | Some(Command::Dns { .. })
             | Some(Command::Snapshot { .. })
+            | Some(Command::About { .. })
+            | Some(Command::Report { .. })
+            | Some(Command::Update { yes: false, .. })
+            | Some(Command::Backups { action: BackupCmd::List { .. } })
             | Some(Command::Tweaks { action: None })
             | Some(Command::Tweaks { action: Some(TweakCmd::List { .. }) })
+            | Some(Command::Tweaks { action: Some(TweakCmd::Export { .. }) })
+            | Some(Command::Tweaks { action: Some(TweakCmd::Import { apply: false, .. }) })
             | Some(Command::Freeup { yes: false, .. })
             | Some(Command::Memory { free: false, .. })
     ) || matches!(&cli.cmd, Some(Command::Clean { yes: false, .. }));
@@ -235,6 +305,10 @@ fn main() {
             }
             0
         }
+        Some(Command::About { json }) => cmd_about(json),
+        Some(Command::Update { yes, json }) => cmd_update(yes, json),
+        Some(Command::Report { out, json }) => cmd_report(out, json),
+        Some(Command::Backups { action }) => cmd_backups(action),
     };
     util::log("=== exit");
     std::process::exit(code);
@@ -410,6 +484,65 @@ fn cmd_tweaks(action: Option<TweakCmd>) -> i32 {
             eprintln!("give one or more tweak ids (see `broom tweaks list`)");
             2
         }
+        TweakCmd::Export { ids, out } => {
+            let profile = if ids.is_empty() { tweaks::profile::from_journal() } else { tweaks::profile::build(&ids) };
+            if profile.tweaks.is_empty() {
+                eprintln!("no tweaks to export (apply tweaks first, or name ids: `broom tweaks export ads-id-off`)");
+                return 2;
+            }
+            match out {
+                Some(p) => match tweaks::profile::save(&profile, &p) {
+                    Ok(()) => {
+                        println!("exported {} tweak(s) to {}", profile.tweaks.len(), p.display());
+                        0
+                    }
+                    Err(e) => {
+                        eprintln!("{e}");
+                        1
+                    }
+                },
+                None => {
+                    println!("{}", serde_json::to_string_pretty(&profile).unwrap_or_default());
+                    0
+                }
+            }
+        }
+        TweakCmd::Import { file, apply } => {
+            let profile = match tweaks::profile::load(&file) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
+                }
+            };
+            let r = tweaks::profile::resolve(&profile);
+            for id in &r.unknown {
+                eprintln!("unknown on this machine: {id}");
+            }
+            if !apply {
+                for t in &all {
+                    if r.known.iter().any(|id| id.eq_ignore_ascii_case(&t.id)) {
+                        println!("{}  {}  {}", t.id, t.category, t.name);
+                    }
+                }
+                println!("\n{} tweak(s) in profile, {} applicable here, {} unknown", profile.tweaks.len(), r.known.len(), r.unknown.len());
+                println!("(preview only - add --apply to apply them)");
+                return if r.unknown.is_empty() { 0 } else { 2 };
+            }
+            let mut rc = if r.unknown.is_empty() { 0 } else { 2 };
+            for id in &r.known {
+                if let Some(t) = all.iter().find(|t| t.id.eq_ignore_ascii_case(id)) {
+                    match tweaks::apply(t) {
+                        Ok(()) => println!("applied {}", t.name),
+                        Err(e) => {
+                            eprintln!("failed  {}: {e}", t.name);
+                            rc = 1;
+                        }
+                    }
+                }
+            }
+            rc
+        }
         cmd => {
             let undo = matches!(cmd, TweakCmd::Undo { .. });
             let ids = match cmd {
@@ -437,5 +570,206 @@ fn cmd_tweaks(action: Option<TweakCmd>) -> i32 {
             }
             rc
         }
+    }
+}
+
+fn cmd_about(json: bool) -> i32 {
+    if json {
+        println!("{}", serde_json::to_string_pretty(&about::info()).unwrap_or_default());
+    } else {
+        print!("{}", about::text());
+    }
+    0
+}
+
+fn cmd_report(out: Option<std::path::PathBuf>, json: bool) -> i32 {
+    let r = report::build();
+    let text = if json { serde_json::to_string_pretty(&r).unwrap_or_default() + "\n" } else { report::render_markdown(&r) };
+    match out {
+        Some(p) => match std::fs::write(&p, &text) {
+            Ok(()) => {
+                eprintln!("wrote support report to {}", p.display());
+                0
+            }
+            Err(e) => {
+                eprintln!("could not write {}: {e}", p.display());
+                1
+            }
+        },
+        None => {
+            print!("{text}");
+            0
+        }
+    }
+}
+
+fn cmd_backups(action: BackupCmd) -> i32 {
+    match action {
+        BackupCmd::List { json } => {
+            let sets = backups::list_quarantine();
+            if json {
+                let v: Vec<serde_json::Value> = sets
+                    .iter()
+                    .map(|s| {
+                        serde_json::json!({"name": s.name, "label": backups::pretty(&s.name), "items": s.count, "bytes": s.bytes, "path": s.path})
+                    })
+                    .collect();
+                println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            } else if sets.is_empty() {
+                println!("no quarantine sets");
+            } else {
+                for s in &sets {
+                    println!("{:<30} {:>5} item(s) {:>10}  {}", s.name, s.count, util::fmt_size(s.bytes), backups::pretty(&s.name));
+                }
+            }
+            0
+        }
+        BackupCmd::Restore { name } => {
+            let sets = backups::list_quarantine();
+            match backups::resolve(&sets, &name) {
+                Err(e) => {
+                    eprintln!("{e}");
+                    2
+                }
+                Ok(s) => {
+                    let n = bfs::restore_quarantine(&s.path);
+                    if bfs::dry() {
+                        println!("Dry run: would restore {n} item(s) from {}", s.name);
+                    } else {
+                        println!("Restored {n} item(s) from {}", s.name);
+                    }
+                    0
+                }
+            }
+        }
+        BackupCmd::Purge { name, yes } => {
+            let sets = backups::list_quarantine();
+            match backups::resolve(&sets, &name) {
+                Err(e) => {
+                    eprintln!("{e}");
+                    2
+                }
+                Ok(s) => {
+                    if !yes {
+                        println!(
+                            "Would permanently delete '{}' ({} item(s), {}) - add --yes",
+                            backups::pretty(&s.name),
+                            s.count,
+                            util::fmt_size(s.bytes)
+                        );
+                        return 0;
+                    }
+                    if bfs::dry() {
+                        println!("Dry run: would delete '{}'", backups::pretty(&s.name));
+                        return 0;
+                    }
+                    match backups::purge(s) {
+                        Ok(()) => {
+                            println!("Deleted '{}'", backups::pretty(&s.name));
+                            0
+                        }
+                        Err(e) => {
+                            eprintln!("{e}");
+                            1
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn cmd_update(yes: bool, json: bool) -> i32 {
+    let (chk, rel) = match update::check() {
+        Ok(c) => c,
+        Err(e) => {
+            if json {
+                println!("{}", serde_json::json!({"ok": false, "error": e}));
+            } else {
+                eprintln!("Could not check for updates: {e}");
+            }
+            return 1;
+        }
+    };
+    if !yes {
+        if json {
+            let mut v = serde_json::to_value(&chk).unwrap_or_default();
+            v["ok"] = serde_json::json!(true);
+            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        } else if chk.newer {
+            println!("Broom {} is available (you have {}).", chk.latest, chk.current);
+            if let Some(a) = &chk.asset {
+                println!("Asset for this machine: {a}");
+            } else if !chk.release_url.is_empty() {
+                println!("No prebuilt binary for this platform: {}", chk.release_url);
+            }
+            println!("Run `broom update --yes` to download, verify and install it.");
+        } else {
+            println!("Broom {} is up to date.", chk.current);
+        }
+        return 0;
+    }
+    if !chk.newer {
+        if json {
+            let mut v = serde_json::to_value(&chk).unwrap_or_default();
+            v["ok"] = serde_json::json!(true);
+            v["updated"] = serde_json::json!(false);
+            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        } else {
+            println!("Broom {} is up to date.", chk.current);
+        }
+        return 0;
+    }
+    if bfs::dry() {
+        if json {
+            println!("{}", serde_json::json!({"ok": true, "dry_run": true, "would_update_to": chk.latest, "asset": chk.asset}));
+        } else {
+            println!(
+                "Dry run: would update from {} to {} ({}).",
+                chk.current,
+                chk.latest,
+                chk.asset.as_deref().unwrap_or("no asset for this platform")
+            );
+        }
+        return 0;
+    }
+    match update::perform(&rel) {
+        Ok(r) => {
+            if json {
+                let mut v = serde_json::to_value(&r).unwrap_or_default();
+                v["ok"] = serde_json::json!(true);
+                v["updated"] = serde_json::json!(true);
+                println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            } else {
+                println!("Updated Broom {} -> {} ({}).", r.from, r.to, r.asset);
+                println!("SHA-256 verified: {}", r.sha256);
+                match &r.attestation {
+                    update::Attestation::Verified => println!("Build provenance attestation: verified"),
+                    update::Attestation::Skipped(why) => println!("Build provenance attestation: skipped ({why})"),
+                    update::Attestation::Failed(why) => println!("Build provenance attestation: failed ({why})"),
+                }
+                println!("Restart Broom to use the new version (installed at {}).", r.installed_to);
+            }
+            0
+        }
+        Err(e) => {
+            if json {
+                println!("{}", serde_json::json!({"ok": false, "error": e}));
+            } else {
+                eprintln!("Update failed: {e}");
+            }
+            1
+        }
+    }
+}
+
+#[cfg(test)]
+mod cli_tests {
+    use super::*;
+
+    #[test]
+    fn cli_definition_is_valid() {
+        use clap::CommandFactory;
+        Cli::command().debug_assert();
     }
 }

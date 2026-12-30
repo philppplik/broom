@@ -20,7 +20,7 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 ![Platforms](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-x64%20%7C%20ARM64-881798)
 ![Rust](https://img.shields.io/badge/built%20with-Rust%20%2B%20Ratatui-B7410E)
 
-[**Download**](#-download) · [Tour](#-a-quick-tour) · [Safety](#-safety-net) · [CLI](#-command-line) · [FAQ](#-faq) · [Credits](#-credits)
+[**Download**](#-download) · [Tour](#-a-quick-tour) · [Safety](#-safety-net) · [CLI](#-command-line) · [Developer](#-about-the-developer) · [Docs](#-documentation) · [FAQ](#-faq) · [Credits](#-credits)
 
 <img src="docs/screenshots/home.svg" alt="Broom home screen" width="900">
 
@@ -37,7 +37,7 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 | 🗑️ | **Uninstall** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe, then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager**. |
 | 🎛️ | **Tweaks** | 118 Windows tweaks (71 from winutil's catalog incl. 9 optional Windows features + 47 of Broom's own for privacy, gaming, performance, Explorer, services, network, power), presets, **Debloat** for preinstalled apps, a **DNS manager** that benchmarks resolvers from your PC. macOS and Linux tweaks too. **Undo restores the exact previous value** (80 of 118 tweaks; the rest use their undo script or are marked as one-way). |
 | 🩺 | **Doctor** | Knows your hardware (laptop vs. desktop, GPU vendor, SSD/HDD/NVMe, RAM speed vs. rating, battery wear, TPM, Secure Boot…) and checks ~40 things: blue screens, disk errors, driver problems, pending restarts, security gaps. Hardware-aware recommendations with one-key fixes, plus a **repair toolbox** (SFC, DISM, network & Windows Update reset, …). |
-| 🛟 | **Backups** | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge), credits. |
+| 🛟 | **Backups** | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge), about the developer and credits. The same quarantine sets can be managed from a terminal with `broom backups`. |
 
 ## 📸 A quick tour
 
@@ -73,7 +73,17 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 | **Fedora / RHEL / openSUSE** | `broom-*.x86_64.rpm` · `broom-*.aarch64.rpm` on the [release page](https://github.com/philppplik/broom/releases/latest) |
 | **Any Linux** | [`broom-linux-x64.tar.gz`](https://github.com/philppplik/broom/releases/latest/download/broom-linux-x64.tar.gz) · [`broom-linux-arm64.tar.gz`](https://github.com/philppplik/broom/releases/latest/download/broom-linux-arm64.tar.gz) |
 
-Every release has a `SHA256SUMS.txt`. Releases are built by GitHub Actions from the tagged source.
+Every release has a `SHA256SUMS.txt`, and the release workflow attests every file with GitHub build
+provenance. Releases are built by GitHub Actions from the tagged source. Check a download with
+`sha256sum -c SHA256SUMS.txt` and `gh attestation verify <file> --repo philppplik/broom`.
+
+### Updating
+
+`broom update` asks GitHub for the latest release and compares versions (nothing is downloaded).
+`broom update --yes` downloads the asset for your OS and architecture, checks its SHA-256 against the
+published `SHA256SUMS.txt`, verifies the build provenance with `gh attestation verify` when the
+GitHub CLI is installed and signed in, and only then replaces the running binary. A checksum or
+attestation mismatch aborts before any file changes. Broom never updates itself in the background.
 
 ### One-line install
 
@@ -142,6 +152,8 @@ Broom is aggressive about junk and conservative about everything else.
 | **Conservative "missing" test** | A registry entry is orphaned only if the drive exists, the parent folder is readable, and no `System32`↔`SysWOW64`/`SysArm32` or `Program Files`↔`(x86)`/`(Arm)` variant exists. |
 | **Thread-safe dry run** | An analysis running in one tab can never turn a real job in another tab into a simulation, or vice versa. |
 | **Memory cleaning** | Only cached/standby pages of background apps are trimmed. No process is killed; the foreground app, system processes and personal data stay. Linux needs `sudo`, Windows purges the standby list as admin. |
+| **Verified updates** | `broom update --yes` accepts only tagged GitHub releases, checks the SHA-256 against `SHA256SUMS.txt`, verifies the build provenance attestation when `gh` is available, and stages the new binary before swapping it in. The previous binary stays as `<name>.old` until it can be removed. |
+| **Redacted reports** | `broom report` builds an issue-ready summary locally and removes your home folder, user name and computer name before printing. Nothing is uploaded. |
 | **Logs** | Everything is logged to the data folder (`%ProgramData%\Broom`, `~/Library/Application Support/Broom`, `~/.local/share/broom`). |
 
 ## 🤖 Command line
@@ -163,6 +175,16 @@ broom tweaks apply ads-id-off game-dvr-off hags-on
 broom tweaks undo hags-on
 broom doctor --json > health.json
 broom dns                             # benchmark public DNS from this machine
+broom update                          # check for a newer release (no download)
+broom update --yes                    # download, verify (SHA-256 + attestation) and install
+broom about                           # developer and project details (--json for machines)
+broom report                          # issue-ready markdown, home folder and host redacted
+broom report --out report.md          # save the report to a file (--json for JSON)
+broom backups list                    # quarantined leftover sets (--json for machines)
+broom backups restore <set>           # put a set back in its original place
+broom backups purge <set> --yes       # delete a set for good (without --yes: report only)
+broom tweaks export --out my-profile.json   # export applied tweaks (or name ids)
+broom tweaks import my-profile.json   # preview; add --apply to apply known tweaks
 ```
 
 ## ❓ FAQ
@@ -179,7 +201,7 @@ No. It asks the OS to move cached pages of background apps and the standby/file 
 
 <details><summary><b>Windows SmartScreen / my antivirus warns about broom.exe</b></summary>
 
-Broom isn't code-signed yet (certificates are expensive for a free project). Tools that delete files and edit the registry also trip heuristics. The binary is built by GitHub Actions from this repo; compare the hash with `SHA256SUMS.txt`, or build it yourself with `cargo build --release`.
+Broom isn't Authenticode-signed yet (certificates are expensive for a free project). Tools that delete files and edit the registry also trip heuristics. Every release file carries a build provenance attestation and a SHA-256 checksum: verify with `gh attestation verify broom-windows-arm64.zip --repo philppplik/broom` and compare the hash with `SHA256SUMS.txt`, or build it yourself with `cargo build --release`.
 </details>
 
 <details><summary><b>Will I be logged out of websites?</b></summary>
@@ -209,7 +231,7 @@ Yes — Broom is developed on a Windows 11 ARM64 laptop and ships native ARM64 b
 
 <details><summary><b>Does it phone home?</b></summary>
 
-No. The only network traffic is the DNS benchmark you start yourself (DNS queries to the providers listed) and the package downloads Windows/winget make when you reinstall a removed Store app.
+No. There is no telemetry and no background traffic. Network use only happens when you start it: the DNS benchmark (queries to the providers listed), `broom update` (release metadata, and with `--yes` the release files), and the package downloads Windows/winget make when you reinstall a removed Store app.
 </details>
 
 <details><summary><b>Where did the PowerShell version go?</b></summary>
@@ -223,8 +245,12 @@ Broom 1.x lives on in [`legacy/`](legacy/) and its [v1.0.0 release](https://gith
 src/
   clean/       cleaning catalog per OS + shared browser/app/developer items
   quick.rs     Quick Free Up: Quick-tier clean + RAM release
+  about.rs     developer facts (`broom about`, About view)
+  backups.rs   quarantine and backup folders (Backups tab + `broom backups`)
+  report.rs    redacted support report (`broom report`)
+  update.rs    update check + verified self-update (`broom update`)
   uninstall/   programs, leftovers, quarantine, startup manager
-  tweaks/      tweak engine + journal, Broom's catalogs, winutil interpreter, debloat, DNS
+  tweaks/      tweak engine + journal, catalogs, winutil interpreter, debloat, DNS, portable profiles
   doctor/      hardware facts, findings, repair actions per OS
   tui/         Ratatui app: tabs (incl. Free up), jobs, modals, theme, headless snapshot/export
   util/        safe file system, registry with backups, RAM helpers, system facts
@@ -232,7 +258,24 @@ third_party/   embedded winutil data (MIT)
 packaging/     macOS app bundle + DMG builder
 scripts/       one-line installers
 legacy/        Broom 1.x (PowerShell)
+docs/          reference docs, screenshots and engineering notes
 ```
+
+## 📚 Documentation
+
+- [docs/ENGINEERING.md](docs/ENGINEERING.md) — how features were chosen, decision records, technical reference, update verification, test strategy and release engineering
+- [docs/CLEAN.md](docs/CLEAN.md) — cleaning items, tiers and risks
+- [docs/TWEAKS.md](docs/TWEAKS.md) — tweak catalog and undo classes
+- [docs/DOCTOR.md](docs/DOCTOR.md) — health checks and repair actions
+
+## 👤 About the developer
+
+**Philipp Paulik** ([@philppplik](https://github.com/philppplik)) builds Broom in his spare time.
+
+- **Education & work.** After his Abitur in 2024 he spent a year in social work at a primary school in Neunkirchen-Seelscheid. Since August 2025 he is doing an apprenticeship as *Mediengestalter Digital & Print* with a focus on crossmediale Gestaltung at YES Investmedia GmbH in Bonn, accompanied by the Heinrich-Hertz-Europakolleg.
+- **How he works.** He connects classic UI/UX and media design with software development and applied AI. On GitHub he maintains more than 60 public repositories, almost all under the MIT licence — most of them small, lean tools for gaps in everyday work that he wanted to close himself.
+
+The same text is in the program: `broom about` or Backups → About & credits.
 
 ## 🤝 Contributing
 

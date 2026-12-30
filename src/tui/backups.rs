@@ -3,6 +3,7 @@
 use super::list::ListView;
 use super::theme::*;
 use super::{Cmd, Confirm, Ctx, Tab};
+use crate::backups::{self, Set};
 use crate::util::{self, fs as bfs};
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -10,22 +11,16 @@ use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
+#[cfg(windows)]
 use std::path::PathBuf;
 
 const VIEWS: [&str; 4] = ["Tweak journal", "Registry backups", "Quarantine", "About & credits"];
 
-struct Folder {
-    path: PathBuf,
-    name: String,
-    count: usize,
-    bytes: u64,
-}
-
 pub struct BackupsTab {
     view: usize,
     journal: Vec<crate::tweaks::JournalEntry>,
-    regs: Vec<Folder>,
-    quarantine: Vec<Folder>,
+    regs: Vec<Set>,
+    quarantine: Vec<Set>,
     lists: [ListView; 3],
     action: u32,
 }
@@ -35,39 +30,6 @@ const TAG_IMPORT: u32 = 2;
 const TAG_RESTORE: u32 = 3;
 const TAG_PURGE: u32 = 4;
 
-fn folders(dir: &str) -> Vec<Folder> {
-    let base = util::sub_dir(dir);
-    let mut v: Vec<Folder> = std::fs::read_dir(&base)
-        .map(|rd| {
-            rd.flatten()
-                .filter(|e| e.path().is_dir())
-                .map(|e| {
-                    let p = e.path();
-                    Folder {
-                        name: e.file_name().to_string_lossy().to_string(),
-                        count: std::fs::read_dir(&p).map(|r| r.count()).unwrap_or(0),
-                        bytes: bfs::size_of(&p),
-                        path: p,
-                    }
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    v.sort_by(|a, b| b.name.cmp(&a.name));
-    v
-}
-
-fn pretty(name: &str) -> String {
-    // 20261004-153012-label -> 2026-10-04 15:30  label
-    if name.len() >= 15 && name.as_bytes()[8] == b'-' {
-        let (d, t) = (&name[..8], &name[9..13]);
-        let rest = name.get(16..).unwrap_or("").trim_start_matches('-');
-        format!("{}-{}-{} {}:{}  {}", &d[..4], &d[4..6], &d[6..], &t[..2], &t[2..], rest)
-    } else {
-        name.to_string()
-    }
-}
-
 impl BackupsTab {
     pub fn new() -> Self {
         BackupsTab { view: 0, journal: vec![], regs: vec![], quarantine: vec![], lists: Default::default(), action: 0 }
@@ -76,8 +38,8 @@ impl BackupsTab {
     fn reload(&mut self) {
         self.journal = crate::tweaks::journal();
         self.journal.reverse();
-        self.regs = folders("Backups");
-        self.quarantine = folders("Quarantine");
+        self.regs = backups::list("Backups");
+        self.quarantine = backups::list_quarantine();
     }
 }
 
@@ -128,7 +90,7 @@ impl Tab for BackupsTab {
                     .iter()
                     .map(|b| {
                         Line::from(vec![
-                            Span::styled(format!(" {}", fit(&pretty(&b.name), name_w)), Style::new().fg(BRIGHT)),
+                            Span::styled(format!(" {}", fit(&backups::pretty(&b.name), name_w)), Style::new().fg(BRIGHT)),
                             Span::styled(format!(" {:>5} item(s)  ", b.count), Style::new().fg(DIM)),
                             size_span(b.bytes, true),
                         ])
@@ -151,7 +113,18 @@ impl Tab for BackupsTab {
                     ]
                 };
                 let mut l = logo_lines();
-                l.push(Line::from(format!("Broom {} · MIT · https://github.com/philppplik/broom", util::VERSION)).fg(ACCENT2));
+                l.push(Line::from(format!("Broom {} · MIT · {}", util::VERSION, crate::about::REPO)).fg(ACCENT2));
+                l.push(Line::default());
+                l.push(Line::from("About the developer").bold());
+                l.push(Line::from(format!("  {} · {} · {}", crate::about::AUTHOR, crate::about::HANDLE, crate::about::GITHUB)).fg(ACCENT2));
+                l.push(Line::from("  Education & work").fg(ACCENT));
+                for s in crate::about::EDUCATION {
+                    l.push(Line::from(format!("    · {s}")).fg(TEXT));
+                }
+                l.push(Line::from("  How I work").fg(ACCENT));
+                for s in crate::about::APPROACH {
+                    l.push(Line::from(format!("    · {s}")).fg(TEXT));
+                }
                 l.push(Line::default());
                 l.push(Line::from("Data embedded (MIT, unmodified):").bold());
                 l.extend(link(
@@ -260,7 +233,7 @@ impl Tab for BackupsTab {
                     return Cmd::Confirm(Confirm {
                         title: "Import registry backup".into(),
                         body: vec![
-                            Line::from(format!("Re-import all {} keys from {}?", b.count, pretty(&b.name))),
+                            Line::from(format!("Re-import all {} keys from {}?", b.count, backups::pretty(&b.name))),
                             Line::from("Restores values Broom removed or changed in that run.").fg(DIM),
                         ],
                         yes: "Import".into(),
@@ -273,7 +246,7 @@ impl Tab for BackupsTab {
                 if let Some(b) = self.quarantine.get(self.lists[2].sel) {
                     return Cmd::Confirm(Confirm {
                         title: "Restore from quarantine".into(),
-                        body: vec![Line::from(format!("Move everything in '{}' back to its original place?", pretty(&b.name)))],
+                        body: vec![Line::from(format!("Move everything in '{}' back to its original place?", backups::pretty(&b.name)))],
                         yes: "Restore".into(),
                         danger: false,
                         tag: TAG_RESTORE,
@@ -284,7 +257,7 @@ impl Tab for BackupsTab {
                 if let Some(b) = self.quarantine.get(self.lists[2].sel) {
                     return Cmd::Confirm(Confirm {
                         title: "Delete for good".into(),
-                        body: vec![Line::from(format!("Permanently delete '{}' ({})?", pretty(&b.name), util::fmt_size(b.bytes)))],
+                        body: vec![Line::from(format!("Permanently delete '{}' ({})?", backups::pretty(&b.name), util::fmt_size(b.bytes)))],
                         yes: "Delete".into(),
                         danger: true,
                         tag: TAG_PURGE,
@@ -335,9 +308,9 @@ impl Tab for BackupsTab {
                 if bfs::dry() {
                     ctx.toast("Dry run: quarantine folder would be deleted");
                 } else if let Some(b) = self.quarantine.get(self.lists[2].sel) {
-                    match std::fs::remove_dir_all(&b.path) {
+                    match backups::purge(b) {
                         Ok(()) => ctx.toast("Deleted"),
-                        Err(e) => ctx.error(e.to_string()),
+                        Err(e) => ctx.error(e),
                     }
                 }
             }

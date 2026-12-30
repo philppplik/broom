@@ -18,6 +18,7 @@ mod catalog_win;
 #[cfg(windows)]
 pub mod debloat;
 pub mod dns;
+pub mod profile;
 #[cfg(windows)]
 mod winutil;
 
@@ -375,14 +376,8 @@ fn run_op(op: &Op) -> Result<(), String> {
                 return Err(o);
             }
             let conf = "/etc/sysctl.d/99-broom.conf";
-            let mut lines: Vec<String> = std::fs::read_to_string(conf)
-                .unwrap_or_default()
-                .lines()
-                .filter(|l| !l.starts_with(&format!("{key}")))
-                .map(String::from)
-                .collect();
-            lines.push(format!("{key} = {value}"));
-            std::fs::write(conf, lines.join("\n") + "\n").map_err(|e| e.to_string())
+            let text = std::fs::read_to_string(conf).unwrap_or_default();
+            std::fs::write(conf, upsert_sysctl(&text, key, value)).map_err(|e| e.to_string())
         }
         Op::File { path, content } => match content {
             Some(c) => {
@@ -406,6 +401,16 @@ fn run_op(op: &Op) -> Result<(), String> {
             }
         }
     }
+}
+
+/// Replace the line for exactly `key` in a sysctl.conf body (or append it). Keys that only share
+/// a prefix, e.g. `vm.swappiness` and `vm.swappiness_numa`, are never touched.
+#[cfg(any(target_os = "linux", test))]
+fn upsert_sysctl(text: &str, key: &str, value: &str) -> String {
+    let mut lines: Vec<String> =
+        text.lines().filter(|l| l.split_once('=').map(|(k, _)| k.trim() != key).unwrap_or(true)).map(String::from).collect();
+    lines.push(format!("{key} = {value}"));
+    lines.join("\n") + "\n"
 }
 
 /// Apply a tweak: capture previous state, run ops, journal it.
@@ -439,11 +444,14 @@ pub fn apply(t: &Tweak) -> Result<(), String> {
 }
 
 /// Undo a tweak: journal snapshot if we have one, else the catalog's undo ops.
+/// Undo a tweak: journal snapshot if we have one, else the catalog's undo ops.
+/// The journal entry is removed only when every restore op succeeds, so a failed undo can be retried.
 pub fn undo(t: &Tweak) -> Result<(), String> {
     util::log(format!("tweak undo {} ({})", t.name, t.id));
-    let mut j = journal();
-    let ops: Vec<Op> = match j.iter().position(|e| e.id == t.id) {
-        Some(i) => j.remove(i).restore,
+    let j = journal();
+    let entry = j.iter().find(|e| e.id == t.id).cloned();
+    let ops: Vec<Op> = match &entry {
+        Some(e) => e.restore.clone(),
         None => t.undo.clone(),
     };
     if ops.is_empty() {
@@ -455,10 +463,14 @@ pub fn undo(t: &Tweak) -> Result<(), String> {
             errors.push(e);
         }
     }
-    if !bfs::dry() {
-        save_journal(&j);
-    }
     if errors.is_empty() {
+        if entry.is_some() {
+            let mut j = journal();
+            j.retain(|x| x.id != t.id);
+            if !bfs::dry() {
+                save_journal(&j);
+            }
+        }
         Ok(())
     } else {
         Err(errors.join("; "))
@@ -466,17 +478,27 @@ pub fn undo(t: &Tweak) -> Result<(), String> {
 }
 
 /// Undo by journal entry id (for tweaks that are no longer in the catalog).
+/// Keeps the entry when a restore op fails; only a complete undo removes it.
 pub fn undo_journal_entry(id: &str) -> Result<(), String> {
-    let mut j = journal();
-    let Some(i) = j.iter().position(|e| e.id == id) else { return Err("not in journal".into()) };
-    let e = j.remove(i);
+    util::log(format!("tweak undo journal {id}"));
+    let j = journal();
+    let Some(e) = j.iter().find(|e| e.id == id).cloned() else { return Err("not in journal".into()) };
+    let mut errors = Vec::new();
     for op in &e.restore {
-        run_op(op)?;
+        if let Err(x) = run_op(op) {
+            errors.push(x);
+        }
     }
-    if !bfs::dry() {
-        save_journal(&j);
+    if errors.is_empty() {
+        let mut j = journal();
+        j.retain(|x| x.id != id);
+        if !bfs::dry() {
+            save_journal(&j);
+        }
+        Ok(())
+    } else {
+        Err(errors.join("; "))
     }
-    Ok(())
 }
 
 /// Hardware-aware recommendations: mark tweaks that fit this machine, warn on ones that don't.
@@ -493,6 +515,110 @@ pub fn recommend(tweaks: &mut [Tweak], hw: &crate::doctor::Hardware) {
             "game-dvr-off" | "game-mode-on" if hw.gpu_vendors.is_empty() => None,
             _ => t.hint.take(),
         };
+    }
+}
+
+#[cfg(test)]
+mod sysctl_tests {
+    use super::*;
+
+    #[test]
+    fn upsert_replaces_only_the_exact_key() {
+        let before = "vm.swappiness = 60\nvm.swappiness_extra = 1\nnet.core.somaxconn = 4096\n";
+        let after = upsert_sysctl(before, "vm.swappiness", "10");
+        assert!(after.contains("vm.swappiness = 10\n"));
+        assert!(after.contains("vm.swappiness_extra = 1\n"), "prefix-sharing key must survive: {after}");
+        assert!(after.contains("net.core.somaxconn = 4096\n"));
+        assert!(!after.contains("vm.swappiness = 60"));
+    }
+
+    #[test]
+    fn upsert_appends_new_keys_and_empty_bodies() {
+        assert_eq!(upsert_sysctl("", "vm.vfs_cache_pressure", "50"), "vm.vfs_cache_pressure = 50\n");
+        assert_eq!(upsert_sysctl("a = 1", "b", "2"), "a = 1\nb = 2\n");
+    }
+}
+
+#[cfg(test)]
+mod undo_tests {
+    use super::*;
+
+    fn temp_data(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("broom-undo-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::env::set_var("BROOM_DATA_DIR", &dir);
+        dir
+    }
+
+    #[test]
+    fn failed_undo_keeps_journal_entry() {
+        let dir = temp_data("fail");
+        let entry = JournalEntry {
+            id: "failing-tweak".into(),
+            name: "Failing tweak".into(),
+            time: "2026-01-01 00:00".into(),
+            restore: vec![Op::Cmd { prog: "broom-no-such-program-xyz".into(), args: vec![] }],
+        };
+        save_journal(&[entry]);
+        assert!(undo_journal_entry("failing-tweak").is_err());
+        assert!(journal().iter().any(|e| e.id == "failing-tweak"), "failed undo must keep the snapshot for a retry");
+        assert!(undo_journal_entry("failing-tweak").is_err(), "entry is still there for the next attempt");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn successful_undo_restores_file_and_removes_entry() {
+        let dir = temp_data("ok");
+        let target = dir.join("setting.conf");
+        std::fs::write(&target, "changed\n").unwrap();
+        let entry = JournalEntry {
+            id: "file-tweak".into(),
+            name: "File tweak".into(),
+            time: "2026-01-01 00:00".into(),
+            restore: vec![Op::File { path: target.to_string_lossy().to_string(), content: Some("original\n".into()) }],
+        };
+        save_journal(&[entry]);
+        undo_journal_entry("file-tweak").unwrap();
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "original\n");
+        assert!(journal().is_empty(), "successful undo removes the entry");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn undo_keeps_catalog_snapshot_when_restore_fails() {
+        let dir = temp_data("catalog");
+        let target = dir.join("blocked.conf");
+        // restoring into a path whose parent is a file fails
+        let blocker = dir.join("blocker");
+        std::fs::write(&blocker, b"x").unwrap();
+        let t = Tweak {
+            id: "catalog-tweak".into(),
+            name: "Catalog tweak".into(),
+            category: "Test".into(),
+            desc: String::new(),
+            risk: Risk::Safe,
+            source: "test",
+            link: None,
+            apply: vec![],
+            undo: vec![],
+            restart: false,
+            hint: None,
+        };
+        save_journal(&[JournalEntry {
+            id: "catalog-tweak".into(),
+            name: "Catalog tweak".into(),
+            time: "2026-01-01 00:00".into(),
+            restore: vec![Op::File { path: blocker.join("child.conf").to_string_lossy().to_string(), content: Some("x".into()) }],
+        }]);
+        assert!(undo(&t).is_err());
+        assert!(journal().iter().any(|e| e.id == "catalog-tweak"), "snapshot survives a failed restore");
+        // once the blocker is gone the same entry undoes cleanly and is removed
+        std::fs::remove_file(&blocker).unwrap();
+        assert!(!target.exists());
+        undo(&t).unwrap();
+        assert!(journal().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
 

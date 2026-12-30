@@ -5,8 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Developer & project info**: `broom about [--json]` and an "About the developer" block in Backups → About & credits, with education, work and approach as given by the author.
+- **Verified self-update**: `broom update [--yes] [--json]` checks the latest GitHub release and compares versions; with `--yes` it downloads the asset for the current OS/architecture, verifies SHA-256 against the published `SHA256SUMS.txt`, verifies the build provenance attestation with `gh attestation verify` when the GitHub CLI is installed and signed in, then swaps the binary. A mismatch aborts before any change. No background checks, no new dependencies (SHA-256 is built in).
+- **Redacted support report**: `broom report [--out FILE] [--json]` builds an issue-ready markdown or JSON summary from a doctor scan and removes home folder, user name and host name before output.
+- **Quarantine management in the CLI**: `broom backups list [--json]`, `broom backups restore <set>` and `broom backups purge <set> [--yes]` (exact name or unique prefix). The Backups tab now uses the same shared module and the link-safe purge helper.
+- **Portable tweak profiles**: `broom tweaks export [ids...] [--out FILE]` writes a versioned JSON profile of selected or applied tweaks; `broom tweaks import FILE [--apply]` validates it, reports unknown ids and applies only tweaks known on this machine.
+- **Build provenance attestations** for all release files (`actions/attest-build-provenance`, pinned) and release notes that explain checksum and attestation verification.
+- **Engineering documentation** in `docs/ENGINEERING.md`: potential-finder method and scoring, decision records, technical reference, security limits, test strategy and release engineering.
+- Tests for About, update version/hash/checksum/asset/swap logic, report redaction and rendering, quarantine listing/restore/purge, tweak profiles, failed-undo journal safety and the sysctl key helper.
+
+### Changed
+- Backups folder listing and label formatting moved from the TUI into `src/backups.rs` and are shared with the CLI.
+- CI smoke tests now cover `about`, `report`, `backups list`, `tweaks export`/`import` and the About view snapshot (all offline).
+- README documents updates, verification, the new commands, the developer section and the engineering docs.
+
 ### Fixed
 - Restoring a quarantine folder with a missing or damaged manifest no longer deletes the stored files; the folder stays for manual recovery.
+- Undo no longer removes the journal entry when a restore operation fails; the snapshot stays for a retry and is removed only after a complete undo.
+- The Linux sysctl writer replaces only the exact key in `/etc/sysctl.d/99-broom.conf`; keys sharing a prefix (for example `vm.swappiness_extra`) are no longer deleted.
 
 ## [2.2.0] - 2026-12-30
 

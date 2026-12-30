@@ -79,7 +79,13 @@ jobs:
           "$B" --no-elevate tweaks list --json > tweaks.json
           "$B" --no-elevate uninstall --json > uninstall.json
           "$B" --no-elevate doctor --json > doctor.json
+          "$B" --no-elevate about --json > about.json
+          "$B" --no-elevate report --json > report.json
+          "$B" --dry-run --no-elevate backups list --json > backups.json
           PYTHON=$(command -v python3 || command -v python)
+          ID=$("$PYTHON" -c "import json;print(json.load(open('tweaks.json'))[0]['id'])")
+          "$B" --no-elevate tweaks export "$ID" > profile.json
+          "$B" --no-elevate tweaks import profile.json > import.txt
           "$PYTHON" - <<'PY'
           import json
           c = json.load(open("clean.json")); assert c["dry_run"] and c["items"], "clean"
@@ -88,7 +94,12 @@ jobs:
           assert len(json.load(open("tweaks.json"))) > 5, "tweaks"
           json.load(open("uninstall.json"))
           d = json.load(open("doctor.json")); assert "score" in d and d["hardware"]["cpu"], "doctor"
-          print("clean items:", len(c["items"]), "| tweaks ok | uninstall ok | doctor score:", d["score"])
+          a = json.load(open("about.json")); assert a["author"]["name"] and a["author"]["github"], "about"
+          r = json.load(open("report.json")); assert r["environment"]["version"] and "health" in r and "log_tail" in r, "report"
+          b = json.load(open("backups.json")); assert isinstance(b, list), "backups"
+          p = json.load(open("profile.json")); assert p["kind"] == "broom-tweak-profile" and p["tweaks"], "tweaks export"
+          assert p["tweaks"][0]["id"] in open("import.txt").read(), "tweaks import preview"
+          print("clean items:", len(c["items"]), "| tweaks ok | uninstall ok | doctor score:", d["score"], "| about/report/backups/profile ok")
           PY
       - name: Smoke test - render every TUI tab headless
         run: |
@@ -97,6 +108,8 @@ jobs:
             "$B" --dry-run --no-elevate snapshot --tab $t --width 140 --height 40 --wait 90 > "snap-$t.txt"
             grep -q "BROOM" "snap-$t.txt" || { echo "tab $t did not render"; cat "snap-$t.txt"; exit 1; }
           done
+          "$B" --dry-run --no-elevate snapshot --tab backups --keys Left --width 140 --height 50 --wait 90 > snap-about.txt
+          grep -q "About the developer" snap-about.txt || { echo "About view did not render"; cat snap-about.txt; exit 1; }
           cat snap-doctor.txt
 
   legacy:
