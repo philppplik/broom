@@ -101,8 +101,8 @@ mod imp {
     use sysinfo::{Disks, ProcessRefreshKind, RefreshKind, System};
 
     pub fn disks() -> Vec<Disk> {
-        Disks::new_with_refreshed_list()
-            .list()
+        let Ok(disks) = Disks::new_with_refreshed_list() else { return Vec::new() };
+        disks
             .iter()
             .filter(|d| {
                 let m = d.mount_point().to_string_lossy();
@@ -123,26 +123,31 @@ mod imp {
     }
 
     pub fn memory() -> Memory {
-        let s = System::new_with_specifics(RefreshKind::nothing().with_memory(sysinfo::MemoryRefreshKind::everything()));
-        Memory { total: s.total_memory(), available: s.available_memory() }
+        System::new_with_specifics(RefreshKind::nothing().with_memory(sysinfo::MemoryRefreshKind::everything()))
+            .map(|s| Memory { total: s.total_memory(), available: s.available_memory() })
+            .unwrap_or_default()
     }
 
     pub fn uptime_secs() -> u64 {
-        System::uptime()
+        System::uptime().unwrap_or(0)
     }
 
     pub fn cpu_name() -> String {
-        let s = System::new_with_specifics(RefreshKind::nothing().with_cpu(sysinfo::CpuRefreshKind::nothing()));
-        s.cpus().first().map(|c| c.brand().trim().to_string()).filter(|b| !b.is_empty()).unwrap_or_else(|| "Unknown CPU".into())
+        System::new_with_specifics(RefreshKind::nothing().with_cpu(sysinfo::CpuRefreshKind::nothing()))
+            .ok()
+            .and_then(|s| s.cpus().first().map(|c| c.brand().trim().to_string()))
+            .filter(|b| !b.is_empty())
+            .unwrap_or_else(|| "Unknown CPU".into())
     }
 
     pub fn processes() -> Vec<(String, u32)> {
-        let s = System::new_with_specifics(RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing()));
-        s.processes().iter().map(|(pid, p)| (p.name().to_string_lossy().to_lowercase(), pid.as_u32())).collect()
+        System::new_with_specifics(RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing()))
+            .map(|s| s.processes().iter().map(|(pid, p)| (p.name().to_string_lossy().to_lowercase(), pid.as_u32())).collect())
+            .unwrap_or_default()
     }
 
     pub fn kill(pid: u32) {
-        let s = System::new_with_specifics(RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing()));
+        let Ok(s) = System::new_with_specifics(RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing())) else { return };
         if let Some(p) = s.process(sysinfo::Pid::from_u32(pid)) {
             p.kill();
         }
@@ -182,7 +187,7 @@ pub fn os_pretty() -> String {
     }
     #[cfg(not(windows))]
     {
-        let n = sysinfo::System::long_os_version().unwrap_or_else(|| crate::util::os_name().into());
+        let n = sysinfo::System::long_os_version().unwrap_or_else(|_| crate::util::os_name().into());
         let k = sysinfo::System::kernel_version().unwrap_or_default();
         format!("{n} (kernel {k})")
     }

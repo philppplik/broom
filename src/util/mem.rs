@@ -241,7 +241,9 @@ mod imp {
 
     pub fn processes() -> Vec<ProcessMem> {
         let me = std::process::id();
-        let s = System::new_with_specifics(RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing().with_memory()));
+        let Ok(s) = System::new_with_specifics(RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing().with_memory())) else {
+            return Vec::new();
+        };
         s.processes()
             .iter()
             .map(|(pid, p)| {
