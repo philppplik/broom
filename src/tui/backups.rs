@@ -1,4 +1,4 @@
-//! Backups tab: undo tweaks, import registry backups, restore quarantine, credits.
+//! Backups tab: undo tweaks, import registry backups, restore quarantine, settings, about & licenses.
 
 use super::list::ListView;
 use super::theme::*;
@@ -14,14 +14,17 @@ use ratatui::Frame;
 #[cfg(windows)]
 use std::path::PathBuf;
 
-const VIEWS: [&str; 4] = ["Tweak journal", "Registry backups", "Quarantine", "About & credits"];
+const VIEWS: [&str; 5] = ["Tweak journal", "Registry backups", "Quarantine", "Settings", "About & credits"];
+const VIEW_SETTINGS: usize = 3;
+const VIEW_ABOUT: usize = 4;
 
 pub struct BackupsTab {
     view: usize,
     journal: Vec<crate::tweaks::JournalEntry>,
     regs: Vec<Set>,
     quarantine: Vec<Set>,
-    lists: [ListView; 3],
+    lists: [ListView; 4],
+    about_scroll: u16,
     action: u32,
 }
 
@@ -32,7 +35,7 @@ const TAG_PURGE: u32 = 4;
 
 impl BackupsTab {
     pub fn new() -> Self {
-        BackupsTab { view: 0, journal: vec![], regs: vec![], quarantine: vec![], lists: Default::default(), action: 0 }
+        BackupsTab { view: 0, journal: vec![], regs: vec![], quarantine: vec![], lists: Default::default(), about_scroll: 0, action: 0 }
     }
 
     fn reload(&mut self) {
@@ -52,7 +55,7 @@ impl Tab for BackupsTab {
         self.reload();
     }
 
-    fn render(&mut self, f: &mut Frame, area: Rect, _ctx: &Ctx) {
+    fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
         let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
         f.render_widget(Paragraph::new(subviews(&VIEWS, self.view)), tabs);
         match self.view {
@@ -101,19 +104,39 @@ impl Tab for BackupsTab {
                 let t = format!("{} · {} {what} set(s) · {hint}", VIEWS[self.view], list.len());
                 self.lists[self.view].render(f, body, focused_block(&t), rows);
             }
-            _ => {
-                let link = |n: &str, who: &str, lic: &str, url: &str, what: &str| {
-                    vec![
+            VIEW_SETTINGS => {
+                let rows: Vec<Line<'static>> = crate::settings::KEYS
+                    .iter()
+                    .map(|(k, desc)| {
+                        let on = crate::settings::get(&ctx.settings, k).unwrap_or(false);
                         Line::from(vec![
-                            Span::styled(format!("  {n}"), Style::new().fg(ACCENT).bold()),
-                            Span::styled(format!("  by {who}  ·  {lic}"), Style::new().fg(DIM)),
-                        ]),
-                        Line::from(format!("    {url}")).fg(TEXT),
-                        Line::from(format!("    {what}")).fg(DIM),
-                    ]
-                };
+                            checkbox(on),
+                            Span::styled(format!("{:<12}", k), Style::new().fg(BRIGHT)),
+                            Span::styled(*desc, Style::new().fg(TEXT)),
+                        ])
+                    })
+                    .collect();
+                let path = util::ellipsize(&crate::settings::path().display().to_string(), 52);
+                let t = format!("Settings · saved to {path} · Space toggles");
+                self.lists[VIEW_SETTINGS].render(f, body, focused_block(&t), rows);
+            }
+            _ => {
                 let mut l = logo_lines();
-                l.push(Line::from(format!("Broom {} · MIT · {}", util::VERSION, crate::about::REPO)).fg(ACCENT2));
+                l.push(
+                    Line::from(format!("{} {} · {} · {}", crate::about::NAME, util::VERSION, crate::about::LICENSE, crate::about::REPO))
+                        .fg(ACCENT2),
+                );
+                l.push(Line::default());
+                l.push(Line::from("About Broom").bold());
+                l.push(Line::from(format!("  {}", crate::about::DESCRIPTION)).fg(TEXT));
+                l.push(
+                    Line::from(format!("  Version {} · {} · Source: {}", util::VERSION, crate::about::LICENSE, crate::about::REPO))
+                        .fg(TEXT),
+                );
+                l.push(Line::from(format!("  Platform: {} · {}", util::sys::os_pretty(), util::native_arch())).fg(TEXT));
+                l.push(Line::from("  No telemetry, no background network, every change backed up.").fg(DIM));
+                l.push(Line::from(format!("  Data folder: {}   (o opens it)", util::data_dir().display())).fg(DIM));
+                l.push(Line::from(format!("  This session's log: {}", util::log_path().display())).fg(DIM));
                 l.push(Line::default());
                 l.push(Line::from("About the developer").bold());
                 l.push(Line::from(format!("  {} · {} · {}", crate::about::AUTHOR, crate::about::HANDLE, crate::about::GITHUB)).fg(ACCENT2));
@@ -126,74 +149,40 @@ impl Tab for BackupsTab {
                     l.push(Line::from(format!("    · {s}")).fg(TEXT));
                 }
                 l.push(Line::default());
-                l.push(Line::from("Data embedded (MIT, unmodified):").bold());
-                l.extend(link(
-                    "winutil",
-                    "Chris Titus Tech / CT Tech Group LLC",
-                    "MIT",
-                    "https://github.com/ChrisTitusTech/winutil",
-                    "tweaks.json, feature.json, appx.json, dns.json and preset.json are embedded verbatim and interpreted natively.",
-                ));
+                l.push(Line::from("Third-party notices").bold());
+                for role in crate::about::ROLES {
+                    l.push(Line::from(format!("  {}", crate::about::role_title(role))).fg(ACCENT));
+                    for c in crate::about::CREDITS.iter().filter(|c| c.role == role) {
+                        l.push(Line::from(vec![
+                            Span::styled(format!("    {}  ", c.name), Style::new().fg(ACCENT2).bold()),
+                            Span::styled(format!("by {} · {}", c.author, c.license), Style::new().fg(DIM)),
+                        ]));
+                        l.push(Line::from(format!("      {}", c.url)).fg(TEXT));
+                        l.push(Line::from(format!("      {}", c.what)).fg(DIM));
+                    }
+                }
                 l.push(Line::default());
-                l.push(Line::from("Approach followed (permissive licenses, own implementation - no code copied):").bold());
-                l.extend(link(
-                    "Bulk Crap Uninstaller",
-                    "Marcin Szeniak",
-                    "Apache-2.0",
-                    "https://github.com/BCUninstaller/Bulk-Crap-Uninstaller",
-                    "Quiet-uninstall detection per installer type and the leftover scan with confidence levels follow BCU's approach.",
-                ));
-                l.extend(link(
-                    "Prune",
-                    "jimman0I",
-                    "MIT",
-                    "https://github.com/jimman0I/prune",
-                    "Quarantine-before-delete for leftovers, honest measured sizes.",
-                ));
+                l.push(Line::from("Direct Rust crates").bold());
+                let crates: Vec<String> = crate::about::CRATES.iter().map(|(n, lic)| format!("{n} ({lic})")).collect();
+                l.push(Line::from(format!("  {}", crates.join(", "))).fg(TEXT));
                 l.push(Line::default());
-                l.push(Line::from("Ideas that inspired independently written features (no code copied - GPL / CC-BY-SA):").bold());
-                l.extend(link(
-                    "Optimizer",
-                    "hellzerg",
-                    "GPL-3.0",
-                    "https://github.com/hellzerg/optimizer",
-                    "Service, privacy and performance tweak categories.",
-                ));
-                l.extend(link(
-                    "Sparkle",
-                    "thedogecraft",
-                    "GPL-3.0",
-                    "https://github.com/thedogecraft/sparkle",
-                    "Find-fastest-DNS, GPU-aware tweaks, repair utilities.",
-                ));
-                l.extend(link(
-                    "ReviOS Playbook",
-                    "Revision",
-                    "CC-BY-SA-4.0",
-                    "https://github.com/meetrevision/playbook",
-                    "Privacy & debloat philosophy.",
-                ));
-                l.extend(link(
-                    "Slate Desktop",
-                    "QuiteAFancyEmerald",
-                    "GPL-3.0",
-                    "https://github.com/QuiteAFancyEmerald/Slate-Desktop-for-Windows-11",
-                    "Performance & shell tweak ideas.",
-                ));
-                l.extend(link(
-                    "MangoDisk",
-                    "harry0703",
-                    "GPL-3.0",
-                    "https://github.com/harry0703/MangoDisk",
-                    "Project build artifacts, AI caches, startup management, system maintenance, memory cleanup.",
-                ));
-                l.push(Line::default());
-                l.push(Line::from(format!("Data folder: {}   (o opens it)", util::data_dir().display())).fg(DIM));
-                l.push(Line::from(format!("This session's log: {}", util::log_path().display())).fg(DIM));
-                f.render_widget(
-                    Paragraph::new(l).style(Style::new().fg(TEXT)).wrap(Wrap { trim: false }).block(focused_block("About & credits")),
-                    body,
-                );
+                l.push(Line::from(format!("License ({})", crate::about::LICENSE)).bold());
+                for line in crate::about::MIT_TEXT.lines() {
+                    l.push(Line::from(format!("  {line}")).fg(DIM));
+                }
+                let inner_w = body.width.saturating_sub(4).max(1) as usize;
+                let total: usize = l.iter().map(|line| line.width().div_ceil(inner_w).max(1)).sum();
+                let para = Paragraph::new(l).style(Style::new().fg(TEXT)).wrap(Wrap { trim: false });
+                let max_scroll = total.saturating_sub(body.height as usize) as u16;
+                if self.about_scroll > max_scroll {
+                    self.about_scroll = max_scroll;
+                }
+                let title = if max_scroll > 0 {
+                    format!("About & credits · ↑↓ scroll {}/{max_scroll}", self.about_scroll)
+                } else {
+                    "About & credits".to_string()
+                };
+                f.render_widget(para.scroll((self.about_scroll, 0)).block(focused_block(&title)), body);
             }
         }
     }
@@ -203,12 +192,31 @@ impl Tab for BackupsTab {
     }
 
     fn key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> Cmd {
-        if self.view < 3 && self.lists[self.view].nav(&k) {
+        if self.view < VIEW_ABOUT && self.lists[self.view].nav(&k) {
             return Cmd::None;
         }
         match (self.view, k.code) {
             (_, KeyCode::Char('r')) => self.reload(),
-            (3, KeyCode::Char('o')) => util::open_in_file_manager(&util::data_dir()),
+            (VIEW_SETTINGS, KeyCode::Char(' ')) | (VIEW_SETTINGS, KeyCode::Enter) => {
+                let sel = self.lists[VIEW_SETTINGS].sel.min(crate::settings::KEYS.len() - 1);
+                let (key, _) = crate::settings::KEYS[sel];
+                let cur = crate::settings::get(&ctx.settings, key).unwrap_or(false);
+                let on = !cur;
+                if bfs::dry() {
+                    ctx.toast(format!("Dry run: would set {key} = {}", if on { "on" } else { "off" }));
+                } else if let Err(e) = crate::settings::set(&mut ctx.settings, key, on).and_then(|_| crate::settings::save(&ctx.settings)) {
+                    ctx.error(format!("Could not save settings: {e}"));
+                } else {
+                    ctx.toast(format!("{key} = {}", if on { "on" } else { "off" }));
+                }
+            }
+            (VIEW_ABOUT, KeyCode::Char('o')) => util::open_in_file_manager(&util::data_dir()),
+            (VIEW_ABOUT, KeyCode::Up | KeyCode::Char('k')) => self.about_scroll = self.about_scroll.saturating_sub(1),
+            (VIEW_ABOUT, KeyCode::Down | KeyCode::Char('j')) => self.about_scroll = self.about_scroll.saturating_add(1),
+            (VIEW_ABOUT, KeyCode::PageUp) => self.about_scroll = self.about_scroll.saturating_sub(10),
+            (VIEW_ABOUT, KeyCode::PageDown) => self.about_scroll = self.about_scroll.saturating_add(10),
+            (VIEW_ABOUT, KeyCode::Home | KeyCode::Char('g')) => self.about_scroll = 0,
+            (VIEW_ABOUT, KeyCode::End | KeyCode::Char('G')) => self.about_scroll = u16::MAX,
             (1, KeyCode::Char('o')) | (2, KeyCode::Char('o')) => {
                 if let Some(b) = (if self.view == 1 { &self.regs } else { &self.quarantine }).get(self.lists[self.view].sel) {
                     util::open_in_file_manager(&b.path);
@@ -320,14 +328,18 @@ impl Tab for BackupsTab {
     }
 
     fn click(&mut self, _c: u16, row: u16) {
-        if self.view < 3 {
+        if self.view < VIEW_ABOUT {
             self.lists[self.view].click(row);
         }
     }
 
     fn scroll(&mut self, d: i32) {
-        if self.view < 3 {
+        if self.view < VIEW_ABOUT {
             self.lists[self.view].scroll(d);
+        } else if d < 0 {
+            self.about_scroll = self.about_scroll.saturating_sub((-d) as u16);
+        } else {
+            self.about_scroll = self.about_scroll.saturating_add(d as u16);
         }
     }
 
@@ -336,7 +348,8 @@ impl Tab for BackupsTab {
             0 => vec![("Enter", "undo"), ("r", "reload")],
             1 => vec![("Enter", "import"), ("o", "open folder")],
             2 => vec![("Enter", "restore"), ("d", "delete"), ("o", "open folder")],
-            _ => vec![("o", "open data folder")],
+            VIEW_SETTINGS => vec![("Space", "toggle"), ("r", "reload")],
+            _ => vec![("↑↓", "scroll"), ("o", "open data folder")],
         }
     }
 }

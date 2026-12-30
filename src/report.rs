@@ -1,7 +1,8 @@
 //! Issue-ready support report: environment, health summary and a redacted log tail.
 //!
 //! The report is built only when the user runs `broom report`. Personal data (home folder,
-//! computer name) is removed before anything is printed or saved.
+//! data folder path, computer name) is removed by `SupportReport::sanitize()` before anything
+//! is printed or saved.
 
 use crate::util;
 use serde::Serialize;
@@ -63,16 +64,58 @@ pub struct SupportReport {
     pub log_tail: Vec<String>,
 }
 
-/// Remove the home folder, computer name and user folder name from a text.
+impl SupportReport {
+    /// Remove the home folder, user folder name and computer name from every text field,
+    /// including the data folder path and the log tail.
+    pub fn sanitize(&mut self, home: &Path, host: &str) {
+        let r = |t: &str| redact(t, home, host);
+        self.environment.os = r(&self.environment.os);
+        self.environment.data_dir = r(&self.environment.data_dir);
+        self.machine.os = r(&self.machine.os);
+        self.machine.cpu = r(&self.machine.cpu);
+        self.machine.gpus = self.machine.gpus.iter().map(|g| r(g)).collect();
+        for d in &mut self.machine.disks {
+            d.mount = r(&d.mount);
+        }
+        for f in &mut self.findings {
+            f.title = r(&f.title);
+        }
+        self.log_tail = self.log_tail.iter().map(|l| r(l)).collect();
+    }
+}
+
+/// Replace `needle` with `with` ignoring ASCII case (keeps byte offsets stable).
+fn replace_ci(text: &str, needle: &str, with: &str) -> String {
+    if needle.is_empty() {
+        return text.to_string();
+    }
+    let hay = text.to_ascii_lowercase();
+    let ndl = needle.to_ascii_lowercase();
+    let mut out = String::with_capacity(text.len());
+    let mut last = 0;
+    while let Some(i) = hay[last..].find(&ndl) {
+        let pos = last + i;
+        out.push_str(&text[last..pos]);
+        out.push_str(with);
+        last = pos + ndl.len();
+    }
+    out.push_str(&text[last..]);
+    out
+}
+
+/// Remove the home folder (both slash styles), computer name and user folder name from a text.
 pub fn redact(text: &str, home: &Path, host: &str) -> String {
     let mut out = text.to_string();
     let raw = home.to_string_lossy().to_string();
     if raw.len() > 2 {
-        out = out.replace(&raw, "<home>");
-        out = out.replace(&raw.replace('\\', "/"), "<home>");
-        out = out.replace(&raw.replace('/', "\\"), "<home>");
-        if cfg!(windows) {
-            out = out.replace(&raw.to_lowercase(), "<home>");
+        // the written form first, then the other slash style
+        for variant in [raw.clone(), raw.replace('\\', "/"), raw.replace('/', "\\")] {
+            if variant.len() > 2 {
+                out = out.replace(&variant, "<home>");
+                if cfg!(any(windows, target_os = "macos")) {
+                    out = replace_ci(&out, &variant, "<home>");
+                }
+            }
         }
         if let Some(user) = home.file_name().and_then(|n| n.to_str()).filter(|u| u.len() >= 3) {
             out = out.replace(user, "<user>");
@@ -81,6 +124,9 @@ pub fn redact(text: &str, home: &Path, host: &str) -> String {
     let host = host.trim();
     if host.len() >= 3 {
         out = out.replace(host, "<host>");
+        if cfg!(any(windows, target_os = "macos")) {
+            out = replace_ci(&out, host, "<host>");
+        }
     }
     out
 }
@@ -113,8 +159,6 @@ fn tail_log() -> Vec<String> {
 pub fn build() -> SupportReport {
     let scan = crate::doctor::scan();
     let hw = &scan.hardware;
-    let home = util::home();
-    let host = hostname();
     let mut health = Health { score: scan.score, ..Default::default() };
     let findings: Vec<FindingLine> = scan
         .findings
@@ -126,36 +170,38 @@ pub fn build() -> SupportReport {
                 crate::doctor::Severity::Advice => health.advice += 1,
                 crate::doctor::Severity::Ok => health.ok += 1,
             }
-            FindingLine { severity: f.severity.label().to_string(), area: f.area.to_string(), title: redact(&f.title, &home, &host) }
+            FindingLine { severity: f.severity.label().to_string(), area: f.area.to_string(), title: f.title.clone() }
         })
         .collect();
     let machine = Machine {
-        os: redact(&hw.os, &home, &host),
+        os: hw.os.clone(),
         arch: hw.arch.clone(),
-        cpu: redact(&hw.cpu, &home, &host),
+        cpu: hw.cpu.clone(),
         cores: hw.cores,
         ram_total: hw.ram_total,
         is_laptop: hw.is_laptop,
-        gpus: hw.gpus.iter().map(|g| redact(g, &home, &host)).collect(),
+        gpus: hw.gpus.clone(),
         disks: util::sys::disks()
             .into_iter()
-            .map(|d| DiskLine { mount: redact(&d.mount.display().to_string(), &home, &host), total: d.total, free: d.free })
+            .map(|d| DiskLine { mount: d.mount.display().to_string(), total: d.total, free: d.free })
             .collect(),
     };
-    SupportReport {
+    let mut report = SupportReport {
         environment: Environment {
             version: util::VERSION.to_string(),
             os: util::sys::os_pretty(),
             arch: util::native_arch(),
             admin: util::is_admin(),
-            data_dir: redact(&util::data_dir().display().to_string(), &home, &host),
+            data_dir: util::data_dir().display().to_string(),
             generated_at: chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
         },
         health,
         machine,
         findings,
-        log_tail: tail_log().iter().map(|l| redact(l, &home, &host)).collect(),
-    }
+        log_tail: tail_log(),
+    };
+    report.sanitize(&util::home(), &hostname());
+    report
 }
 
 /// Markdown for a GitHub issue.
@@ -248,7 +294,46 @@ mod tests {
         assert!(!out.contains("ALICE-PC"));
         assert!(out.contains("<home>"));
         assert!(out.contains("<host>"));
-        assert_eq!(redact("nothing personal", &home, ""), "nothing personal");
+        assert_eq!(redact("nothing personal", &home, "",), "nothing personal");
+    }
+
+    #[test]
+    fn redact_handles_case_and_slash_variants() {
+        let home = PathBuf::from(r"C:\Users\alice");
+        let text = r"c:\users\ALICE\AppData and C:/USERS/Alice/tmp";
+        let out = redact(text, &home, "Alice-PC");
+        if cfg!(any(windows, target_os = "macos")) {
+            assert!(!out.to_ascii_lowercase().contains(r"c:\users\alice"), "path leaked: {out}");
+            assert!(!out.contains("Alice-PC"));
+            assert!(out.contains("<home>"));
+        } else {
+            assert!(out.contains("<home>"));
+        }
+    }
+
+    #[test]
+    fn sanitize_redacts_data_folder_and_logs() {
+        let home = if cfg!(windows) { PathBuf::from(r"C:\Users\alice") } else { PathBuf::from("/home/alice") };
+        let host = "ALICE-LAPTOP";
+        let data_dir = home.join("AppData").join("Local").join("broom");
+        let mut r = sample();
+        r.environment.data_dir = data_dir.display().to_string();
+        r.environment.os = format!("TestOS on {host}");
+        r.machine.cpu = format!("CPU in {}", home.display());
+        r.findings =
+            vec![FindingLine { severity: "WARNING".into(), area: "Storage".into(), title: format!("cache in {}", data_dir.display()) }];
+        r.log_tail = vec![format!("[12:00:00] wrote {}", data_dir.join("Logs").display()), format!("host={host}")];
+        r.sanitize(&home, host);
+        let json = serde_json::to_string(&r).unwrap();
+        let md = render_markdown(&r);
+        for out in [&json, &md] {
+            assert!(!out.contains("alice"), "user name leaked: {out}");
+            assert!(!out.contains(host), "host leaked: {out}");
+            assert!(out.contains("<home>"), "home marker missing: {out}");
+        }
+        assert!(r.environment.data_dir.starts_with("<home>"), "data folder not redacted: {}", r.environment.data_dir);
+        assert!(r.log_tail[0].contains("<home>"), "log not redacted: {}", r.log_tail[0]);
+        assert!(md.contains("Data folder: `<home>"), "markdown data folder not redacted:\n{md}");
     }
 
     #[test]

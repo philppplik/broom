@@ -203,6 +203,9 @@ impl Tab for CleanTab {
             let (b, _) = self.total(true);
             if self.phase == Phase::Clean {
                 ctx.toast(format!("Done - freed {}", util::fmt_size(b)));
+                if b > 0 && !bfs::dry() && ctx.settings.confetti {
+                    ctx.confetti = Some(ctx.tick);
+                }
             } else {
                 ctx.toast(format!("Analysis done - {} can be freed with the current selection", util::fmt_size(b)));
             }

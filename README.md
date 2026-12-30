@@ -37,7 +37,7 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 | 🗑️ | **Uninstall** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe, then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager**. |
 | 🎛️ | **Tweaks** | 118 Windows tweaks (71 from winutil's catalog incl. 9 optional Windows features + 47 of Broom's own for privacy, gaming, performance, Explorer, services, network, power), presets, **Debloat** for preinstalled apps, a **DNS manager** that benchmarks resolvers from your PC. macOS and Linux tweaks too. **Undo restores the exact previous value** (80 of 118 tweaks; the rest use their undo script or are marked as one-way). |
 | 🩺 | **Doctor** | Knows your hardware (laptop vs. desktop, GPU vendor, SSD/HDD/NVMe, RAM speed vs. rating, battery wear, TPM, Secure Boot…) and checks ~40 things: blue screens, disk errors, driver problems, pending restarts, security gaps. Hardware-aware recommendations with one-key fixes, plus a **repair toolbox** (SFC, DISM, network & Windows Update reset, …). |
-| 🛟 | **Backups** | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge), about the developer and credits. The same quarantine sets can be managed from a terminal with `broom backups`. |
+| 🛟 | **Backups** | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge), settings for effects and mouse, and About & credits (About Broom, the developer, third-party notices and the MIT license). The same quarantine sets can be managed from a terminal with `broom backups`. |
 
 ## 📸 A quick tour
 
@@ -83,7 +83,11 @@ provenance. Releases are built by GitHub Actions from the tagged source. Check a
 `broom update --yes` downloads the asset for your OS and architecture, checks its SHA-256 against the
 published `SHA256SUMS.txt`, verifies the build provenance with `gh attestation verify` when the
 GitHub CLI is installed and signed in, and only then replaces the running binary. A checksum or
-attestation mismatch aborts before any file changes. Broom never updates itself in the background.
+attestation mismatch aborts before anything is extracted or replaced: the download is deleted and
+the installed binary stays untouched. The provenance check is pinned to the release workflow
+(`--signer-workflow philppplik/broom/.github/workflows/release.yml`). On Windows the running
+`broom.exe` is locked; the verified binary is staged next to it and swapped in as soon as Broom
+exits, so restart Broom after the update. Broom never updates itself in the background.
 
 ### One-line install
 
@@ -136,6 +140,20 @@ broom --dry-run       nothing is changed, everything is reported
 
 <img src="docs/screenshots/help.svg" alt="Help overlay" width="700">
 
+### Settings & effects
+
+Backups → Settings (or `broom settings`) switches three preferences. They are stored in
+`settings.json` in the data folder:
+
+| Setting | Default | Effect |
+|---|---|---|
+| `animations` | on | Animated ASCII broom and dust in the status line while a job runs |
+| `confetti` | on | Short confetti burst after a clean or Quick Free Up that freed space |
+| `mouse` | on | Mouse clicks and wheel in the TUI (applies on the next start) |
+
+`broom settings animations off` changes one value (dry-run aware); `broom settings --json` prints the
+current file. Settings only change the look of the TUI - never what Broom does to the system.
+
 ## 🛟 Safety net
 
 Broom is aggressive about junk and conservative about everything else.
@@ -152,8 +170,8 @@ Broom is aggressive about junk and conservative about everything else.
 | **Conservative "missing" test** | A registry entry is orphaned only if the drive exists, the parent folder is readable, and no `System32`↔`SysWOW64`/`SysArm32` or `Program Files`↔`(x86)`/`(Arm)` variant exists. |
 | **Thread-safe dry run** | An analysis running in one tab can never turn a real job in another tab into a simulation, or vice versa. |
 | **Memory cleaning** | Only cached/standby pages of background apps are trimmed. No process is killed; the foreground app, system processes and personal data stay. Linux needs `sudo`, Windows purges the standby list as admin. |
-| **Verified updates** | `broom update --yes` accepts only tagged GitHub releases, checks the SHA-256 against `SHA256SUMS.txt`, verifies the build provenance attestation when `gh` is available, and stages the new binary before swapping it in. The previous binary stays as `<name>.old` until it can be removed. |
-| **Redacted reports** | `broom report` builds an issue-ready summary locally and removes your home folder, user name and computer name before printing. Nothing is uploaded. |
+| **Verified updates** | `broom update --yes` accepts only tagged GitHub releases, checks the SHA-256 against `SHA256SUMS.txt`, verifies the build provenance attestation (pinned to the release workflow) when `gh` is signed in to github.com, and only then extracts and swaps the binary. Any verification failure aborts, deletes the download and leaves the installed binary untouched. On Windows the locked running `.exe` is replaced right after Broom exits. |
+| **Redacted reports** | `broom report` builds an issue-ready summary locally and removes your home folder, data folder path, user name and computer name (also inside log lines) before printing. Nothing is uploaded. |
 | **Logs** | Everything is logged to the data folder (`%ProgramData%\Broom`, `~/Library/Application Support/Broom`, `~/.local/share/broom`). |
 
 ## 🤖 Command line
@@ -177,7 +195,9 @@ broom doctor --json > health.json
 broom dns                             # benchmark public DNS from this machine
 broom update                          # check for a newer release (no download)
 broom update --yes                    # download, verify (SHA-256 + attestation) and install
-broom about                           # developer and project details (--json for machines)
+broom settings                        # show effects and mouse settings
+broom settings confetti off           # change one setting (dry-run aware, --json for machines)
+broom about                           # project, licenses, credits and developer details (--json for machines)
 broom report                          # issue-ready markdown, home folder and host redacted
 broom report --out report.md          # save the report to a file (--json for JSON)
 broom backups list                    # quarantined leftover sets (--json for machines)
@@ -219,6 +239,20 @@ Tweaks tab → select it → `u`. Or Backups → Tweak journal → `Enter`. Undo
 Backups → Quarantine → select the set → `Enter`. Files go back to where they were. Registry keys can be re-imported from Backups → Registry backups.
 </details>
 
+<details><summary><b>What is quarantine - and why does it grow to several GB?</b></summary>
+
+When Broom uninstalls a program it does not delete the leftovers it finds (install folder remnants,
+app data folders, shortcuts). Files and folders are moved into `Quarantine/<date>-<label>` inside
+the data folder, together with a `manifest.json` that records where each item came from. That is
+why Backups → Quarantine can put everything back with one key. Broom never deletes quarantine sets
+automatically - that safety net is the reason the folder can grow to several GB after uninstalling
+large programs whose uninstallers left data behind. Check the sizes in Backups → Quarantine or with
+`broom backups list`, restore what you still need, then delete sets for good with `d` in the view or
+`broom backups purge <set> --yes` (use `--dry-run` to preview). The data folder is
+`%ProgramData%\Broom`, `~/Library/Application Support/Broom` or `~/.local/share/broom` (or where
+`BROOM_DATA_DIR` points).
+</details>
+
 <details><summary><b>Why does the Doctor say "Limited scan"?</b></summary>
 
 Disk health (SMART), BitLocker, restore points and the Windows component store can only be read with administrator rights. Start Broom normally (it asks for elevation) instead of with `--no-elevate`.
@@ -248,11 +282,12 @@ src/
   about.rs     developer facts (`broom about`, About view)
   backups.rs   quarantine and backup folders (Backups tab + `broom backups`)
   report.rs    redacted support report (`broom report`)
+  settings.rs  TUI preferences: effects and mouse (`broom settings`, Backups -> Settings)
   update.rs    update check + verified self-update (`broom update`)
   uninstall/   programs, leftovers, quarantine, startup manager
   tweaks/      tweak engine + journal, catalogs, winutil interpreter, debloat, DNS, portable profiles
   doctor/      hardware facts, findings, repair actions per OS
-  tui/         Ratatui app: tabs (incl. Free up), jobs, modals, theme, headless snapshot/export
+  tui/         Ratatui app: tabs (incl. Free up), jobs, modals, theme, effects, headless snapshot/export
   util/        safe file system, registry with backups, RAM helpers, system facts
 third_party/   embedded winutil data (MIT)
 packaging/     macOS app bundle + DMG builder
@@ -263,7 +298,7 @@ docs/          reference docs, screenshots and engineering notes
 
 ## 📚 Documentation
 
-- [docs/ENGINEERING.md](docs/ENGINEERING.md) — how features were chosen, decision records, technical reference, update verification, test strategy and release engineering
+- [docs/ENGINEERING.md](docs/ENGINEERING.md) — how features were chosen, decision records, technical reference, update verification and its failure modes, settings/effects, test strategy and release engineering
 - [docs/CLEAN.md](docs/CLEAN.md) — cleaning items, tiers and risks
 - [docs/TWEAKS.md](docs/TWEAKS.md) — tweak catalog and undo classes
 - [docs/DOCTOR.md](docs/DOCTOR.md) — health checks and repair actions
@@ -275,7 +310,10 @@ docs/          reference docs, screenshots and engineering notes
 - **Education & work.** After his Abitur in 2024 he spent a year in social work at a primary school in Neunkirchen-Seelscheid. Since August 2025 he is doing an apprenticeship as *Mediengestalter Digital & Print* with a focus on crossmediale Gestaltung at YES Investmedia GmbH in Bonn, accompanied by the Heinrich-Hertz-Europakolleg.
 - **How he works.** He connects classic UI/UX and media design with software development and applied AI. On GitHub he maintains more than 60 public repositories, almost all under the MIT licence — most of them small, lean tools for gaps in everyday work that he wanted to close himself.
 
-The same text is in the program: `broom about` or Backups → About & credits.
+The same text is in the program: `broom about` or Backups → About & credits, together with About Broom
+(version, platform, license, repository, data folder), the third-party notices, the direct crate
+licenses and the full MIT license text. Scroll the view with `↑` `↓` / `PgUp` `PgDn`; `broom about --json`
+exposes the same facts, including `third_party` and `crates`, for scripts.
 
 ## 🤝 Contributing
 

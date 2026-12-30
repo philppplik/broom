@@ -391,6 +391,9 @@ impl Tab for FreeUpTab {
                             util::fmt_size(rep.memory.freed)
                         ));
                     }
+                    if !rep.dry_run && rep.disk_bytes > 0 && ctx.settings.confetti {
+                        ctx.confetti = Some(ctx.tick);
+                    }
                     self.last_mem = Some(rep.memory.clone());
                     self.last_quick = Some(rep);
                 }

@@ -7,15 +7,22 @@
 //!   1. Download the release asset and `SHA256SUMS.txt` from the tagged GitHub release.
 //!   2. Compare the SHA-256 of the downloaded file with the published checksum. Mismatch = abort.
 //!   3. If the GitHub CLI is installed and signed in, verify the build provenance attestation
-//!      (`gh attestation verify`). A failed verification = abort.
+//!      (`gh attestation verify`, pinned to the release workflow). A failed verification = abort.
 //!   4. Unpack into a temp folder and swap the binary in place. The previous binary is kept as
-//!      `<name>.old` until it can be removed (on Windows the running `.exe` is still locked).
+//!      `<name>.old` until it can be removed. On Windows the running `.exe` cannot be renamed, so
+//!      the verified binary is staged and a helper swaps it as soon as this process has exited.
+//!
+//! Every failure during download or verification removes the temporary files and leaves the
+//! installed binary untouched.
 
 use crate::util;
+use std::path::{Path, PathBuf};
 
 pub const REPO: &str = "philppplik/broom";
 const API_LATEST: &str = "https://api.github.com/repos/philppplik/broom/releases/latest";
 const SUMS_ASSET: &str = "SHA256SUMS.txt";
+/// Only provenance from this workflow is accepted, not from any other workflow in the repository.
+const RELEASE_WORKFLOW: &str = "philppplik/broom/.github/workflows/release.yml";
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Asset {
@@ -67,6 +74,17 @@ pub struct UpdateResult {
     pub checksum_verified: bool,
     pub attestation: Attestation,
     pub installed_to: String,
+    /// Windows: the running binary was locked, so the swap runs right after this process exits.
+    pub apply_after_exit: bool,
+}
+
+/// How the new binary reached the target path.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Install {
+    /// The new binary is in place; a restart picks it up.
+    Now,
+    /// Windows: the running `.exe` was staged and will be swapped when this process exits.
+    AfterExit,
 }
 
 // ---------------------------------------------------------------- version + checksum math
@@ -163,7 +181,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
     h.iter().map(|x| format!("{x:08x}")).collect()
 }
 
-pub fn sha256_file(path: &std::path::Path) -> Result<String, String> {
+pub fn sha256_file(path: &Path) -> Result<String, String> {
     let data = std::fs::read(path).map_err(|e| format!("could not read {}: {e}", path.display()))?;
     Ok(sha256_hex(&data))
 }
@@ -206,7 +224,7 @@ fn fetch(url: &str) -> Result<String, String> {
     Err("could not check for updates: curl is not installed".into())
 }
 
-fn download(url: &str, dest: &std::path::Path) -> Result<(), String> {
+fn download(url: &str, dest: &Path) -> Result<(), String> {
     if util::has_cmd("curl") {
         let (c, out) =
             util::run_status("curl", &["-fsSL", "--max-time", "180", "-H", "User-Agent: broom", "-o", &dest.to_string_lossy(), url]);
@@ -261,23 +279,26 @@ pub fn check() -> Result<(Check, Release), String> {
 // ---------------------------------------------------------------- verification + install
 
 /// Build provenance attestation of the downloaded archive:
-/// verified when `gh` is present and signed in; skipped when it is not; failed otherwise.
-pub fn verify_attestation(path: &std::path::Path) -> Attestation {
+/// verified when `gh` is present and signed in to github.com; skipped when it is not; failed otherwise.
+/// The release workflow is pinned as the only accepted signer.
+pub fn verify_attestation(path: &Path) -> Attestation {
     if !util::has_cmd("gh") {
         return Attestation::Skipped("GitHub CLI (gh) is not installed".into());
     }
-    if util::run_status("gh", &["auth", "status"]).0 != 0 {
-        return Attestation::Skipped("GitHub CLI is not signed in".into());
+    if util::run_status("gh", &["auth", "status", "--hostname", "github.com"]).0 != 0 {
+        return Attestation::Skipped("GitHub CLI is not signed in to github.com".into());
     }
-    let (c, out) = util::run_status("gh", &["attestation", "verify", &path.to_string_lossy(), "--repo", REPO]);
+    let (c, out) =
+        util::run_status("gh", &["attestation", "verify", &path.to_string_lossy(), "--repo", REPO, "--signer-workflow", RELEASE_WORKFLOW]);
     if c == 0 {
         Attestation::Verified
     } else {
-        Attestation::Failed(out.trim().to_string())
+        let msg = out.trim();
+        Attestation::Failed(if msg.is_empty() { "gh attestation verify failed".into() } else { msg.to_string() })
     }
 }
 
-fn find_file(dir: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
+fn find_file(dir: &Path, name: &str) -> Option<PathBuf> {
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
         let Ok(rd) = std::fs::read_dir(&d) else { continue };
@@ -293,7 +314,7 @@ fn find_file(dir: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
     None
 }
 
-fn extract(archive: &std::path::Path, dest: &std::path::Path) -> Result<(), String> {
+fn extract(archive: &Path, dest: &Path) -> Result<(), String> {
     #[cfg(windows)]
     {
         util::ps(&format!(
@@ -317,7 +338,7 @@ fn extract(archive: &std::path::Path, dest: &std::path::Path) -> Result<(), Stri
 
 /// Replace `target` with `new_bin`. The old file is kept as `<name>.old` until it is no longer
 /// locked (Windows keeps the running executable open), and cleaned up on the next update.
-pub fn swap_binary(new_bin: &std::path::Path, target: &std::path::Path) -> Result<(), String> {
+pub fn swap_binary(new_bin: &Path, target: &Path) -> Result<(), String> {
     let Some(dir) = target.parent() else { return Err("target binary has no parent folder".into()) };
     let Some(name) = target.file_name().and_then(|n| n.to_str()) else { return Err("target binary has no file name".into()) };
     std::fs::create_dir_all(dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
@@ -344,43 +365,134 @@ pub fn swap_binary(new_bin: &std::path::Path, target: &std::path::Path) -> Resul
         let _ = std::fs::remove_file(&staged);
         return Err(format!("could not replace {}: {e}", target.display()));
     }
-    // On Windows this fails while the old binary is still running; the next update removes it.
+    // On Windows this fails while the old binary is still locked; the next update removes it.
     let _ = std::fs::remove_file(&old);
     Ok(())
 }
 
+/// Install the new binary, falling back to a deferred swap when Windows has the running `.exe`
+/// locked. A direct swap is attempted first so tests and non-running targets behave normally.
+pub fn install_binary(new_bin: &Path, target: &Path) -> Result<Install, String> {
+    match swap_binary(new_bin, target) {
+        Ok(()) => Ok(Install::Now),
+        Err(e) => {
+            #[cfg(windows)]
+            {
+                if is_current_exe(target) {
+                    schedule_deferred_swap(new_bin, target).map_err(|d| format!("{e}; could not schedule the swap after exit: {d}"))?;
+                    return Ok(Install::AfterExit);
+                }
+            }
+            Err(e)
+        }
+    }
+}
+
+#[cfg(windows)]
+fn is_current_exe(target: &Path) -> bool {
+    let Ok(cur) = std::env::current_exe() else { return false };
+    match (std::fs::canonicalize(&cur), std::fs::canonicalize(target)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => cur == target,
+    }
+}
+
+/// PowerShell script for the deferred Windows swap: wait until `pid` has exited, then replace
+/// `target` with the staged binary and remove the old one. Kept separate so it can be tested.
+#[cfg(windows)]
+fn deferred_swap_script(pid: u32, staged: &Path, target: &Path, old: &Path) -> String {
+    format!(
+        "$ErrorActionPreference='SilentlyContinue'\n\
+$deadline=(Get-Date).AddSeconds(120)\n\
+while ((Get-Process -Id {pid} -ErrorAction SilentlyContinue) -and ((Get-Date) -lt $deadline)) {{ Start-Sleep -Milliseconds 250 }}\n\
+if (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ exit 1 }}\n\
+Remove-Item -LiteralPath {old} -Force\n\
+Move-Item -LiteralPath {target} -Destination {old} -Force\n\
+Move-Item -LiteralPath {staged} -Destination {target} -Force\n\
+Remove-Item -LiteralPath {old} -Force\n",
+        old = util::ps_quote(&old.to_string_lossy()),
+        target = util::ps_quote(&target.to_string_lossy()),
+        staged = util::ps_quote(&staged.to_string_lossy()),
+    )
+}
+
+#[cfg(windows)]
+fn schedule_deferred_swap(new_bin: &Path, target: &Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    let dir = target.parent().ok_or("target binary has no parent folder")?;
+    let name = target.file_name().and_then(|n| n.to_str()).ok_or("target binary has no file name")?;
+    let staged = dir.join(format!(".{name}.new"));
+    let old = dir.join(format!("{name}.old"));
+    std::fs::copy(new_bin, &staged).map_err(|e| format!("could not stage the update: {e}"))?;
+    let script = deferred_swap_script(std::process::id(), &staged, target, &old);
+    let utf16: Vec<u8> = script.encode_utf16().flat_map(|c| c.to_le_bytes()).collect();
+    let encoded = util::base64(&utf16);
+    std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", &encoded])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("could not start the background swap: {e}"))
+}
+
+fn bin_name() -> &'static str {
+    if cfg!(windows) {
+        "broom.exe"
+    } else {
+        "broom"
+    }
+}
+
+fn release_sums_url(tag: &str) -> String {
+    format!("https://github.com/{REPO}/releases/download/{tag}/{SUMS_ASSET}")
+}
+
 /// Download, verify and install the release binary. Call only when the user asked for it.
 pub fn perform(rel: &Release) -> Result<UpdateResult, String> {
+    let target = std::env::current_exe().map_err(|e| format!("cannot locate the running Broom binary: {e}"))?;
+    perform_with(rel, &release_sums_url(&rel.tag), &target, &verify_attestation)
+}
+
+/// The whole pipeline of `perform` with the checksum source, the target file and the provenance
+/// check passed in. Used by `perform` and exercised end-to-end by the offline pipeline tests.
+///
+/// Order matters: the checksum is required before the provenance check runs, and nothing is
+/// unpacked or written to the target until both checks passed.
+pub fn perform_with(rel: &Release, sums_url: &str, target: &Path, verify: &dyn Fn(&Path) -> Attestation) -> Result<UpdateResult, String> {
     if !safe_tag(&rel.tag) {
         return Err(format!("refusing unexpected release tag: {}", rel.tag));
     }
     let asset_name =
         current_asset(util::os_name(), &util::native_arch()).ok_or("no prebuilt Broom binary is published for this platform")?;
     let asset = rel.assets.iter().find(|a| a.name == asset_name).ok_or_else(|| format!("release {} has no asset {asset_name}", rel.tag))?;
-    let tmp = std::env::temp_dir().join(format!("broom-update-{}-{}", std::process::id(), util::now_stamp()));
+    // PID + timestamp + counter: unique also when tests call the pipeline from several threads.
+    static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = std::env::temp_dir().join(format!("broom-update-{}-{}-{seq}", std::process::id(), util::now_stamp()));
     std::fs::create_dir_all(&tmp).map_err(|e| format!("could not create temp folder: {e}"))?;
     let res = (|| -> Result<UpdateResult, String> {
         let archive = tmp.join(&asset.name);
         let sums = tmp.join(SUMS_ASSET);
         download(&asset.url, &archive)?;
-        download(&format!("https://github.com/{REPO}/releases/download/{}/{SUMS_ASSET}", rel.tag), &sums)?;
+        download(sums_url, &sums)?;
         let sums_text = std::fs::read_to_string(&sums).map_err(|e| format!("could not read {SUMS_ASSET}: {e}"))?;
         let expected = checksum_for(&sums_text, &asset.name).ok_or_else(|| format!("{SUMS_ASSET} has no entry for {}", asset.name))?;
         let actual = sha256_file(&archive)?;
         if actual != expected {
             return Err(format!("checksum mismatch for {} (expected {expected}, got {actual}) - update aborted", asset.name));
         }
-        let attestation = verify_attestation(&archive);
+        let attestation = verify(&archive);
         if let Attestation::Failed(why) = &attestation {
             return Err(format!("build provenance check failed - update aborted: {why}"));
         }
         let extract_dir = tmp.join("extract");
         std::fs::create_dir_all(&extract_dir).map_err(|e| format!("could not create extract folder: {e}"))?;
         extract(&archive, &extract_dir)?;
-        let new_bin = find_file(&extract_dir, if cfg!(windows) { "broom.exe" } else { "broom" })
-            .ok_or("the downloaded archive does not contain the Broom binary")?;
-        let target = std::env::current_exe().map_err(|e| format!("cannot locate the running Broom binary: {e}"))?;
-        swap_binary(&new_bin, &target)?;
+        let new_bin = find_file(&extract_dir, bin_name()).ok_or("the downloaded archive does not contain the Broom binary")?;
+        let mode = install_binary(&new_bin, target)?;
         Ok(UpdateResult {
             from: util::VERSION.to_string(),
             to: rel.tag.trim_start_matches(['v', 'V']).to_string(),
@@ -389,8 +501,10 @@ pub fn perform(rel: &Release) -> Result<UpdateResult, String> {
             checksum_verified: true,
             attestation,
             installed_to: target.display().to_string(),
+            apply_after_exit: matches!(mode, Install::AfterExit),
         })
     })();
+    // Always remove the downloaded files, also when a check failed.
     let _ = std::fs::remove_dir_all(&tmp);
     res
 }
@@ -476,5 +590,263 @@ mod tests {
         assert!(!base.join("bin").join("broom.old").exists());
         assert!(!base.join("bin").join(".broom.new").exists());
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn deferred_swap_script_waits_and_quotes_paths() {
+        let s = deferred_swap_script(
+            4242,
+            Path::new(r"C:\Apps\Broom\.broom.exe.new"),
+            Path::new(r"C:\Apps\Broom\broom.exe"),
+            Path::new(r"C:\Apps\Broom\broom.exe.old"),
+        );
+        assert!(s.contains("Get-Process -Id 4242"), "script must wait for the running process: {s}");
+        assert!(s.contains("Move-Item -LiteralPath 'C:\\Apps\\Broom\\.broom.exe.new' -Destination 'C:\\Apps\\Broom\\broom.exe'"));
+        assert!(s.contains("Remove-Item -LiteralPath 'C:\\Apps\\Broom\\broom.exe.old'"));
+        let tricky = deferred_swap_script(
+            1,
+            Path::new(r"C:\it's here\.b.new"),
+            Path::new(r"C:\it's here\b.exe"),
+            Path::new(r"C:\it's here\b.exe.old"),
+        );
+        assert!(tricky.contains("'C:\\it''s here\\.b.new'"), "single quotes must be doubled: {tricky}");
+    }
+}
+
+/// Offline integration tests for the whole update pipeline: download (local `file://` release),
+/// SHA-256 verification, archive extraction, swap and every verification failure mode.
+#[cfg(test)]
+mod pipeline_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn temp_root(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("broom-update-pipeline-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// `file://` URL for a local path (curl-compatible, also on Windows drive letters).
+    fn file_url(p: &Path) -> String {
+        let mut s = p.to_string_lossy().replace('\\', "/");
+        if !s.starts_with('/') {
+            s.insert(0, '/');
+        }
+        let enc: String = s
+            .chars()
+            .map(|c| match c {
+                '%' => "%25".to_string(),
+                ' ' => "%20".to_string(),
+                '#' => "%23".to_string(),
+                '?' => "%3F".to_string(),
+                other => other.to_string(),
+            })
+            .collect();
+        format!("file://{enc}")
+    }
+
+    fn make_archive(dir: &Path, asset_name: &str, file_name: &str, content: &[u8]) -> PathBuf {
+        let pkg = dir.join("pkg");
+        let _ = std::fs::remove_dir_all(&pkg);
+        std::fs::create_dir_all(&pkg).unwrap();
+        let inner = pkg.join(file_name);
+        std::fs::write(&inner, content).unwrap();
+        let archive = dir.join(asset_name);
+        let _ = std::fs::remove_file(&archive);
+        #[cfg(windows)]
+        {
+            let script = format!(
+                "Compress-Archive -LiteralPath {} -DestinationPath {} -Force",
+                util::ps_quote(&inner.to_string_lossy()),
+                util::ps_quote(&archive.to_string_lossy())
+            );
+            util::ps(&script).expect("create zip archive");
+        }
+        #[cfg(not(windows))]
+        {
+            let status = std::process::Command::new("tar")
+                .args(["-czf", &archive.to_string_lossy(), "-C", &pkg.to_string_lossy(), file_name])
+                .status()
+                .expect("run tar");
+            assert!(status.success(), "tar could not create the test archive");
+        }
+        assert!(archive.is_file(), "test archive was not created");
+        archive
+    }
+
+    /// A fake release on disk: archive + `SHA256SUMS.txt` + a target binary with old content.
+    struct Fake {
+        dir: PathBuf,
+        rel: Release,
+        sums_url: String,
+        sums_path: PathBuf,
+        target: PathBuf,
+        archive: PathBuf,
+    }
+
+    impl Fake {
+        fn new(tag: &str, content: &[u8]) -> Fake {
+            let dir = temp_root(tag);
+            let asset_name = current_asset(util::os_name(), &util::native_arch()).expect("asset for this platform").to_string();
+            let archive = make_archive(&dir, &asset_name, bin_name(), content);
+            let sums_path = dir.join("SHA256SUMS.txt");
+            let hash = sha256_file(&archive).unwrap();
+            std::fs::write(&sums_path, format!("{hash}  {asset_name}\n")).unwrap();
+            let rel = Release {
+                tag: "v9.9.9".into(),
+                url: "https://example.invalid/release".into(),
+                published_at: String::new(),
+                body: String::new(),
+                assets: vec![Asset { name: asset_name, url: file_url(&archive) }],
+            };
+            let target = dir.join("bin").join(bin_name());
+            std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+            std::fs::write(&target, b"old binary").unwrap();
+            let sums_url = file_url(&sums_path);
+            Fake { dir, rel, sums_url, sums_path, target, archive }
+        }
+
+        fn files_next_to_target(&self) -> Vec<String> {
+            let mut names: Vec<String> = std::fs::read_dir(self.target.parent().unwrap())
+                .unwrap()
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().to_string())
+                .collect();
+            names.sort();
+            names
+        }
+
+        fn assert_untouched(&self) {
+            assert_eq!(std::fs::read(&self.target).unwrap(), b"old binary", "the installed binary must stay untouched");
+            let expected = self.target.file_name().unwrap().to_string_lossy().to_string();
+            assert_eq!(self.files_next_to_target(), vec![expected], "no staging files may be left next to the target");
+        }
+    }
+
+    impl Drop for Fake {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    #[test]
+    fn pipeline_downloads_verifies_extracts_and_swaps() {
+        let fake = Fake::new("ok", b"new binary v9.9.9");
+        let calls = AtomicUsize::new(0);
+        let archive_bytes = std::fs::read(&fake.archive).unwrap();
+        let verify = |p: &Path| {
+            calls.fetch_add(1, Ordering::SeqCst);
+            assert_eq!(std::fs::read(p).unwrap(), archive_bytes, "attestation must check the downloaded archive");
+            Attestation::Verified
+        };
+        let r = perform_with(&fake.rel, &fake.sums_url, &fake.target, &verify).expect("pipeline must succeed");
+        assert_eq!(r.from, util::VERSION);
+        assert_eq!(r.to, "9.9.9");
+        assert_eq!(r.asset, fake.rel.assets[0].name);
+        assert_eq!(r.sha256, sha256_file(&fake.archive).unwrap());
+        assert!(r.checksum_verified);
+        assert_eq!(r.attestation, Attestation::Verified);
+        assert!(!r.apply_after_exit);
+        assert_eq!(r.installed_to, fake.target.display().to_string());
+        assert_eq!(std::fs::read(&fake.target).unwrap(), b"new binary v9.9.9");
+        assert_eq!(calls.load(Ordering::SeqCst), 1, "attestation runs exactly once");
+        let expected = bin_name().to_string();
+        assert_eq!(fake.files_next_to_target(), vec![expected], "staging and backup files must be cleaned up");
+    }
+
+    #[test]
+    fn skipped_attestation_is_reported_and_install_proceeds() {
+        let fake = Fake::new("skip", b"new binary without gh");
+        let verify = |_: &Path| Attestation::Skipped("GitHub CLI (gh) is not installed".into());
+        let r = perform_with(&fake.rel, &fake.sums_url, &fake.target, &verify).expect("checksum-only install must succeed");
+        assert_eq!(r.attestation, Attestation::Skipped("GitHub CLI (gh) is not installed".into()));
+        assert!(r.checksum_verified);
+        assert_eq!(std::fs::read(&fake.target).unwrap(), b"new binary without gh");
+    }
+
+    #[test]
+    fn checksum_mismatch_aborts_before_attestation_and_keeps_the_binary() {
+        let fake = Fake::new("badsum", b"tampered payload");
+        let wrong = sha256_hex(b"something else entirely");
+        std::fs::write(&fake.sums_path, format!("{wrong}  {}\n", fake.rel.assets[0].name)).unwrap();
+        let calls = AtomicUsize::new(0);
+        let verify = |_: &Path| {
+            calls.fetch_add(1, Ordering::SeqCst);
+            Attestation::Verified
+        };
+        let err = perform_with(&fake.rel, &fake.sums_url, &fake.target, &verify).expect_err("checksum mismatch must abort");
+        assert!(err.contains("checksum mismatch"), "unexpected error: {err}");
+        assert_eq!(calls.load(Ordering::SeqCst), 0, "attestation must not run after a checksum mismatch");
+        fake.assert_untouched();
+    }
+
+    #[test]
+    fn failed_attestation_aborts_and_keeps_the_binary() {
+        let fake = Fake::new("badattest", b"payload with bad provenance");
+        let verify = |_: &Path| Attestation::Failed("no attestation found for this artifact".into());
+        let err = perform_with(&fake.rel, &fake.sums_url, &fake.target, &verify).expect_err("failed attestation must abort");
+        assert!(err.contains("build provenance check failed"), "unexpected error: {err}");
+        assert!(err.contains("no attestation found"), "reason must be preserved: {err}");
+        fake.assert_untouched();
+    }
+
+    #[test]
+    fn missing_checksum_entry_aborts() {
+        let fake = Fake::new("nosums", b"payload");
+        std::fs::write(&fake.sums_path, format!("{}  some-other-asset.zip\n", sha256_hex(b"x"))).unwrap();
+        let verify = |_: &Path| Attestation::Verified;
+        let err = perform_with(&fake.rel, &fake.sums_url, &fake.target, &verify).expect_err("missing checksum entry must abort");
+        assert!(err.contains("has no entry for"), "unexpected error: {err}");
+        fake.assert_untouched();
+    }
+
+    #[test]
+    fn missing_asset_aborts_before_download() {
+        let mut fake = Fake::new("noasset", b"payload");
+        fake.rel.assets.clear();
+        let verify = |_: &Path| Attestation::Verified;
+        let err = perform_with(&fake.rel, &fake.sums_url, &fake.target, &verify).expect_err("missing asset must abort");
+        assert!(err.contains("has no asset"), "unexpected error: {err}");
+        fake.assert_untouched();
+    }
+
+    #[test]
+    fn archive_without_binary_aborts_and_keeps_the_binary() {
+        let dir = temp_root("nobin");
+        let asset_name = current_asset(util::os_name(), &util::native_arch()).expect("asset for this platform").to_string();
+        // valid checksum, valid attestation, but the archive contains only a readme
+        let archive = make_archive(&dir, &asset_name, "readme.txt", b"just notes");
+        let sums_path = dir.join("SHA256SUMS.txt");
+        std::fs::write(&sums_path, format!("{}  {asset_name}\n", sha256_file(&archive).unwrap())).unwrap();
+        let rel = Release {
+            tag: "v9.9.9".into(),
+            url: String::new(),
+            published_at: String::new(),
+            body: String::new(),
+            assets: vec![Asset { name: asset_name, url: file_url(&archive) }],
+        };
+        let target = dir.join("bin").join(bin_name());
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(&target, b"old binary").unwrap();
+        let verify = |_: &Path| Attestation::Verified;
+        let err = perform_with(&rel, &file_url(&sums_path), &target, &verify).expect_err("archive without the binary must abort");
+        assert!(err.contains("does not contain the Broom binary"), "unexpected error: {err}");
+        assert_eq!(std::fs::read(&target).unwrap(), b"old binary");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unsafe_tag_is_rejected_before_any_work() {
+        let fake = Fake::new("badtag", b"payload");
+        let mut rel = fake.rel.clone();
+        rel.tag = "../../evil".into();
+        let verify = |_: &Path| {
+            panic!("verifier must not run for an invalid tag");
+        };
+        let err = perform_with(&rel, &fake.sums_url, &fake.target, &verify).expect_err("unsafe tag must be rejected");
+        assert!(err.contains("refusing unexpected release tag"), "unexpected error: {err}");
+        fake.assert_untouched();
     }
 }

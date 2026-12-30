@@ -6,7 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
-- **Developer & project info**: `broom about [--json]` and an "About the developer" block in Backups → About & credits, with education, work and approach as given by the author.
+- **Developer & project info**: `broom about [--json]` and an "About the developer" block in Backups → About & credits, with education, work and approach as given by the author. The About view is now scrollable and also has **About Broom** (version, platform, license, repository, data/log paths), **Third-party notices**, the direct Rust crate licenses and the full MIT license text; `broom about --json` adds `description`, `platform`, `third_party` and `crates`.
+- **Settings & effects**: Backups → Settings and `broom settings [KEY on|off] [--json]` toggle `animations`, `confetti` and `mouse`, saved in `data_dir/settings.json` (atomic write, defaults on missing/corrupt file, dry-run aware). While a job runs the status line shows an animated ASCII broom with dust; after a clean or Quick Free Up that freed space a deterministic ~1.8 s confetti burst plays over the body. Both are pure functions of the TUI tick (no extra thread, no new crate).
+- **Offline update pipeline test**: the whole self-update runs against a local `file://` fake release (download, SHA-256 checksum, archive extraction, swap) plus failure cases: checksum mismatch, failed attestation, missing checksum entry, missing asset, archive without the binary, unsafe tag. Failure tests assert the old binary stays untouched, no staging files remain and attestation is not reached after a bad checksum.
 - **Verified self-update**: `broom update [--yes] [--json]` checks the latest GitHub release and compares versions; with `--yes` it downloads the asset for the current OS/architecture, verifies SHA-256 against the published `SHA256SUMS.txt`, verifies the build provenance attestation with `gh attestation verify` when the GitHub CLI is installed and signed in, then swaps the binary. A mismatch aborts before any change. No background checks, no new dependencies (SHA-256 is built in).
 - **Redacted support report**: `broom report [--out FILE] [--json]` builds an issue-ready markdown or JSON summary from a doctor scan and removes home folder, user name and host name before output.
 - **Quarantine management in the CLI**: `broom backups list [--json]`, `broom backups restore <set>` and `broom backups purge <set> [--yes]` (exact name or unique prefix). The Backups tab now uses the same shared module and the link-safe purge helper.
@@ -17,10 +19,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - Backups folder listing and label formatting moved from the TUI into `src/backups.rs` and are shared with the CLI.
-- CI smoke tests now cover `about`, `report`, `backups list`, `tweaks export`/`import` and the About view snapshot (all offline).
-- README documents updates, verification, the new commands, the developer section and the engineering docs.
+- Backups has five views now: Tweak journal, Registry backups, Quarantine, Settings, About & credits.
+- `broom report` runs one `sanitize()` pass over the finished report, so the data folder path, OS strings, findings, machine fields and log lines are all redacted consistently (including case and slash variants on Windows/macOS).
+- CI smoke tests now cover `about`, `report`, `backups list`, `settings` (read and write in a temp data dir), `tweaks export`/`import`, the About view snapshot and the Settings view snapshot (all offline).
+- README documents updates and their failure behavior, verification, the new commands, settings/effects, quarantine sizes, the expanded About view and the engineering docs.
 
 ### Fixed
+- Updater verification failure mode: a checksum mismatch or failed attestation now aborts before extraction or swap, deletes the temp download and leaves the installed binary untouched (covered by the new pipeline tests). The attestation check is pinned to the release workflow (`--signer-workflow`) and uses `gh auth status --hostname github.com`, so a signed-in user is not silently downgraded to "skipped". On Windows the locked running `broom.exe` is staged and swapped by a hidden helper after Broom exits instead of failing on rename.
+- `broom report` no longer leaks the data folder path (or home/host variants in logs); the redaction test now covers data folder, log, finding and OS fields.
 - Restoring a quarantine folder with a missing or damaged manifest no longer deletes the stored files; the folder stays for manual recovery.
 - Undo no longer removes the journal entry when a restore operation fails; the snapshot stays for a retry and is removed only after a complete undo.
 - The Linux sysctl writer replaces only the exact key in `/etc/sysctl.d/99-broom.conf`; keys sharing a prefix (for example `vm.swappiness_extra`) are no longer deleted.

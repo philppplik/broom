@@ -5,6 +5,7 @@ mod clean;
 mod doctor;
 pub mod export;
 mod freeup;
+mod fx;
 mod home;
 mod list;
 pub mod theme;
@@ -99,6 +100,10 @@ pub struct Ctx {
     pub toast: Option<(String, Instant, Color)>,
     pub hardware: Option<crate::doctor::Hardware>,
     pub switch_to: Option<usize>,
+    /// TUI preferences (effects, mouse), loaded at start and editable in Backups -> Settings.
+    pub settings: crate::settings::Settings,
+    /// Tick at which the confetti burst started, if one is running.
+    pub confetti: Option<usize>,
 }
 
 impl Ctx {
@@ -187,7 +192,15 @@ impl App {
                 Box::new(backups::BackupsTab::new()),
             ],
             active: start_tab,
-            ctx: Ctx { tick: 0, admin: util::is_admin(), toast: None, hardware: None, switch_to: None },
+            ctx: Ctx {
+                tick: 0,
+                admin: util::is_admin(),
+                toast: None,
+                hardware: None,
+                switch_to: None,
+                settings: crate::settings::load(),
+                confetti: None,
+            },
             modal: None,
             tab_rects: vec![],
             body: Rect::default(),
@@ -200,6 +213,11 @@ impl App {
         self.ctx.tick = self.ctx.tick.wrapping_add(1);
         for t in self.tabs.iter_mut() {
             t.tick(&mut self.ctx);
+        }
+        if let Some(start) = self.ctx.confetti {
+            if self.ctx.tick.saturating_sub(start) >= fx::CONFETTI_TICKS {
+                self.ctx.confetti = None;
+            }
         }
         if let Some(i) = self.ctx.switch_to.take() {
             self.switch(i);
@@ -249,8 +267,11 @@ pub fn snapshot(start_tab: usize, width: u16, height: u16, keys: &str, wait: Dur
 }
 
 pub fn run(start_tab: usize) -> anyhow::Result<()> {
+    let mouse = crate::settings::load().mouse;
     let mut terminal = ratatui::init();
-    let _ = crossterm::execute!(std::io::stdout(), EnableMouseCapture);
+    if mouse {
+        let _ = crossterm::execute!(std::io::stdout(), EnableMouseCapture);
+    }
     let mut app = App::new(start_tab);
     app.tabs[app.active].activate(&mut app.ctx);
     let res = (|| -> anyhow::Result<()> {
@@ -261,11 +282,15 @@ pub fn run(start_tab: usize) -> anyhow::Result<()> {
                     Event::Key(k) if k.kind == KeyEventKind::Press => {
                         if let Some(fg) = app.on_key(k) {
                             // run a command in the real terminal
-                            let _ = crossterm::execute!(std::io::stdout(), DisableMouseCapture);
+                            if mouse {
+                                let _ = crossterm::execute!(std::io::stdout(), DisableMouseCapture);
+                            }
                             ratatui::restore();
                             foreground(&fg.0);
                             terminal = ratatui::init();
-                            let _ = crossterm::execute!(std::io::stdout(), EnableMouseCapture);
+                            if mouse {
+                                let _ = crossterm::execute!(std::io::stdout(), EnableMouseCapture);
+                            }
                             let a = app.active;
                             app.tabs[a].confirmed(fg.1, &mut app.ctx);
                         }
@@ -430,6 +455,12 @@ impl App {
         let mut h = self.tabs[a].hints();
         h.extend_from_slice(&[("Tab", "tabs"), ("F2", "dry run"), ("?", "help"), ("q", "quit")]);
         f.render_widget(Paragraph::new(hints(&h)), footer);
+        if let Some(start) = self.ctx.confetti {
+            let age = self.ctx.tick.saturating_sub(start);
+            if age < fx::CONFETTI_TICKS {
+                f.render_widget(fx::Confetti { age }, self.body);
+            }
+        }
         match &self.modal {
             Some(Modal::Confirm(_, c)) => draw_confirm(f, c),
             Some(Modal::Info(t, l, s)) => draw_info(f, t, l, *s),
@@ -516,7 +547,18 @@ impl App {
     fn draw_status(&mut self, f: &mut Frame, area: Rect) {
         let a = self.active;
         let line = if let Some(b) = self.tabs[a].busy(self.ctx.tick) {
-            Line::from(Span::styled(format!(" {b}"), Style::new().fg(ACCENT)))
+            if self.ctx.settings.animations {
+                let (broom, dust) = fx::broom_frame(self.ctx.tick);
+                Line::from(vec![
+                    Span::raw(" "),
+                    Span::styled(broom, Style::new().fg(ACCENT).add_modifier(Modifier::BOLD)),
+                    Span::styled(dust, Style::new().fg(ACCENT2)),
+                    Span::raw("  "),
+                    Span::styled(b, Style::new().fg(ACCENT)),
+                ])
+            } else {
+                Line::from(Span::styled(format!(" {b}"), Style::new().fg(ACCENT)))
+            }
         } else if let Some((msg, at, color)) = &self.ctx.toast {
             if at.elapsed() < Duration::from_secs(6) {
                 Line::from(Span::styled(format!(" {msg}"), Style::new().fg(*color)))

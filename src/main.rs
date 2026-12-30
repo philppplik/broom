@@ -10,6 +10,7 @@ mod clean;
 mod doctor;
 mod quick;
 mod report;
+mod settings;
 mod tui;
 mod tweaks;
 mod uninstall;
@@ -151,6 +152,15 @@ enum Command {
         #[command(subcommand)]
         action: BackupCmd,
     },
+    /// Show or change TUI settings: `broom settings [KEY on|off]`
+    Settings {
+        /// Setting name: animations, confetti or mouse
+        key: Option<String>,
+        /// on / off (or true / false, 1 / 0)
+        value: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -214,6 +224,7 @@ fn main() {
             | Some(Command::Snapshot { .. })
             | Some(Command::About { .. })
             | Some(Command::Report { .. })
+            | Some(Command::Settings { .. })
             | Some(Command::Update { yes: false, .. })
             | Some(Command::Backups { action: BackupCmd::List { .. } })
             | Some(Command::Tweaks { action: None })
@@ -309,6 +320,7 @@ fn main() {
         Some(Command::Update { yes, json }) => cmd_update(yes, json),
         Some(Command::Report { out, json }) => cmd_report(out, json),
         Some(Command::Backups { action }) => cmd_backups(action),
+        Some(Command::Settings { key, value, json }) => cmd_settings(key, value, json),
     };
     util::log("=== exit");
     std::process::exit(code);
@@ -748,6 +760,11 @@ fn cmd_update(yes: bool, json: bool) -> i32 {
                     update::Attestation::Skipped(why) => println!("Build provenance attestation: skipped ({why})"),
                     update::Attestation::Failed(why) => println!("Build provenance attestation: failed ({why})"),
                 }
+                if r.apply_after_exit {
+                    println!(
+                        "Windows locks the running broom.exe: the verified binary is staged and replaces it as soon as this process exits."
+                    );
+                }
                 println!("Restart Broom to use the new version (installed at {}).", r.installed_to);
             }
             0
@@ -759,6 +776,79 @@ fn cmd_update(yes: bool, json: bool) -> i32 {
                 eprintln!("Update failed: {e}");
             }
             1
+        }
+    }
+}
+
+fn cmd_settings(key: Option<String>, value: Option<String>, json: bool) -> i32 {
+    let mut s = settings::load();
+    match (key, value) {
+        (None, None) => {
+            if json {
+                println!("{}", serde_json::to_string_pretty(&s).unwrap_or_default());
+            } else {
+                for (k, desc) in settings::KEYS {
+                    let on = settings::get(&s, k).unwrap_or(false);
+                    println!("{}  {:<11} {}", if on { "[x]" } else { "[ ]" }, k, desc);
+                }
+                println!("\nSettings file: {}", settings::path().display());
+            }
+            0
+        }
+        (Some(k), Some(v)) => {
+            let Some(on) = settings::parse_bool(&v) else {
+                eprintln!("'{v}' is not a switch - use on or off");
+                return 2;
+            };
+            let Some(old) = settings::get(&s, &k) else {
+                eprintln!("unknown setting '{k}' (known: animations, confetti, mouse)");
+                return 2;
+            };
+            if old == on {
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&s).unwrap_or_default());
+                } else {
+                    println!("{k} is already {}", if on { "on" } else { "off" });
+                }
+                return 0;
+            }
+            if bfs::dry() {
+                if json {
+                    println!("{}", serde_json::json!({"ok": true, "dry_run": true, "key": k, "would_be": on}));
+                } else {
+                    println!("Dry run: would set {k} = {}", if on { "on" } else { "off" });
+                }
+                return 0;
+            }
+            if let Err(e) = settings::set(&mut s, &k, on) {
+                eprintln!("{e}");
+                return 2;
+            }
+            match settings::save(&s) {
+                Ok(()) => {
+                    if json {
+                        println!("{}", serde_json::json!({"ok": true, "key": k, "value": on, "settings": s}));
+                    } else {
+                        println!("{k} is now {}", if on { "on" } else { "off" });
+                        if k.eq_ignore_ascii_case("mouse") {
+                            println!("Mouse capture changes on the next start of Broom.");
+                        }
+                    }
+                    0
+                }
+                Err(e) => {
+                    if json {
+                        println!("{}", serde_json::json!({"ok": false, "error": e}));
+                    } else {
+                        eprintln!("Could not save settings: {e}");
+                    }
+                    1
+                }
+            }
+        }
+        _ => {
+            eprintln!("usage: broom settings [KEY on|off] [--json]");
+            2
         }
     }
 }

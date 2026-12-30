@@ -5,7 +5,7 @@ technically**, **how they are tested**, and **how a release is prepared**. It is
 maintainers and reviewers. User documentation lives in [README.md](../README.md) and the other files
 in `docs/`.
 
-Last update: 2026-12-30 (branch `fix/hunt`, after Broom 2.2.0).
+Last update: 2026-12-31 (branch `fix/hunt`, after Broom 2.2.0).
 
 ---
 
@@ -45,6 +45,13 @@ a hidden flag.
 | Portable tweak profiles (`broom tweaks export/import`) | 4 | 4 | 5 | 5 | 5 | **Built** (D5) |
 | Fix failed-undo journal loss | 4 | 5 | 5 | 5 | 5 | **Fixed** (D6) |
 | Fix sysctl prefix match deleting unrelated keys | 3 | 5 | 5 | 5 | 3 (Linux only) | **Fixed** (D7) |
+| Settings for effects/mouse + animated broom + confetti (D9) | 3 | 5 | 5 | 5 | 5 | **Built** (D9) |
+| About Broom + licenses + third-party notices in the About view (D10) | 4 | 5 | 5 | 5 | 5 | **Built** (D10) |
+| Offline update pipeline test + fail-closed verification + Windows deferred swap (D11) | 5 | 5 | 5 | 5 | 5 | **Fixed/Built** (D11) |
+| Report sanitize pass incl. data folder path (D12) | 4 | 5 | 5 | 5 | 5 | **Fixed** (D12) |
+| Built-in virus scanner | 2 | 2 | 1 | 1 | 1 | Rejected: needs an engine, daily signatures and AV-level privileges, and duplicates Windows Defender / XProtect / ClamAV. See 1.5. |
+| Curated software installer (winget/brew/flatpak catalog) | 4 | 3 | 5 | 3 | 4 | Deferred: technically feasible after the winutil "Install" idea, but needs network, catalog curation, preview/confirmation and admin elevation. See 1.5. |
+| "Stubborn uninstaller" mode (timeouts, forced kills, retries) | 3 | 3 | 4 | 3 | 4 | Deferred: quiet uninstall + leftover hunt already exist; forced kills can lose user data. See 1.5. |
 | Auto-update in the background on start | 3 | 2 | 5 | 2 | 5 | Rejected: unexpected network traffic and binary replacement without an explicit command contradict "no telemetry, no network except what the user starts". |
 | Code signing with a commercial certificate | 5 | 5 | 2 | 1 | 2 | Deferred: no certificate for a free project. Build provenance attestations (D2) give verifiable origin without a paid certificate. |
 | Built-in task scheduler for clean runs | 3 | 3 | 4 | 2 | 2 | Deferred: touches OS schedulers with different semantics per OS and is not reversible in one place. |
@@ -54,6 +61,30 @@ a hidden flag.
 The two bug fixes (D6, D7) were found during the earlier code hunt and were fixed here because they
 undermine the safety promise directly: a lost journal entry can make a tweak impossible to undo, and
 a prefix match can delete an unrelated kernel setting.
+
+### 1.5 Ideas validated but not built
+
+- **Security / virus checking.** A built-in scanner is not sensible for Broom: a real engine needs
+definitions that update daily, kernel/AV privileges and a large service footprint. The useful,
+low-risk part is *status*: report Windows Defender/Security Center state (real-time protection,
+signature age, last scan, firewall), macOS Gatekeeper/XProtect status and Linux firewall/ClamAV
+presence as read-only Doctor findings. A VirusTotal hash lookup is only acceptable as an explicit
+command with the user's own API key (hashes leave the machine; uploads would leak files).
+- **Hard-to-remove programs.** Broom already chooses quiet switches per installer type, detects
+whether the program is running and hunts leftovers into quarantine. A "stubborn" mode would add a
+timeout, a post-check (`still_installed`) and a fallback to the vendor wizard, plus the existing
+leftover cleanup for services/tasks/shortcuts. Force-killing uninstaller processes or deleting a
+vendor uninstaller is unsafe and can break license deactivation, so that part is rejected.
+- **Software installer tab (winutil "Install").** Feasible with the system package manager:
+`winget install --id <id> -e` (Windows), `brew install --cask` (macOS), `flatpak install` or the
+distro package manager (Linux). The catalog is data (winutil's MIT-licensed app list could be
+embedded like `tweaks.json`), the flow needs preview per item, explicit confirmation, network
+access only after confirmation and no silent elevation. It is a separate feature and is not part of
+this change.
+- **Quarantine growth.** Quarantine keeps leftovers until the user removes them (the safety net).
+Nothing auto-deletes it; large sets come from uninstalling programs whose uninstaller left data
+folders behind. `broom backups list` and Backups -> Quarantine show counts and sizes, `purge`
+(with `--yes`) frees the space with the link-safe deletion. Documented in the README FAQ.
 
 ### 1.4 Definition of done (used for all five features)
 
@@ -119,6 +150,8 @@ dependency. Releases publish `SHA256SUMS.txt`, but nothing used it after install
   compromised GitHub release would still pass; the mitigation is provenance visibility, not a
   different trust root.
 - Tags used in URLs are validated (`[A-Za-z0-9._+-]`, max 64 chars) before use.
+- Refined by D11: the attestation is pinned to the release workflow and to github.com, the
+  pipeline is testable offline, and the Windows swap is deferred until the process exits.
 
 **Tests.** SHA-256 against NIST vectors including padding boundaries (55/56/64 bytes); version
 parsing and comparison (`v` prefix, suffix, invalid input); checksum lookup including `*` binary
@@ -230,7 +263,137 @@ compiled for tests on every OS so the rule is tested on Windows and macOS too.
 Pure-Rust SHA-256, `curl`/PowerShell for downloads, GitHub's existing release assets and the
 already-present `gh` CLI for attestation checks. No HTTP crate, no signing service account, no
 telemetry endpoint. Network use happens only in `broom update` and `broom dns`, both started by the
-user.
+user. The later additions (settings, effects, license view) also add no crate.
+
+### D9 - TUI settings, animated broom and confetti
+
+**Context.** Cleaning was informative but silent. Cosmetic effects must be optional (accessibility,
+quiet terminals) and must never affect what Broom does to the system.
+
+**Decision.** Add `src/settings.rs` and `src/tui/fx.rs`.
+
+- Settings live in `data_dir/settings.json`: `{ "format": 1, "animations": true, "confetti": true, "mouse": true }`.
+  Defaults are on. `load()` falls back to defaults for a missing/corrupt file and keeps defaults
+  for keys missing from an older file; `save()` writes a temp file and renames it into place.
+  `broom settings [KEY on|off] [--json]` reads/writes from the CLI; Backups -> Settings toggles the
+  same keys with Space/Enter. Dry run (`--dry-run` / F2) blocks writes in both.
+- **Broom animation.** `fx::broom_frame(tick)` returns a 6-cell ASCII broom and a 9-cell dust trail
+  from 8 frames, selected by the existing 100 ms TUI tick. It is shown in the status line while the
+  active tab reports a running job (clean, free up, doctor...).
+- **Confetti.** `fx::draw_confetti(buf, area, age)` draws up to 70 single-cell particles computed
+  from a stable integer hash (`hash(i)`): starting positions in the top half, vertical speed 1-2
+  rows per tick, horizontal drift -1/0/+1 columns per tick, palette colors from the theme. The
+  burst lasts `CONFETTI_TICKS = 18` ticks (~1.8 s), is drawn as a `Widget` over the body after the
+  tab render and before modals, and is cleared in `App::step`. It starts when a Clean run finishes
+  with freed bytes > 0, or Quick Free Up freed disk space, and only when the run was real (not dry
+  run) and `confetti` is on.
+- **Mouse.** `run()` only enables mouse capture at start when `mouse` is true; the in-app toggle
+  takes effect on the next start (the terminal capture state is owned by the event loop).
+
+**Consequences.** No thread, no random crate, deterministic rendering (headless snapshots and unit
+  tests need no timing). Per frame the effects touch only a few dozen cells. With `animations` off
+  the status line falls back to the plain spinner text; with `confetti` off nothing is drawn. Mouse
+  off restores the terminal's native text selection. Settings never touch the registry or system
+  files and never trigger network use.
+
+**Tests.** `settings`: defaults, toggle, `get`/`set` errors, `parse_bool`, save/load round trip
+  (temp file removed), missing/corrupt/partial file fallback. `fx`: frame cycle and width, confetti
+  deterministic for the same age, stops at `CONFETTI_TICKS`, zero-size area is harmless. CI smoke
+  reads `broom settings --json`, writes `confetti off` in a temp `BROOM_DATA_DIR`, and snapshots
+  the Settings view (`animations`).
+
+### D10 - About Broom, licenses and third-party notices
+
+**Context.** The About view only had the developer block and credits; version, license, bundled
+  data, crate licenses and the MIT text were only in README/THIRD-PARTY-NOTICES.md.
+
+**Decision.** `src/about.rs` is the single source for name, description, license, repository,
+  developer facts, `CREDITS` (name, author, license, url, role = embedded/approach/inspired,
+  what), `CRATES` (11 direct dependencies with licenses) and `MIT_TEXT` (full MIT license).
+  `info()` adds `description`, `platform`, `third_party` and `crates` to the JSON; `text()` prints
+  the same sections. Backups -> About & credits now renders: logo + version line, **About Broom**
+  (description, version, license, source, platform, data/log paths), **About the developer**,
+  **Third-party notices** grouped by role, **Direct Rust crates**, **License (MIT)** with the full
+  text. The view is scrollable with Up/Down/j/k, PgUp/PgDn, Home/End and the mouse wheel; the
+  maximum scroll is derived from wrapped line widths so it cannot scroll past the end.
+
+**Consequences.** No duplicated credit data in the TUI. `mit_text_matches_license_file` fails if
+  `LICENSE` and the in-app text drift apart. View order keeps "About the developer" on screen at
+  50 rows (the CI snapshot checks it) while licenses are one page down.
+
+**Tests.** JSON fields (including third-party and crate counts), every credit name/license/url and
+  every crate in `text()`, MIT text equals `LICENSE`, CI snapshots check "About the developer",
+  "About Broom" and the Settings view.
+
+### D11 - Updater: pipeline testability, fail-closed verification, workflow pin, Windows deferred swap
+
+**Context.** The earlier updater could only be tested with a live release and the real `gh`:
+  `perform()` hardcoded the GitHub checksum URL, the verifier and the target path. The `gh` check
+  asked `gh auth status` for all hosts (a signed-in user with another host configured could be
+  downgraded to "skipped"), `gh attestation verify --repo` accepted any workflow in the repo, and
+  on Windows the running `.exe` cannot be renamed - so a verified update would fail at the swap
+  step. Failure paths had no end-to-end test.
+
+**Decision.**
+- Split the pipeline: `perform()` resolves the current exe and calls
+  `perform_with(rel, sums_url, target, verify)`. The checksum source, target path and provenance
+  check are parameters, so tests use a real local `file://` fake release, the real curl download,
+  the real zip/tar extraction and the real swap. `install_binary()` first tries `swap_binary()`; on
+  Windows, if that fails and the target is the running exe, it copies the verified binary to
+  `.<name>.new` next to the target and starts a hidden PowerShell helper
+  (`deferred_swap_script`) that waits up to 120 s for the PID to exit, moves the old binary to
+  `<name>.old`, moves the staged binary into place and removes `.old`. `UpdateResult.apply_after_exit`
+  tells the CLI to print that the swap happens when Broom exits.
+- `verify_attestation()` checks `gh auth status --hostname github.com` (skip with reason only when
+  `gh` is missing or not signed in to github.com) and calls
+  `gh attestation verify <archive> --repo philppplik/broom --signer-workflow philppplik/broom/.github/workflows/release.yml`.
+  A non-zero exit is `Failed` with the gh output and aborts the update.
+- Order is fixed: download asset + sums -> lookup + compare SHA-256 -> attestation -> extract ->
+  find binary -> install. The temporary folder is removed in every case; nothing is extracted or
+  written to the target before both checks pass.
+
+| Condition | Result | Installed binary |
+|---|---|---|
+| No checksum entry / checksum mismatch | `Err` ("has no entry" / "checksum mismatch"); verifier is not called | untouched |
+| Attestation `Failed` | `Err` ("build provenance check failed..." + reason) | untouched |
+| Attestation `Skipped` (no gh / not signed in) | install proceeds; result reports `skipped` + reason | replaced |
+| Archive without the Broom binary | `Err` | untouched |
+| Missing asset or unsafe tag | `Err` before any download | untouched |
+| Swap fails (target writable, not locked) | `Err`, previous binary restored | untouched |
+| Windows target is the running exe | staged; helper swaps after exit; `apply_after_exit = true` | replaced after exit |
+
+**Consequences.** Verification failures are fail-closed and leave the system exactly as it was.
+  The checksum stays mandatory; without `gh` the attestation is reported as skipped (documented
+  limit). The offline test cannot prove a real GitHub attestation verifies positively - that needs
+  a tagged release built by the updated workflow; the `gh` invocation itself is pinned to the
+  release workflow and to github.com.
+
+**Tests.** `pipeline_tests` (offline, no network): full success path (download via `file://`, SHA-256,
+  extraction, swap, no staging leftovers, one attestation call), skipped attestation installs,
+  checksum mismatch aborts without calling the verifier, failed attestation aborts and preserves
+  the gh reason, missing checksum entry, missing asset, archive without binary, unsafe tag. Plus
+  `deferred_swap_script_waits_and_quotes_paths` on Windows.
+
+### D12 - Report sanitize pass
+
+**Context.** Redaction was applied field by field during `build()`; the OS string was not redacted
+  and the data folder path was only safe because of one inline `redact()` call, with no test for it.
+
+**Decision.** `build()` collects raw values and calls `SupportReport::sanitize(home, host)` once.
+  `sanitize` redacts `environment.os`, `environment.data_dir`, `machine.os/cpu/gpus/disks.mount`,
+  every finding title and every log line. `redact()` replaces the home path in both slash styles
+  and ASCII case-insensitively on Windows and macOS (`replace_ci` keeps byte offsets stable), the
+  user folder name and the host name. The markdown and JSON are rendered from the sanitized struct.
+
+**Consequences.** Data folder path, session log path and paths inside log lines are always
+  redacted (e.g. `<home>/Library/Application Support/Broom`, `<home>/.local/share/broom`).
+  Redaction is still literal text replacement; unusual personal data in custom file names is not
+  detected.
+
+**Tests.** `redact_removes_home_user_and_host`, `redact_handles_case_and_slash_variants`, and
+  `sanitize_redacts_data_folder_and_logs` which sets a home-based data dir, OS, CPU, finding and log
+  lines and asserts both JSON and markdown contain `<home>` and no user/host, including the
+  redacted `Data folder:` line in markdown.
 
 ---
 
@@ -240,13 +403,16 @@ user.
 
 | File | Role |
 |---|---|
-| `src/about.rs` | Author/project constants, `info()` JSON, `text()` for CLI. |
-| `src/update.rs` | Release metadata, version compare, SHA-256, checksum parsing, download, attestation check, archive extraction, binary swap. |
-| `src/report.rs` | Doctor-backed support report, redaction, markdown rendering. |
+| `src/about.rs` | Project/author constants, credits, crate licenses, MIT text, `info()` JSON, `text()` for CLI. |
+| `src/update.rs` | Release metadata, version compare, SHA-256, checksum parsing, download, attestation check (workflow-pinned), archive extraction, binary swap, Windows deferred swap, testable pipeline. |
+| `src/report.rs` | Doctor-backed support report, `sanitize()` pass, redaction, markdown rendering. |
+| `src/settings.rs` | TUI preferences (`animations`, `confetti`, `mouse`), JSON load/save, CLI helpers. |
+| `src/tui/fx.rs` | Deterministic broom animation frames and confetti particle overlay. |
 | `src/backups.rs` | Quarantine/backup folder listing, label formatting, prefix resolution, safe purge. |
 | `src/tweaks/profile.rs` | Tweak profile format, validation, resolution, save/load. |
 | `src/main.rs` | New CLI commands, read-only classification, handlers, CLI definition test. |
-| `src/tui/backups.rs` | Uses `crate::backups`; about block; purge via safe helper. |
+| `src/tui/backups.rs` | Uses `crate::backups`; Settings view; scrollable About view with About Broom, licenses and third-party notices; purge via safe helper. |
+| `src/tui/mod.rs`, `clean.rs`, `freeup.rs` | Settings in `Ctx`, broom animation in the status line, confetti trigger + overlay, mouse capture setting. |
 | `src/tweaks/mod.rs` | Profile module, undo journal safety, sysctl exact key, tests. |
 | `.github/workflows/release.yml` | Build provenance attestation for release files; notes mention verification. |
 | `.github/workflows/ci.yml` | Offline smoke tests for the new commands and the About snapshot. |
@@ -263,11 +429,13 @@ broom backups purge <name> [--yes]   without --yes: report only; respects --dry-
 broom update [--yes] [--json]        check only without --yes; --yes downloads and installs
 broom tweaks export [ids...] [--out FILE]   JSON to stdout or a file
 broom tweaks import FILE [--apply]   preview by default; --apply applies known ids
+broom settings [KEY on|off] [--json]  read/show or change TUI settings (dry-run aware)
 ```
 
 Exit codes: `0` success; `1` runtime failure (network, checksum, write error); `2` usage or
-validation error (unknown tweak/set/profile, missing ids, unknown profile ids in preview). Read-only
-commands are excluded from automatic Windows elevation.
+validation error (unknown tweak/set/profile/setting, missing ids, invalid switch, unknown profile
+ids in preview). Read-only commands (including `broom settings`) are excluded from automatic Windows
+elevation.
 
 ### 3.3 Update verification chain
 
@@ -282,12 +450,16 @@ broom update --yes
   |
   |  checksum_for(SHA256SUMS.txt, asset) == sha256_file(archive)   -- hard requirement
   v
-  |  gh attestation verify <archive> --repo philppplik/broom     -- if gh installed + signed in
-  |    exit 0 -> verified, other -> abort, gh absent -> skipped
+  |  gh auth status --hostname github.com    -- if missing / not signed in -> skipped
+  |  gh attestation verify <archive> --repo philppplik/broom
+  |     --signer-workflow philppplik/broom/.github/workflows/release.yml
+  |    exit 0 -> verified, other -> abort, gh absent/not signed in -> skipped
   v
-  unpack to temp folder -> find broom(.exe) -> swap_binary(new, current_exe)
+  unpack to temp folder -> find broom(.exe) -> install_binary(new, current_exe)
+  |    swap_binary direct; Windows + running exe -> stage .<name>.new + hidden helper
+  |    waits for this PID, swaps target, removes .old after exit
   |
-  remove temp folder; old binary left as <name>.old if it is still locked
+  remove temp folder (also on any failure); old binary left as <name>.old if still locked
 ```
 
 The release workflow creates the attestation in the `publish` job after checksums were written:
@@ -335,19 +507,38 @@ lines, redacted).
 **Quarantine sets** are unchanged: `data_dir/Quarantine/<YYYYMMDD-HHMMSS-label>/manifest.json` plus
 the stored files. `broom backups` works on the same folders the Backups tab shows.
 
+**Settings** (`broom settings --json`, `data_dir/settings.json`):
+
+```json
+{
+  "format": 1,
+  "animations": true,
+  "confetti": true,
+  "mouse": true
+}
+```
+
+`format` is informational; unknown keys are ignored, missing keys keep their default. `broom about
+--json` adds `description`, `platform: { os, arch }`, `third_party: [{ name, author, license, url,
+role, what }]` and `crates: [{ name, license }]` to the existing fields.
+
 ### 3.5 Safety and security properties
 
 - `broom update` never runs in the background. It is the only command that downloads a binary, and
   only with `--yes`.
 - Every downloaded asset is checked against the release checksum before extraction; a mismatch
-  aborts with no file changes.
-- Build provenance is verified when available; the result is always shown (verified / skipped /
-  failed).
+  aborts with no file changes. Build provenance must pass before extraction when `gh` is signed in
+  to github.com; it is pinned to the release workflow and the result is always shown (verified /
+  skipped / failed). Temp downloads are deleted on every failure path and the old binary stays.
 - Binary replacement is staged next to the target and renamed into place; on failure the previous
-  binary is renamed back.
+  binary is renamed back. On Windows the locked running `.exe` is replaced after exit by a hidden
+  helper that only swaps the already verified staged file.
 - `broom backups purge` refuses paths outside `data_dir/Quarantine`, respects dry run and uses the
   link-safe tree deletion.
-- `broom report` never uploads data and redacts home folder, user folder name and host name.
+- `broom report` never uploads data and redacts home folder, data folder path, user folder name,
+  host name and all log lines through one `sanitize()` pass.
+- `broom settings` and Backups -> Settings only write `data_dir/settings.json` (atomic rename),
+  respect dry run and never touch system settings; effects are deterministic TUI rendering only.
 - Imported tweak profiles are validated (`kind`, `format`, non-empty, deduplicated) and applied only
   through the normal journaled apply path.
 - An undo that fails keeps the journal snapshot; nothing is removed from the journal before all
@@ -365,9 +556,15 @@ the stored files. `broom backups` works on the same folders the Backups tab show
 - Report redaction is literal and cannot find personal data that appears in unusual forms.
 - `broom backups` handles quarantine sets; registry backup import stays in the TUI and needs
   Windows.
-- The full update download and the positive attestation check need a future attested release; the
-  current unit and smoke tests cover parsing, hashing, checksums, swap logic and the CLI, not a
-  live download.
+- Quarantine has no automatic expiry (by design). Large sets are visible and removable in the
+  Backups tab and with `broom backups list/purge`; the README FAQ explains why they can grow.
+- The positive attestation check against github.com still needs a future attested release. The
+  offline pipeline test covers the real download (curl via `file://`), checksum, zip/tar
+  extraction, swap and every failure mode with the same code paths, but not the live `gh` verify.
+- The Windows deferred swap is tested through script generation and compile checks only; the first
+  release after this change needs the manual update test from section 4 / 5.3.
+- Effects are TUI-only and tick-based; `mouse` takes effect on the next start of Broom. No
+  detection of terminal reduced-motion settings - the user toggles animations/confetti in Settings.
 
 ---
 
@@ -375,22 +572,27 @@ the stored files. `broom backups` works on the same folders the Backups tab show
 
 | Area | Tests | Where they run |
 |---|---|---|
-| About | author JSON fields, every bio line in text | all 5 CI runners |
-| Update | SHA-256 vectors and padding boundaries, version parse/compare, checksum lookup, asset matrix, tag validation, binary swap | all 5 CI runners |
-| Report | redaction, markdown structure and escaping, JSON shape | all 5 CI runners |
+| About | author/project JSON fields, third-party + crate lists, every bio/credit line in text, MIT text equals `LICENSE` | all 5 CI runners |
+| Update | SHA-256 vectors and padding boundaries, version parse/compare, checksum lookup, asset matrix, tag validation, binary swap, Windows deferred-swap script | all 5 CI runners |
+| Update pipeline (offline integration) | local `file://` fake release: download, checksum, extraction, swap; checksum mismatch, failed/skipped attestation, missing checksum entry/asset, archive without binary, unsafe tag; old binary untouched on every failure | all 5 CI runners (needs curl, tar on Unix, PowerShell on Windows) |
+| Report | redaction (incl. case/slash variants), sanitize of data folder/logs/OS/findings/machine, markdown structure and escaping, JSON shape | all 5 CI runners |
+| Settings | defaults, toggles, boolean parsing, save/load round trip, missing/corrupt/partial file fallback | all 5 CI runners |
+| Effects | broom frame cycle, deterministic confetti, burst end, zero-size area | all 5 CI runners |
 | Backups | list order/format, prefix resolution, restore round trip, purge, purge path guard | all 5 CI runners |
 | Tweak profiles | round trip/dedupe, invalid files, known/unknown resolution, file save/load | all 5 CI runners |
 | Undo safety | failed undo keeps journal, successful undo removes it, retry after fix | all 5 CI runners |
 | Sysctl helper | exact-key replacement, append behaviour | all 5 CI runners (helper compiled under `cfg(test)`) |
 | CLI | `clap` definition debug assert | all 5 CI runners |
-| Smoke | `about`, `report`, `backups list`, `tweaks export/import` headless; About snapshot | CI smoke step on every OS |
+| Smoke | `about`, `report`, `backups list`, `settings` (read + write in temp data dir), `tweaks export/import` headless; About and Settings snapshots | CI smoke step on every OS |
 | Update check | no automated live call (kept offline by design); manual check documented below | manual |
 
 The live update check was also run manually on Windows 11 ARM64 against v2.2.0 during development
 (`newer: false`, correct asset `broom-windows-arm64.zip`). The plan for the next release: build the
 tag, let the workflow attest the files, then test `broom update --yes` from the previous release
-and confirm the output shows `Build provenance attestation: verified` with `gh` signed in, plus
-`checksum mismatch` behaviour with a modified local copy of the checksum file.
+and confirm the output shows `Build provenance attestation: verified` with `gh` signed in, that the
+running exe is replaced after Broom exits on Windows, and that a modified local checksum file makes
+the update abort with the old binary still in place (the failure paths are already covered offline
+by `update::pipeline_tests`).
 
 ---
 
@@ -428,10 +630,13 @@ tags. It refuses tags that do not match `Cargo.toml`.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md), section *Releases*. Changes in this branch add:
 
-- `cargo test` covers the five new modules and the two fixes.
+- `cargo test -- --test-threads=1` covers the modules, the fixes, settings/effects, the expanded
+  About data, report sanitizing and the offline update pipeline integration test.
 - Smoke test additions must stay offline (no live update call).
 - After publishing a release with attestations, run the manual update verification described in
-  section 4 and note the result in the release PR.
+  section 4 (including the Windows after-exit swap) and note the result in the release PR.
+- Settings/effects changes must stay deterministic functions of the TUI tick so snapshots remain
+  stable; new credits, crates or licenses belong in `src/about.rs` and `THIRD-PARTY-NOTICES.md`.
 
 ---
 
