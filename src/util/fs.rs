@@ -542,9 +542,12 @@ pub fn restore_quarantine(qdir: &Path) -> usize {
             n += 1;
         }
     }
-    // Keep the folder (for manual recovery) if anything could not be put back.
-    if n == list.len() {
-        let _ = fs::remove_dir_all(qdir);
+    // Keep the folder (for manual recovery) if the manifest was missing or unreadable, if anything
+    // could not be put back, or if untracked files are still inside.
+    let untracked = fs::read_dir(qdir).map(|rd| rd.flatten().any(|e| e.file_name() != "manifest.json")).unwrap_or(true);
+    if !list.is_empty() && n == list.len() && !untracked {
+        let _ = fs::remove_file(&manifest);
+        let _ = fs::remove_dir(qdir);
     }
     n
 }
@@ -655,6 +658,17 @@ mod tests {
         fs::write(qdir.join("manifest.json"), serde_json::to_string(&entries).unwrap()).unwrap();
         assert_eq!(restore_quarantine(&qdir), 0, "path traversal and protected folders must be rejected");
         assert!(qdir.join("0001-file.txt").exists(), "a tampered manifest must not move or delete anything");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn restore_keeps_quarantine_when_manifest_is_missing() {
+        let base = std::env::temp_dir().join(format!("broom-q-nomanifest-{}", std::process::id()));
+        let qdir = base.join("q");
+        fs::create_dir_all(&qdir).unwrap();
+        fs::write(qdir.join("0000-leftover.bin"), b"precious").unwrap();
+        assert_eq!(restore_quarantine(&qdir), 0);
+        assert!(qdir.join("0000-leftover.bin").exists(), "files without a manifest must stay for manual recovery");
         let _ = fs::remove_dir_all(&base);
     }
 
