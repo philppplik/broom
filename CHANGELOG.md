@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [3.7.0] - 2026-12-31
+
+### Added
+- **Custom installers per OS for Broom Desktop:**
+  - **Windows**: custom NSIS template (`app/src-tauri/nsis/`) in the **Broom One** design — dark hero welcome, install folder and shortcut/PATH options, progress with phases, update mode with "What's new", error panel and uninstaller with a keep-data toggle.
+  - **macOS**: DMG in the **Drag to Applications** design — new dark background artwork (`app/src-tauri/dmg/background.png`, 660×420, plus `@2x`) with Broom and Applications positions for the Tauri DMG bundler.
+  - **Linux**: **Breeze Dark Wizard** setup window (`app/ui/setup.*`, `app/src-tauri/src/setup.rs`) that opens on first start from an AppImage or with `broom-desktop --setup`; it creates the app menu entry, icon, optional `broom` command and desktop shortcut, checks for updates with SHA-256 verification and can uninstall while keeping your data.
+- **Desktop app:** live Task-Manager style charts on Overview and Monitor (CPU, memory, per-process list), shape-matching skeleton loaders while loading, Lucide icon set (iconify.design) in the sidebar and Tools list, responsive tables that turn into labelled cards on narrow widths, squarified treemap, and fixes for the Boot and Network tools.
+- **Website**: Broom Desktop download button with icon in the hero (below the terminal mock-up, follows your OS), per-OS GUI download buttons in the Download section and a desktop download strip.
+
+### Fixed
+- **Desktop app `Cannot set properties of null (setting 'onclick')`**: views no longer bind handlers to elements that a tab switch or re-render removed while a request was in flight. Also fixed the Network baseline output, the Free up body being detached while loading, and the Clean tier / Tweaks category filters.
+- **Desktop app:** removed the unused "live" pill from the top bar.
+
+### Changed
+- Version 3.7.0 in CLI and desktop app.
+
 ## [3.6.0] - 2026-12-31
 
 ### Added

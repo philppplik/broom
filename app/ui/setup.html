@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Broom Setup</title>
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="kbar">
+      <div class="kb-left"><img src="logo.svg" alt="" width="16" height="16"><span>Broom Setup</span></div>
+      <div class="kb-right" id="kbarMeta">Linux</div>
+    </header>
+    <div class="body">
+      <aside class="side">
+        <div class="tile"><img src="logo.svg" alt="" width="42" height="42"></div>
+        <div class="pn">Broom</div>
+        <div class="pv" id="sideVer">Setup</div>
+        <p class="pd">Clean, free up and tune your PC. Installs for your user only — no root password needed.</p>
+        <nav class="steps" id="steps" aria-label="Steps"></nav>
+      </aside>
+      <main class="main">
+        <section class="card" id="card" aria-live="polite" tabindex="-1"></section>
+        <footer class="acts" id="acts"></footer>
+      </main>
+    </div>
+  </div>
+  <div class="sr" id="sr" aria-live="assertive"></div>
+  <script src="setup.js"></script>
+</body>
+</html>

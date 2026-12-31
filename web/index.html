@@ -148,6 +148,28 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
 .foot-col b{color:var(--bright);font-weight:700;margin-bottom:2px}
 .foot-col a{color:var(--text)}
 .foot-low{display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;margin-top:24px;padding-top:12px;border-top:1px solid var(--surface);font-size:11.5px}
+/* desktop (GUI) download CTA */
+.dl-btn{display:inline-flex;align-items:center;gap:12px;padding:11px 18px 11px 14px;border:1px solid var(--accent);border-radius:10px;background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--bright);text-decoration:none;line-height:1.25;transition:background .2s,border-color .2s,transform .15s,box-shadow .2s}
+.dl-btn:hover{text-decoration:none;background:color-mix(in srgb,var(--accent) 26%,var(--surface));border-color:var(--bright);color:var(--bright);transform:translateY(-1px);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.dl-ico{width:22px;height:22px;flex:none;color:var(--accent)}
+.dl-txt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.dl-txt b{font-size:14px;font-weight:700}
+.dl-txt small{font-size:11px;color:var(--dim)}
+.hero-cta{display:flex;align-items:center;justify-content:center;gap:12px 20px;flex-wrap:wrap;margin:20px 0 6px}
+.dl-link{font-size:12.5px;color:var(--accent);border-bottom:1px solid transparent}
+.dl-link:hover{text-decoration:none;border-bottom-color:var(--accent)}
+.os-dl{margin:0 0 12px}
+.os-dl .dl-btn{width:100%;padding:9px 12px 9px 10px}
+.os-dl .dl-btn:hover{color:var(--bright)}
+.os-dl .dl-txt b{font-size:13px}
+.dl-strip{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin:20px 0 12px;padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.dl-strip-txt{min-width:200px;flex:1 1 280px}
+.dl-strip-txt b{color:var(--bright);font-size:14px}
+.dl-strip-txt span{display:block;color:var(--dim);font-size:12.5px;margin-top:3px}
+.dl-strip-btns{display:flex;gap:8px;flex-wrap:wrap}
+.dl-strip-btns .dl-btn{padding:8px 12px 8px 10px}
+.dl-strip-btns .dl-ico{width:18px;height:18px}
+.dl-strip-btns .dl-txt b{font-size:12.5px}
 @media (max-width:820px){
   .feat-item{flex-basis:50%}
   .os{grid-template-columns:1fr}
@@ -219,7 +241,15 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
     </div>
   </div>
 
-  <section id="features" class="feat">
+  <div class="hero-cta">
+      <a class="dl-btn dl-primary" id="heroDl" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-windows-x64-setup.exe" rel="noopener">
+        <svg class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="dl-txt"><b>Download Broom Desktop</b><small id="heroDlSub">GUI app for Windows · installer (.exe)</small></span>
+      </a>
+      <a class="dl-link" href="#download">All systems &amp; CLI commands →</a>
+    </div>
+
+<section id="features" class="feat">
     <div class="feat-pin">
       <div class="wrap">
         <div class="feat-head">
@@ -310,6 +340,7 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
     <div class="os">
       <div class="os-col">
         <h3>Windows</h3>
+        <div class="os-dl"><a class="dl-btn" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-windows-x64-setup.exe" rel="noopener"><svg class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dl-txt"><b>Broom Desktop for Windows</b><small>Installer (.exe) · GUI app</small></span></a></div>
         <div class="os-links">
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-windows-x64.zip">Windows x64 (zip)</a>
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-windows-arm64.zip">Windows ARM64 (zip)</a>
@@ -321,6 +352,7 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
       </div>
       <div class="os-col">
         <h3>macOS</h3>
+        <div class="os-dl"><a class="dl-btn" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-macos-universal.dmg" rel="noopener"><svg class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dl-txt"><b>Broom Desktop for macOS</b><small>Disk image (.dmg) · Apple Silicon + Intel</small></span></a></div>
         <div class="os-links">
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-macos-universal.dmg">macOS universal (dmg)</a>
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-macos-universal.tar.gz">macOS universal (tar.gz)</a>
@@ -331,6 +363,7 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
       </div>
       <div class="os-col">
         <h3>Linux</h3>
+        <div class="os-dl"><a class="dl-btn" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-linux-x64.AppImage" rel="noopener"><svg class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dl-txt"><b>Broom Desktop for Linux</b><small>AppImage (x64) · no terminal needed</small></span></a></div>
         <div class="os-links">
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-linux-x64.tar.gz">Linux x64 (tar.gz)</a>
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-linux-arm64.tar.gz">Linux ARM64 (tar.gz)</a>
@@ -339,6 +372,17 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
         </div>
         <p class="sub">Packages: <code>.deb</code> and <code>.rpm</code> for x64 and ARM64</p>
         <div class="cline"><code id="cmd-lin">curl -fsSL https://raw.githubusercontent.com/philppplik/broom/main/scripts/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-lin">copy</button></div>
+      </div>
+    </div>
+        <div class="dl-strip" id="desktop">
+      <div class="dl-strip-txt">
+        <b>Prefer a window to a terminal?</b>
+        <span>Broom Desktop is the same engine with a GUI: dashboard, clean, uninstall, tweaks, tools. Free, MIT, no account, no telemetry. Unsigned builds: on Windows choose <b>More info → Run anyway</b>, on macOS right-click → Open the first time.</span>
+      </div>
+      <div class="dl-strip-btns">
+        <a class="dl-btn" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-windows-x64-setup.exe" rel="noopener"><svg class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dl-txt"><b>Windows (.exe)</b></span></a>
+        <a class="dl-btn" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-macos-universal.dmg" rel="noopener"><svg class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dl-txt"><b>macOS (.dmg)</b></span></a>
+        <a class="dl-btn" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-linux-x64.AppImage" rel="noopener"><svg class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dl-txt"><b>Linux (AppImage)</b></span></a>
       </div>
     </div>
     <p class="sub">Both installers verify the SHA-256 checksum before installing. From source: <code>cargo install --git https://github.com/philppplik/broom</code> (Rust 1.85+).</p>
@@ -558,6 +602,22 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
     setInterval(grain, 140);
   } else {
     grain();
+  }
+
+  // --- hero download button follows the visitor's OS --------------------------------
+  var DL = {
+    win: { href: 'https://github.com/philppplik/broom/releases/latest/download/broom-desktop-windows-x64-setup.exe', sub: 'GUI app for Windows · installer (.exe)' },
+    mac: { href: 'https://github.com/philppplik/broom/releases/latest/download/broom-desktop-macos-universal.dmg', sub: 'GUI app for macOS · disk image (.dmg)' },
+    lin: { href: 'https://github.com/philppplik/broom/releases/latest/download/broom-desktop-linux-x64.AppImage', sub: 'GUI app for Linux x64 · AppImage' }
+  };
+  var platform = String((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '').toLowerCase();
+  var osKey = platform.indexOf('win') >= 0 ? 'win'
+    : (platform.indexOf('mac') >= 0 || platform.indexOf('darwin') >= 0 || platform.indexOf('ipad') >= 0 || platform.indexOf('iphone') >= 0) ? 'mac'
+    : (platform.indexOf('linux') >= 0 || platform.indexOf('x11') >= 0) ? 'lin' : null;
+  var heroDl = document.getElementById('heroDl'), heroDlSub = document.getElementById('heroDlSub');
+  if (osKey && heroDl) {
+    heroDl.href = DL[osKey].href;
+    if (heroDlSub) heroDlSub.textContent = DL[osKey].sub;
   }
 
   // --- copy buttons ------------------------------------------------------------------

@@ -13,6 +13,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tauri::Manager;
+
+mod setup;
 
 static HW_CACHE: Mutex<Option<(Instant, Value)>> = Mutex::new(None);
 static SEC_CACHE: Mutex<Option<(Instant, Value)>> = Mutex::new(None);
@@ -847,6 +850,14 @@ fn dispatch(action: &str, p: &Value) -> Result<Value, String> {
         }
         "games_list" => Ok(game::catalog_json()),
         "fonts_themes" => Ok(Value::Array(broom::tui::theme::THEMES.iter().map(|t| json!({"key": t.key, "name": t.label})).collect())),
+        // ------------------------------------------------ setup wizard (Linux)
+        "setup_status" => Ok(setup::status()),
+        "setup_check" => Ok(setup::check()),
+        "setup_install" => Ok(setup::install(bp(p, "menu"), bp(p, "command"), bp(p, "desktop_shortcut"))),
+        "setup_uninstall" => Ok(setup::uninstall(bp(p, "keep_data"), bp(p, "confirm"))),
+        "setup_dismiss" => Ok(setup::dismiss()),
+        "setup_update_run" => setup::update_run(),
+        "setup_open_url" => setup::open_url(&sp(p, "url")),
         _ => Err(format!("unknown action '{action}'")),
     }
 }
@@ -856,9 +867,53 @@ async fn api(action: String, params: Value) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || dispatch(&action, &params)).await.map_err(|e| format!("background task failed: {e}"))?
 }
 
+/// Close the setup wizard window ("Not now", "Close", "Done"). The main app keeps running.
+#[tauri::command]
+fn setup_window_close(app: tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("setup") {
+        let _ = w.close();
+    }
+}
+
+/// Close the wizard and bring the Broom dashboard to the front ("Open Broom").
+#[tauri::command]
+fn setup_window_show_main(app: tauri::AppHandle) {
+    if let Some(m) = app.get_webview_window("main") {
+        let _ = m.show();
+        let _ = m.unminimize();
+        let _ = m.set_focus();
+    }
+    if let Some(s) = app.get_webview_window("setup") {
+        let _ = s.close();
+    }
+}
+
+/// Start the (newly updated) binary again and quit this process ("Restart Broom" after an update).
+#[tauri::command]
+fn setup_restart(app: tauri::AppHandle) {
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = std::process::Command::new(exe).spawn();
+    }
+    app.exit(0);
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![api])
+        .setup(|app| {
+            let args: Vec<String> = std::env::args().collect();
+            if args.iter().any(|a| a == "--uninstall") {
+                setup::set_uninstall_hint();
+            }
+            let forced = args.iter().any(|a| a == "--setup");
+            if forced || setup::should_show() {
+                if let Some(w) = app.get_webview_window("setup") {
+                    let _ = w.show();
+                    let _ = w.set_focus();
+                }
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![api, setup_window_close, setup_window_show_main, setup_restart])
         .run(tauri::generate_context!())
         .expect("error while running Broom desktop");
 }

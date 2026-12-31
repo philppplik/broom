@@ -157,7 +157,7 @@ jobs:
           sc = json.load(open("schedule.json")); assert "installed" in sc, "schedule status"
           pr = json.load(open("profiles.json")); assert len(pr) >= 3, "profiles"
           psh = json.load(open("profile_show.json")); assert psh, "profile show"
-          vr = json.load(open("version.json")); assert vr["version"] == "3.6.0", "version json"
+          vr = json.load(open("version.json")); assert vr["version"] == "3.7.0", "version json"
           rh = open("report.html", encoding="utf-8").read(); assert "<!doctype html" in rh.lower() and "Broom" in rh, "report html"
           hr = json.load(open("history_record.json")); assert "score" in hr and "findings" in hr, "history record"
           hi = json.load(open("history.json")); assert hi["snapshots"] and "trend" in hi, "history"
