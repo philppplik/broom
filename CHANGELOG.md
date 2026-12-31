@@ -14,6 +14,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - **Linux**: AppImage (`broom-desktop-linux-x64.AppImage`, `broom-desktop-linux-arm64.AppImage`), `.deb` and `.rpm` for x64 and ARM64, plus the portable `.tar.gz`.
   - Stable release asset names, Tauri bundle metadata (publisher, copyright, homepage, MIT licence) and a regenerated `icon.ico` with 16–256 px sizes for installer icons.
 - Release download table, README desktop section and website download links now point to the installers. Installers are unsigned for now; Windows SmartScreen and macOS Gatekeeper need the usual “Run anyway” / right-click → Open confirmation.
+- **Security red-team lab** (`.github/workflows/security.yml`, `scripts/security/redteam.py`): runs only in a throwaway cloud VM with a sandboxed HOME and data folder. It fuzzes CLI arguments and config files, tests symlink traps in clean, tampered quarantine manifests, report redaction / HTML escaping, shell-injection payloads in file names and desktop static checks.
+
+### Fixed (found by the red-team pass)
+- **Self-update archives**: extraction now validates the archive listing, rejects `..`/absolute paths, backslashes, control characters and duplicate binaries, extracts only the checked binary member on Linux/macOS, rejects zip-slip entries on Windows, and never returns or follows symlinks as the new binary.
+- **Quarantine restore**: a tampered `manifest.json` could restore a symlink entry. Symlinks stored in a quarantine set are now rejected (quarantine never creates links itself).
+- **Support report privacy**: a custom data folder (`BROOM_DATA_DIR`) outside the home folder was not redacted in Markdown/JSON reports. The data folder path is now replaced with `<data>` everywhere, including log lines and findings.
+- **Desktop webview**: added a Content-Security-Policy (`default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'`) instead of running without one.
 
 ### Changed
 - Version 3.6.0 in CLI and desktop app.

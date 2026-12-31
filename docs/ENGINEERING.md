@@ -838,6 +838,35 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
   `--appimage-extract-and-run`; `.deb`/`.rpm` use the system package manager. CI needs network access
   to fetch NSIS/WiX/AppImage tooling through the Tauri CLI on each run.
 
+### D28 - Red-team lab in a disposable cloud VM (3.6.0)
+
+**Context.** Security and bug hunting must never run against a real machine with personal files.
+  Local Docker/Podman/QEMU and WSL distros are unavailable on the development PC, so the attack lab
+  runs on a GitHub-hosted `ubuntu-latest` runner (a fresh disposable VM) with a sandboxed `HOME`,
+  `XDG_*` folders and `BROOM_DATA_DIR` under a temp directory.
+
+**Decision.** `.github/workflows/security.yml` builds the release CLI, runs the unit tests and
+  executes `scripts/security/redteam.py <broom>`. The harness covers: symlink traps in clean, rule
+  protection and min-age checks, tampered quarantine manifests (stored traversal, relative/`..`
+  originals, protected roots, symlink entries), report redaction and HTML escaping, corrupt/deep
+  JSON config fuzzing, CLI argument and file-name injection payloads, and static desktop checks
+  (CSP, escaping helpers, no `eval`). It writes `security-report.json` as an artifact and fails on any
+  finding. The workflow is manual (`workflow_dispatch`) plus pushes touching the harness.
+
+**Findings fixed in 3.6.0.** (1) Support reports leaked a `BROOM_DATA_DIR` outside the home folder in
+  Markdown and JSON; `SupportReport::sanitize()` now replaces the data folder path with `<data>`
+  after home/host redaction. (2) `restore_quarantine` accepted a symlink stored in a tampered
+  manifest; `quarantine_entry_ok()` now rejects links. (3) Desktop ran with `csp: null`; a strict CSP
+  is set. (4) Self-update extraction trusted the archive: it now validates the tar listing, extracts
+  only the checked binary on Unix, validates zip entries on Windows, rejects duplicates, and
+  `find_file()` skips symlinks. Tests: `tar_listing_rejects_traversal_and_ambiguous_binaries`,
+  `find_file_skips_symlinks`, `restore_rejects_symlink_entries_and_keeps_the_set`,
+  `sanitize_redacts_custom_data_folder_outside_home`.
+
+**Consequences.** Red-team runs cost one short CI job and leave no state on the user's machine.
+  A clean run was 102 harness checks plus 186 unit tests; installers are built separately by the
+  desktop workflow.
+
 ---
 
 ## 3. Technical reference
