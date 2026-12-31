@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-31
+
+### Added
+- **Installers for Broom Desktop** (built with Tauri CLI bundling in `.github/workflows/desktop.yml`):
+  - **Windows**: NSIS setup `.exe` for x64 and ARM64 (`broom-desktop-windows-x64-setup.exe`, `broom-desktop-windows-arm64-setup.exe`) with Start-menu entry, uninstaller and WebView2 bootstrapper when the runtime is missing. The portable `.zip` stays available.
+  - **macOS**: universal `.dmg` (`broom-desktop-macos-universal.dmg`) plus zipped `Broom.app` and portable `.tar.gz`.
+  - **Linux**: AppImage (`broom-desktop-linux-x64.AppImage`, `broom-desktop-linux-arm64.AppImage`), `.deb` and `.rpm` for x64 and ARM64, plus the portable `.tar.gz`.
+  - Stable release asset names, Tauri bundle metadata (publisher, copyright, homepage, MIT licence) and a regenerated `icon.ico` with 16–256 px sizes for installer icons.
+- Release download table, README desktop section and website download links now point to the installers. Installers are unsigned for now; Windows SmartScreen and macOS Gatekeeper need the usual “Run anyway” / right-click → Open confirmation.
+
+### Changed
+- Version 3.6.0 in CLI and desktop app.
+
 ## [3.5.0] - 2026-12-31
 
 ### Security
@@ -233,7 +246,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v3.5.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.6.0...HEAD
+[3.6.0]: https://github.com/philppplik/broom/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/philppplik/broom/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/philppplik/broom/compare/v3.3.1...v3.4.0
 [3.3.1]: https://github.com/philppplik/broom/compare/v3.3.0...v3.3.1

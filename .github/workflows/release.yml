@@ -154,12 +154,14 @@ jobs:
           | Fedora / openSUSE / RHEL | `broom-*.x86_64.rpm` / `broom-*.aarch64.rpm` |
           | Any Linux | `broom-linux-x64.tar.gz` / `broom-linux-arm64.tar.gz` |
 
-          ### Desktop app (Tauri)
-          | Platform | File |
-          |---|---|
-          | Windows x64 / ARM64 | `broom-desktop-windows-x64.zip` / `broom-desktop-windows-arm64.zip` |
-          | Linux x64 / ARM64 | `broom-desktop-linux-x64.tar.gz` / `broom-desktop-linux-arm64.tar.gz` |
-          | macOS (Apple Silicon + Intel) | `broom-desktop-macos-universal.zip` / `.tar.gz` |
+          ### Desktop app (Tauri) — installers
+          | Platform | Installer | Portable / packages |
+          |---|---|---|
+          | Windows x64 / ARM64 | `broom-desktop-windows-x64-setup.exe` / `broom-desktop-windows-arm64-setup.exe` (NSIS) | `broom-desktop-windows-*.zip` |
+          | macOS (Apple Silicon + Intel) | `broom-desktop-macos-universal.dmg` | `broom-desktop-macos-universal.zip` / `.tar.gz` |
+          | Linux x64 / ARM64 | `broom-desktop-linux-x64.AppImage` / `broom-desktop-linux-arm64.AppImage` | `.deb`, `.rpm`, portable `.tar.gz` |
+
+          The desktop installers are not code-signed yet: on Windows choose "More info → Run anyway", on macOS right-click the app → Open the first time.
 
           Verify the checksums with `SHA256SUMS.txt`, and check the build provenance of every file with
           `gh attestation verify <file> --repo philppplik/broom`. One-line installers are in the README;

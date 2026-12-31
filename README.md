@@ -136,9 +136,19 @@ Use `sudo broom` for system-wide items (package caches, journal, system logs); w
 - **Tabs like the TUI**: Overview, Monitor, Clean, Applications (programs, startup manager, install catalogue), Tweaks (catalog, presets, journal, DNS benchmark), Doctor (findings, fixes, repair toolbox), Free up (Quick Free Up and Memory), Backups (quarantine, registry, journal), Tools (all twelve, including Boot with optimization advice and Treemap), Plans, Timeline, Rules, Schedule, Profiles, Report (Markdown/HTML card) and Settings/About.
 - A global **Dry run** switch (`F2`), confirmation dialogs for every change and the shared `settings.json` with the ten themes.
 
-Release files: `broom-desktop-windows-x64.zip`, `broom-desktop-windows-arm64.zip`, `broom-desktop-linux-x64.tar.gz`, `broom-desktop-linux-arm64.tar.gz` and `broom-desktop-macos-universal.zip` / `.tar.gz`. They are built by `.github/workflows/desktop.yml`.
+**Install (downloads from the latest release):**
 
-Build from source: `cargo build --release --manifest-path app/src-tauri/Cargo.toml --features custom-protocol`. On Debian/Ubuntu install `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev` first. The macOS app is not notarized yet (right-click → Open the first time); Linux builds need WebKit2GTK 4.1.
+| Platform | Installer | Portable / packages |
+|---|---|---|
+| Windows x64 / ARM64 | [`broom-desktop-windows-x64-setup.exe`](https://github.com/philppplik/broom/releases/latest/download/broom-desktop-windows-x64-setup.exe) / [ARM64](https://github.com/philppplik/broom/releases/latest/download/broom-desktop-windows-arm64-setup.exe) | `broom-desktop-windows-*.zip` |
+| macOS (Apple Silicon + Intel) | [`broom-desktop-macos-universal.dmg`](https://github.com/philppplik/broom/releases/latest/download/broom-desktop-macos-universal.dmg) | `broom-desktop-macos-universal.zip` / `.tar.gz` |
+| Linux x64 / ARM64 | [`broom-desktop-linux-x64.AppImage`](https://github.com/philppplik/broom/releases/latest/download/broom-desktop-linux-x64.AppImage) / [ARM64](https://github.com/philppplik/broom/releases/latest/download/broom-desktop-linux-arm64.AppImage) | `.deb`, `.rpm`, portable `.tar.gz` |
+
+Run the Windows `.exe` to install Broom with a Start-menu entry and uninstaller (it also installs the WebView2 runtime if missing). Open the macOS `.dmg` and drag **Broom** to Applications. On Linux make the AppImage executable (`chmod +x broom-desktop-linux-x64.AppImage` and run it) or install the `.deb`/`.rpm` with your package manager.
+
+The desktop installers are not code-signed yet: Windows SmartScreen → **More info → Run anyway**; macOS right-click the app → **Open** the first time (or `xattr -dr com.apple.quarantine /Applications/Broom.app`). Linux builds use WebKit2GTK 4.1 (the `.deb`/`.rpm` declare it). All files are built by `.github/workflows/desktop.yml` with Tauri CLI bundling.
+
+Build from source: `cargo build --release --manifest-path app/src-tauri/Cargo.toml --features custom-protocol`, or build installers with `cd app && npx @tauri-apps/cli@2 build` (add `--bundles nsis`, `--bundles dmg` or `--bundles appimage,deb,rpm` for your OS). On Debian/Ubuntu install `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev rpm` first.
 
 ## ⌨️ Using it
 

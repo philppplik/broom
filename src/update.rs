@@ -304,9 +304,15 @@ fn find_file(dir: &Path, name: &str) -> Option<PathBuf> {
         let Ok(rd) = std::fs::read_dir(&d) else { continue };
         for e in rd.flatten() {
             let p = e.path();
-            if p.is_dir() {
+            // Never follow or return links: a malicious archive must not point the update at
+            // another file on disk.
+            let Ok(md) = std::fs::symlink_metadata(&p) else { continue };
+            if md.file_type().is_symlink() {
+                continue;
+            }
+            if md.is_dir() {
                 stack.push(p);
-            } else if e.file_name().to_string_lossy() == name {
+            } else if md.is_file() && e.file_name().to_string_lossy() == name {
                 return Some(p);
             }
         }
@@ -314,20 +320,70 @@ fn find_file(dir: &Path, name: &str) -> Option<PathBuf> {
     None
 }
 
+/// Pick the Broom binary from a `tar -tzf` listing after checking every entry for path tricks
+/// (`..`, absolute paths, backslashes, control characters) and rejecting duplicate binaries.
+#[cfg(not(windows))]
+fn safe_tar_member(listing: &str, want: &str) -> Result<String, String> {
+    let mut found: Option<String> = None;
+    for raw in listing.lines() {
+        let entry = raw.trim_end_matches('\r');
+        if entry.is_empty() {
+            continue;
+        }
+        if entry.starts_with('/') || entry.starts_with('\\') || entry.contains('\\') || entry.chars().any(|c| c.is_control()) {
+            return Err(format!("refusing archive with unsafe entry: {entry}"));
+        }
+        let parts: Vec<&str> = entry.split('/').filter(|p| !p.is_empty() && *p != ".").collect();
+        if parts.is_empty() || parts.iter().any(|p| *p == ".." || p.starts_with('-')) {
+            return Err(format!("refusing archive with unsafe entry: {entry}"));
+        }
+        if entry.ends_with('/') {
+            continue;
+        }
+        if parts.last() == Some(&want) {
+            if found.is_some() {
+                return Err(format!("refusing archive with more than one {want}"));
+            }
+            found = Some(entry.to_string());
+        }
+    }
+    found.ok_or_else(|| format!("the downloaded archive does not contain {want}"))
+}
+
 fn extract(archive: &Path, dest: &Path) -> Result<(), String> {
     #[cfg(windows)]
     {
-        util::ps(&format!(
-            "$ErrorActionPreference='Stop';Expand-Archive -LiteralPath {} -DestinationPath {} -Force",
-            util::ps_quote(&archive.to_string_lossy()),
-            util::ps_quote(&dest.to_string_lossy())
-        ))
-        .map(|_| ())
-        .map_err(|e| format!("could not unpack {}: {e}", archive.display()))
+        // Check every zip entry before Expand-Archive touches the disk: rooted paths, `..`
+        // segments and drive/stream separators are rejected (zip-slip protection).
+        let script = format!(
+            "$ErrorActionPreference='Stop'; try {{\n\
+Add-Type -AssemblyName System.IO.Compression.FileSystem;\n\
+$z=[IO.Compression.ZipFile]::OpenRead({arch});\n\
+try {{ foreach($e in $z.Entries){{ $n=$e.FullName; $p=$n.Replace('\\','/'); $parts=$p.Split('/'); if([IO.Path]::IsPathRooted($n) -or $p.StartsWith('/') -or $n.Contains(':') -or ($parts -contains '..')){{ throw ('unsafe archive entry: ' + $n) }} }} }} finally {{ $z.Dispose() }};\n\
+Expand-Archive -LiteralPath {arch} -DestinationPath {dest} -Force;\n\
+'BROOM_ARCHIVE_OK' }} catch {{ 'BROOM_ARCHIVE_ERR: ' + $_.Exception.Message }}",
+            arch = util::ps_quote(&archive.to_string_lossy()),
+            dest = util::ps_quote(&dest.to_string_lossy())
+        );
+        let out = util::ps(&script).map_err(|e| format!("could not unpack {}: {e}", archive.display()))?;
+        let ok = out.lines().any(|l| l.trim() == "BROOM_ARCHIVE_OK");
+        if !ok {
+            let msg = out.trim();
+            return Err(format!("could not unpack {}: {}", archive.display(), if msg.is_empty() { "archive check failed" } else { msg }));
+        }
+        Ok(())
     }
     #[cfg(not(windows))]
     {
-        let (c, out) = util::run_status("tar", &["-xzf", &archive.to_string_lossy(), "-C", &dest.to_string_lossy()]);
+        let (c, list) = util::run_status("tar", &["-tzf", &archive.to_string_lossy()]);
+        if c != 0 {
+            return Err(format!("could not read {}: {}", archive.display(), list.trim()));
+        }
+        let member = safe_tar_member(&list, bin_name())?;
+        // Extract only the checked binary member, never the whole archive (no symlinks, no
+        // links to other paths, no directory entries created from the archive).
+        let (c, out) =
+            util::run_status("tar", &["-xzf", &archive.to_string_lossy(), "-C", &dest.to_string_lossy(), "--no-same-owner", &member]);
         if c == 0 {
             Ok(())
         } else {
@@ -570,6 +626,39 @@ mod tests {
         assert_eq!(current_asset("plan9", "x64"), None);
         assert!(!safe_tag("../evil"));
         assert!(safe_tag("v2.3.0"));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn tar_listing_rejects_traversal_and_ambiguous_binaries() {
+        let good = "broom-linux-x64/\nbroom-linux-x64/broom\nbroom-linux-x64/README.md\n";
+        assert_eq!(safe_tar_member(good, "broom").unwrap(), "broom-linux-x64/broom");
+        let good_dot = "./broom\n";
+        assert_eq!(safe_tar_member(good_dot, "broom").unwrap(), "./broom");
+        for bad in ["../evil/broom\n", "/abs/broom\n", "a/../../broom\n", "a\\..\\broom\n", "-C/broom\n", "bad\u{1}/broom\n"] {
+            assert!(safe_tar_member(bad, "broom").is_err(), "must reject {bad:?}");
+        }
+        assert_eq!(safe_tar_member("a/broom\n", "broom").unwrap(), "a/broom", "nested binary is fine");
+        assert!(safe_tar_member("a/broom\nb/broom\n", "broom").is_err(), "duplicate binaries must be rejected");
+        assert!(safe_tar_member("broom-linux-x64/\n", "broom").is_err(), "missing binary must be an error");
+    }
+
+    #[test]
+    fn find_file_skips_symlinks() {
+        let base = std::env::temp_dir().join(format!("broom-update-find-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("real")).unwrap();
+        let outside = base.join("outside");
+        std::fs::write(&outside, b"outside").unwrap();
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&outside, base.join("real").join("broom")).unwrap();
+            assert!(find_file(&base, "broom").is_none(), "a symlink must never be returned as the update binary");
+            std::fs::remove_file(base.join("real").join("broom")).unwrap();
+        }
+        std::fs::write(base.join("real").join("broom"), b"real").unwrap();
+        assert_eq!(find_file(&base, "broom").unwrap(), base.join("real").join("broom"));
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

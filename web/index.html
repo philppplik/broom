@@ -313,8 +313,8 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
         <div class="os-links">
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-windows-x64.zip">Windows x64 (zip)</a>
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-windows-arm64.zip">Windows ARM64 (zip)</a>
-          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-windows-x64.zip">Desktop app x64 (zip)</a>
-          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-windows-arm64.zip">Desktop app ARM64 (zip)</a>
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-windows-x64-setup.exe">Desktop app x64 (installer .exe)</a>
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-windows-arm64-setup.exe">Desktop app ARM64 (installer .exe)</a>
         </div>
         <p class="sub">PowerShell — installs to <code>%LOCALAPPDATA%\Programs\Broom</code></p>
         <div class="cline"><code id="cmd-win">irm https://raw.githubusercontent.com/philppplik/broom/main/scripts/install.ps1 | iex</code><button class="copy" type="button" data-copy="cmd-win">copy</button></div>
@@ -324,7 +324,7 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
         <div class="os-links">
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-macos-universal.dmg">macOS universal (dmg)</a>
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-macos-universal.tar.gz">macOS universal (tar.gz)</a>
-          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-macos-universal.zip">Desktop app universal (zip)</a>
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-macos-universal.dmg">Desktop app universal (dmg)</a>
         </div>
         <p class="sub">Terminal — installs to <code>~/.local/bin</code></p>
         <div class="cline"><code id="cmd-nix">curl -fsSL https://raw.githubusercontent.com/philppplik/broom/main/scripts/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-nix">copy</button></div>
@@ -334,15 +334,15 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
         <div class="os-links">
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-linux-x64.tar.gz">Linux x64 (tar.gz)</a>
           <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-linux-arm64.tar.gz">Linux ARM64 (tar.gz)</a>
-          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-linux-x64.tar.gz">Desktop app x64 (tar.gz)</a>
-          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-linux-arm64.tar.gz">Desktop app ARM64 (tar.gz)</a>
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-linux-x64.AppImage">Desktop app x64 (AppImage)</a>
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-desktop-linux-arm64.AppImage">Desktop app ARM64 (AppImage)</a>
         </div>
         <p class="sub">Packages: <code>.deb</code> and <code>.rpm</code> for x64 and ARM64</p>
         <div class="cline"><code id="cmd-lin">curl -fsSL https://raw.githubusercontent.com/philppplik/broom/main/scripts/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-lin">copy</button></div>
       </div>
     </div>
     <p class="sub">Both installers verify the SHA-256 checksum before installing. From source: <code>cargo install --git https://github.com/philppplik/broom</code> (Rust 1.85+).</p>
-    <p class="sub">Broom Desktop (Tauri) is in the same release: a dashboard with CPU, RAM, battery, disks and network, plus tabs for every module — built for Windows, macOS and Linux from the same engine. Windows needs WebView2, Linux needs WebKit2GTK 4.1.</p>
+    <p class="sub">Broom Desktop (Tauri) is in the same release as an installer: <b>.exe</b> (Windows x64/ARM64), <b>.dmg</b> (macOS universal), <b>AppImage</b>, <b>.deb</b> and <b>.rpm</b> (Linux x64/ARM64) — a dashboard with CPU, RAM, battery, disks and network, plus tabs for every module, built from the same engine. The installers are not code-signed yet: on Windows use More info → Run anyway, on macOS right-click → Open the first time.</p>
     <p class="sub">All files: <a class="ln" href="https://github.com/philppplik/broom/releases/latest">release assets, .deb, .rpm, SHA-256 checksums and provenance</a></p>
   </section>
 
