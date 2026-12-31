@@ -14,7 +14,7 @@ use ratatui::Frame;
 pub(super) const ACTIONS: [(&str, &str, usize); 8] = [
     ("Free up", "Quick Free Up: disk junk + RAM in one key, or trim memory only", super::TAB_FREEUP),
     ("Clean", "See how much junk can go - analysis is read-only", super::TAB_CLEAN),
-    ("Uninstall", "Biggest programs first, with leftovers hunting", super::TAB_UNINSTALL),
+    ("Applications", "Programs, startup manager and install catalog", super::TAB_UNINSTALL),
     ("Tweaks", "Privacy, performance and gaming tweaks - all reversible", super::TAB_TWEAKS),
     ("Doctor", "Health check with fixes tailored to this hardware", super::TAB_DOCTOR),
     (
@@ -79,7 +79,7 @@ impl Tab for Home {
             sp.extend(line.spans);
             l.push(Line::from(sp));
         }
-        let tag = "Clean · Free up · Uninstall · Tweak · Diagnose · Tools";
+        let tag = "Clean · Free up · Applications · Tweak · Diagnose · Tools";
         let sub = "   - every change backed up, one-way actions clearly marked";
         let mut tagline = vec![Span::raw("  "), Span::styled(tag, Style::new().fg(ACCENT2).bold())];
         let sub_w = avail.saturating_sub(Line::from(tag).width());

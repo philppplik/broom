@@ -6,7 +6,7 @@
  / /_/ / /  / /_/ / /_/ / / / / / /       //||\\   .
 /_____/_/   \____/\____/_/ /_/ /_/       ///||\\\ .::</pre></td></tr></table>
 
-### Clean · Free up · Uninstall · Tweak · Diagnose · Tools — one terminal UI for Windows, macOS and Linux.
+### Clean · Free up · Applications · Tweak · Diagnose · Tools — one terminal UI for Windows, macOS and Linux.
 
 Every change backed up. Undo that restores your exact previous settings. No telemetry, no ads, no account.
 
@@ -32,13 +32,13 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 |---|---|---|
 | ⚡ | **Free up** | **Quick Free Up** cleans the Quick-tier junk and releases reclaimable RAM in one key. **Memory** shows RAM use and the top memory consumers, and frees cached/standby memory without closing apps. Dry-run aware. |
 | 🧹 | **Clean** | 40 Windows / 20 macOS / 17 Linux cleaning items: temp & update caches, Windows.old, WinSxS, browser & Electron app caches, GPU shader caches, package-manager caches, **stale build output in your projects**, Docker cache, registry leftovers. Read-only analysis first. |
-| 🗑️ | **Uninstall** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe with a **timeout** (never force-closes an uninstaller), a post-check, and the **vendor wizard** as fallback when the program is still installed. Then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager** and an **Install** view: winutil's MIT app catalogue with winget/Homebrew/flatpak/apt, preview per entry and network only after your confirmation. |
+| 🗑️ | **Applications** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe with a **timeout** (never force-closes an uninstaller), a post-check, and the **vendor wizard** as fallback when the program is still installed. Then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager** and an **Install** view: winutil's MIT app catalogue with winget/Homebrew/flatpak/apt, preview per entry and network only after your confirmation. |
 | 🎛️ | **Tweaks** | 118 Windows tweaks (71 from winutil's catalog incl. 9 optional Windows features + 47 of Broom's own for privacy, gaming, performance, Explorer, services, network, power), presets, **Debloat** for preinstalled apps, a **DNS manager** that benchmarks resolvers from your PC. macOS and Linux tweaks too. **Undo restores the exact previous value** (80 of 118 tweaks; the rest use their undo script or are marked as one-way). |
 | 🩺 | **Doctor** | Knows your hardware (laptop vs. desktop, GPU vendor, SSD/HDD/NVMe, RAM speed vs. rating, battery wear, TPM, Secure Boot…) and checks ~40 things: blue screens, disk errors, driver problems, pending restarts, security gaps. A read-only **Security status** view shows Defender/AV state, signature age and last scan (Windows), Gatekeeper/XProtect (macOS) and firewall/ClamAV (Linux). Hardware-aware recommendations with one-key fixes, plus a **repair toolbox** (SFC, DISM, network & Windows Update reset, …). |
 | 🛟 | **Backups** (`7`) | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge) and the **Timeline** (sessions, plans, tweaks, backups, quarantine and doctor snapshots with rollback hints). The same quarantine sets can be managed from a terminal with `broom backups`. |
 | 🧰 | **Tools** (`8`) | Twelve helpers, read-only unless you confirm an action: **Disk tree** (biggest folders and files), **Duplicates** (same size and SHA-256), **File locks** (which process holds a path; Windows Restart Manager), **Manifest** (export and restore installed catalog apps), **Updates** (outdated apps from winget/brew/flatpak/apt), **Boot** time, autostart load and **optimization advice** (startup scripts, optional apps, slow units), **History** (doctor score and disk trends), **Network** diagnosis with baseline diff, **Sessions** rollback for all changes of a Broom session, **Disk trend** (SMART wear and health history), **Treemap** (storage map as blocks) and **Plans** (Broom Plan care plans). Each tool also has a CLI subcommand with `--json`. |
 | ⚙️ | **Settings** (`9`) | Seven views (`←` `→`): **Settings**, **Overview**, **Developer**, **Credits**, **License**, **Rules** (protected paths and min-age rules) and **Profiles** (Gaming, Work, Laptop and portable profiles). **Settings** holds the switches (boot intro, animations, confetti, mouse, command palette) and the **theme picker** with ten looks: Slate, Midnight, Nord, Gruvbox, Solarized, Dracula, Matrix, Amber CRT, Sunset, Mono. The About views keep the header card (logo, version, platform, repository, data folder, credits, privacy). `o` opens the data folder. Same facts in `broom about [--json]` and `broom settings`. |
-| 🖥️ | **Desktop app** (`app/`) | Tauri 2 window with a live dashboard (CPU, RAM, battery, disks, network) and tabs for every Broom module: Clean, Uninstall, Tweaks, Doctor, Free up, Backups, all twelve Tools, Plans, Timeline, Rules, Schedule, Profiles, Report and Settings. Runs on Windows, macOS and Linux and shares the CLI/TUI engine via `src/lib.rs`. |
+| 🖥️ | **Desktop app** (`app/`) | Tauri 2 window with a live dashboard (CPU, RAM, battery, disks, network) and tabs for every Broom module: Clean, Applications, Tweaks, Doctor, Free up, Backups, all twelve Tools, Plans, Timeline, Rules, Schedule, Profiles, Report and Settings. Runs on Windows, macOS and Linux and shares the CLI/TUI engine via `src/lib.rs`. |
 | 🎮 | **Games** (`broom game`) | Ten small ASCII games in the terminal: Dust snake, 2048, Tic-tac-toe, Minesweeper, Pong, Breakout, Simon, Dust whack, Flappy broom and Tidy boxes. `broom game` opens the hub, `broom game snake` starts one directly, `broom game --list [--json]` lists all. No network, no files, no system changes. |
 
 ## 📸 A quick tour
@@ -50,7 +50,7 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 </tr>
 <tr>
 <td width="50%"><b>Clean</b> — analysis first, then sweep<br><img src="docs/screenshots/clean.svg" alt="Clean tab"></td>
-<td width="50%"><b>Uninstall</b> — biggest first, silent where possible<br><img src="docs/screenshots/uninstall.svg" alt="Uninstall tab"></td>
+<td width="50%"><b>Applications</b> — biggest first, silent where possible<br><img src="docs/screenshots/uninstall.svg" alt="Applications tab"></td>
 </tr>
 <tr>
 <td><b>Tweaks</b> — presets, live state, exact undo<br><img src="docs/screenshots/tweaks.svg" alt="Tweaks tab"></td>
@@ -133,7 +133,7 @@ Use `sudo broom` for system-wide items (package caches, journal, system logs); w
 **Broom Desktop** (`app/`) wraps every Broom module in a native window for Windows, macOS and Linux — the same engine as the CLI and TUI, linked as a library (`src/lib.rs`). It needs only the OS webview (WebView2 on Windows 10/11, WebKit2GTK on Linux, WKWebView on macOS).
 
 - **Dashboard**: live CPU, RAM, battery (level, status, health), uptime, disks, network, SMART, top processes, hardware and read-only security status.
-- **Tabs like the TUI**: Overview, Monitor, Clean, Uninstall (programs, startup manager, install catalogue), Tweaks (catalog, presets, journal, DNS benchmark), Doctor (findings, fixes, repair toolbox), Free up (Quick Free Up and Memory), Backups (quarantine, registry, journal), Tools (all twelve, including Boot with optimization advice and Treemap), Plans, Timeline, Rules, Schedule, Profiles, Report (Markdown/HTML card) and Settings/About.
+- **Tabs like the TUI**: Overview, Monitor, Clean, Applications (programs, startup manager, install catalogue), Tweaks (catalog, presets, journal, DNS benchmark), Doctor (findings, fixes, repair toolbox), Free up (Quick Free Up and Memory), Backups (quarantine, registry, journal), Tools (all twelve, including Boot with optimization advice and Treemap), Plans, Timeline, Rules, Schedule, Profiles, Report (Markdown/HTML card) and Settings/About.
 - A global **Dry run** switch (`F2`), confirmation dialogs for every change and the shared `settings.json` with the ten themes.
 
 Release files: `broom-desktop-windows-x64.zip`, `broom-desktop-windows-arm64.zip`, `broom-desktop-linux-x64.tar.gz`, `broom-desktop-linux-arm64.tar.gz` and `broom-desktop-macos-universal.zip` / `.tar.gz`. They are built by `.github/workflows/desktop.yml`.
@@ -145,7 +145,7 @@ Build from source: `cargo build --release --manifest-path app/src-tauri/Cargo.to
 ```
 broom                 open the TUI (starts with the 3-second boot intro)
 broom --no-intro      skip the boot intro
-broom --tab settings  open a specific tab (home, clean, uninstall, tweaks, doctor, freeup, backups, tools, settings; `about` is an alias)
+broom --tab settings  open a specific tab (home, clean, applications, tweaks, doctor, freeup, backups, tools, settings; `uninstall`/`apps` alias applications, `about` alias settings)
 broom --dry-run       nothing is changed, everything is reported
 ```
 
@@ -157,7 +157,7 @@ broom --dry-run       nothing is changed, everything is reported
 | `↑` `↓` `PgUp` `PgDn`, mouse wheel | move |
 | `Space` | tick / untick |
 | `Enter` | the main action of the tab (analyze, apply, fix, restore…) |
-| `/` | search (Uninstall, Tweaks) |
+| `/` | search (Applications, Tweaks) |
 | `F2` | **dry-run mode** for everything |
 | `?` | help · `q` quit |
 
@@ -242,7 +242,7 @@ Broom is aggressive about junk and conservative about everything else.
 | **Thread-safe dry run** | An analysis running in one tab can never turn a real job in another tab into a simulation, or vice versa. |
 | **Memory cleaning** | Only cached/standby pages of background apps are trimmed. No process is killed; the foreground app, system processes and personal data stay. Linux needs `sudo`, Windows purges the standby list as admin. |
 | **Verified updates** | `broom update --yes` accepts only tagged GitHub releases, checks the SHA-256 against `SHA256SUMS.txt`, verifies the build provenance attestation (pinned to the release workflow) when `gh` is signed in to github.com, and only then extracts and swaps the binary. Any verification failure aborts, deletes the download and leaves the installed binary untouched. On Windows the locked running `.exe` is replaced right after Broom exits. |
-| **Uninstaller stays alive** | Broom waits for an uninstaller (5 min silent, 15 min wizard) and never force-closes it: a half-killed uninstall can break license deactivation and leave junk. After the exit it checks again whether the program is gone; if a silent uninstall did not finish, the Uninstall tab offers the vendor wizard (`w`). |
+| **Uninstaller stays alive** | Broom waits for an uninstaller (5 min silent, 15 min wizard) and never force-closes it: a half-killed uninstall can break license deactivation and leave junk. After the exit it checks again whether the program is gone; if a silent uninstall did not finish, the Applications tab offers the vendor wizard (`w`). |
 | **Installs only after you confirm** | `broom install` lists the catalogue offline. Nothing is downloaded before the confirmation dialog (TUI) or `--yes` (CLI). Broom never elevates itself for installs: winget/Homebrew/flatpak run as the current user; apt runs `sudo` visibly in the terminal. The exact command is shown before you confirm. |
 | **Redacted reports** | `broom report` builds an issue-ready summary locally and removes your home folder, data folder path, user name and computer name (also inside log lines) before printing. Nothing is uploaded. |
 | **Logs** | Everything is logged to the data folder (`%ProgramData%\Broom`, `~/Library/Application Support/Broom`, `~/.local/share/broom`). |
@@ -260,7 +260,7 @@ broom freeup --yes                    # clean Quick-tier junk and free memory
 broom memory                          # RAM use and top memory consumers
 broom memory --free                   # release cached/standby memory now
 broom memory --json                   # machine-readable RAM report
-broom uninstall --measure --json      # inventory with real sizes
+broom applications --measure --json   # inventory with real sizes (aliases: uninstall, apps)
 broom tweaks list                     # ● applied  ○ not applied  ? unknown
 broom tweaks apply ads-id-off game-dvr-off hags-on
 broom tweaks undo hags-on

@@ -430,7 +430,7 @@ pub fn suggestions(samples: &[BootSample], slowest: &[SlowItem], startup: &[Star
                 area: "startup".into(),
                 title: format!("Startup entry points to a missing file: {}", s.name),
                 detail: format!("{} · {}", s.location, short_command(&s.command, 100)),
-                action: "Delete or disable this entry in Uninstall -> Startup.".into(),
+                action: "Delete or disable this entry in Applications -> Startup.".into(),
             });
         }
         match s.category.as_str() {
@@ -439,21 +439,21 @@ pub fn suggestions(samples: &[BootSample], slowest: &[SlowItem], startup: &[Star
                 area: "script".into(),
                 title: format!("Logon script starts with the system: {}", s.name),
                 detail: format!("{} · {}", category_advice("script").unwrap_or(""), short_command(&s.command, 100)),
-                action: "Read the script first. If it is not required before login, disable it in Uninstall -> Startup or run it delayed from Task Scheduler / a systemd timer.".into(),
+                action: "Read the script first. If it is not required before login, disable it in Applications -> Startup or run it delayed from Task Scheduler / a systemd timer.".into(),
             }),
             "chat" | "game launcher" | "cloud sync" | "media" | "browser" => out.push(Suggestion {
                 severity: "medium".into(),
                 area: "startup".into(),
                 title: format!("Optional autostart: {} ({})", s.name, s.category),
                 detail: format!("{} · {}", category_advice(&s.category).unwrap_or(""), s.location),
-                action: "Disable it in Uninstall -> Startup if you do not need it directly after login.".into(),
+                action: "Disable it in Applications -> Startup if you do not need it directly after login.".into(),
             }),
             "updater" => out.push(Suggestion {
                 severity: "info".into(),
                 area: "startup".into(),
                 title: format!("Vendor helper at logon: {}", s.name),
                 detail: format!("{} · {}", category_advice("updater").unwrap_or(""), s.location),
-                action: "Keep security updates on; other helpers can be disabled in Uninstall -> Startup.".into(),
+                action: "Keep security updates on; other helpers can be disabled in Applications -> Startup.".into(),
             }),
             _ => {}
         }
@@ -466,7 +466,7 @@ pub fn suggestions(samples: &[BootSample], slowest: &[SlowItem], startup: &[Star
             title: format!("{} programs start automatically", enabled.len()),
             detail: "Every autostart entry adds logon time, RAM and background work. A lean desktop needs only a few essential entries."
                 .into(),
-            action: "Open Uninstall -> Startup and disable everything you do not need right after login.".into(),
+            action: "Open Applications -> Startup and disable everything you do not need right after login.".into(),
         });
     } else if enabled.len() >= 8 {
         out.push(Suggestion {
@@ -474,7 +474,7 @@ pub fn suggestions(samples: &[BootSample], slowest: &[SlowItem], startup: &[Star
             area: "startup".into(),
             title: format!("{} programs start automatically", enabled.len()),
             detail: "Each enabled entry competes for disk and CPU during logon.".into(),
-            action: "Open Uninstall -> Startup and keep only what you need every day.".into(),
+            action: "Open Applications -> Startup and keep only what you need every day.".into(),
         });
     }
 

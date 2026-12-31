@@ -106,7 +106,7 @@ impl DoctorTab {
                     _ => super::TAB_TWEAKS,
                 });
                 if t == "startup" {
-                    ctx.toast("Uninstall tab: press → for the Startup view");
+                    ctx.toast("Applications tab: press → for the Startup view");
                 } else if t == "dns" {
                     ctx.toast("Tweaks tab: press → to reach the DNS view");
                 } else if t == "freeup" {

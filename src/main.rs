@@ -32,7 +32,9 @@ struct Cli {
 enum StartTab {
     Home,
     Clean,
-    Uninstall,
+    /// Applications tab (3): programs, startup manager and install catalog; `uninstall` is an alias
+    #[value(alias = "uninstall", alias = "apps")]
+    Applications,
     Tweaks,
     Doctor,
     Freeup,
@@ -80,8 +82,9 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// List installed software (largest first)
-    Uninstall {
+    /// List installed applications (largest first)
+    #[command(visible_alias = "uninstall", alias = "apps")]
+    Applications {
         #[arg(long)]
         json: bool,
         /// Measure folder sizes (slower, exact)
@@ -529,7 +532,7 @@ fn main() {
     }
     let read_only = matches!(
         &cli.cmd,
-        Some(Command::Uninstall { .. })
+        Some(Command::Applications { .. })
             | Some(Command::Doctor { .. })
             | Some(Command::Dns { .. })
             | Some(Command::Snapshot { .. })
@@ -603,7 +606,7 @@ fn main() {
         Some(Command::Clean { tier, yes, json }) => cmd_clean(tier, yes, json),
         Some(Command::Freeup { yes, json }) => cmd_freeup(yes, json),
         Some(Command::Memory { free, json }) => cmd_memory(free, json),
-        Some(Command::Uninstall { json, measure }) => {
+        Some(Command::Applications { json, measure }) => {
             let mut v = uninstall::list();
             if measure {
                 uninstall::measure(&mut v);
@@ -716,7 +719,7 @@ fn tab_index(t: StartTab) -> usize {
     match t {
         StartTab::Home => tui::TAB_HOME,
         StartTab::Clean => tui::TAB_CLEAN,
-        StartTab::Uninstall => tui::TAB_UNINSTALL,
+        StartTab::Applications => tui::TAB_UNINSTALL,
         StartTab::Tweaks => tui::TAB_TWEAKS,
         StartTab::Doctor => tui::TAB_DOCTOR,
         StartTab::Freeup => tui::TAB_FREEUP,
@@ -1676,7 +1679,7 @@ fn cmd_boot(json: bool) -> i32 {
             let cat = if a.broken { "missing file".to_string() } else { a.category.clone() };
             println!("  {:<28} {:<14} {}  [{}]", a.name, cat, boot::short_command(&a.command, 60), a.source);
         }
-        println!("Manage autostart in the TUI: Uninstall -> Startup (right arrow).");
+        println!("Manage autostart in the TUI: Applications -> Startup (right arrow).");
     }
     for n in &r.notes {
         println!("note: {n}");

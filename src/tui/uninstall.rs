@@ -1,4 +1,4 @@
-//! Uninstall tab: programs (with leftovers review) and startup manager.
+//! Applications tab: programs (with leftovers review), startup manager and install catalog.
 
 use super::list::{ListView, Search};
 use super::theme::*;
@@ -492,7 +492,7 @@ impl UninstallTab {
 
 impl Tab for UninstallTab {
     fn title(&self) -> &'static str {
-        "Uninstall"
+        "Applications"
     }
 
     fn description(&self) -> &'static str {

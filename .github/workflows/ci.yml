@@ -77,7 +77,8 @@ jobs:
           "$B" --dry-run --no-elevate freeup --json > freeup.json
           "$B" --dry-run --no-elevate memory --json > memory.json
           "$B" --no-elevate tweaks list --json > tweaks.json
-          "$B" --no-elevate uninstall --json > uninstall.json
+          "$B" --no-elevate applications --json > applications.json
+          "$B" --no-elevate uninstall --json > applications_alias.json
           "$B" --no-elevate doctor --json > doctor.json
           "$B" --no-elevate about --json > about.json
           "$B" --no-elevate report --json > report.json
@@ -123,7 +124,8 @@ jobs:
           f = json.load(open("freeup.json")); assert f["dry_run"] and f["items"] and f["memory"]["dry_run"], "freeup"
           m = json.load(open("memory.json")); assert m["total"] > 0 and "processes" in m, "memory"
           assert len(json.load(open("tweaks.json"))) > 5, "tweaks"
-          json.load(open("uninstall.json"))
+          ap = json.load(open("applications.json")); assert isinstance(ap, list), "applications"
+          json.load(open("applications_alias.json"))
           d = json.load(open("doctor.json")); assert "score" in d and d["hardware"]["cpu"], "doctor"
           assert "security" in d and d["security"]["source"], "doctor security"
           il = json.load(open("install_list.json")); assert len(il) > 5 and all("key" in x and "available" in x for x in il), "install list"
@@ -155,20 +157,20 @@ jobs:
           sc = json.load(open("schedule.json")); assert "installed" in sc, "schedule status"
           pr = json.load(open("profiles.json")); assert len(pr) >= 3, "profiles"
           psh = json.load(open("profile_show.json")); assert psh, "profile show"
-          vr = json.load(open("version.json")); assert vr["version"] == "3.4.0", "version json"
+          vr = json.load(open("version.json")); assert vr["version"] == "3.5.0", "version json"
           rh = open("report.html", encoding="utf-8").read(); assert "<!doctype html" in rh.lower() and "Broom" in rh, "report html"
           hr = json.load(open("history_record.json")); assert "score" in hr and "findings" in hr, "history record"
           hi = json.load(open("history.json")); assert hi["snapshots"] and "trend" in hi, "history"
           ne = json.load(open("net.json")); assert "checks" in ne and "connections" in ne, "net"
           ss = json.load(open("sessions.json")); assert isinstance(ss, list), "sessions"
           sm = json.load(open("smart.json")); assert "disks" in sm and "trends" in sm, "smart"
-          print("clean items:", len(c["items"]), "| tweaks ok | uninstall ok | doctor score:", d["score"], "| about/report/backups/profile/settings/tools ok")
+          print("clean items:", len(c["items"]), "| tweaks ok | applications ok | doctor score:", d["score"], "| about/report/backups/profile/settings/tools ok")
           PY
           rm -rf .smoke-data
       - name: Smoke test - render every TUI tab headless
         run: |
           B=target/release/broom; [ -f "$B.exe" ] && B="$B.exe"
-          for t in home clean uninstall tweaks doctor freeup backups tools settings; do
+          for t in home clean applications tweaks doctor freeup backups tools settings; do
             "$B" --dry-run --no-elevate snapshot --tab $t --width 140 --height 40 --wait 90 > "snap-$t.txt"
             grep -q "BROOM" "snap-$t.txt" || { echo "tab $t did not render"; cat "snap-$t.txt"; exit 1; }
           done
@@ -199,7 +201,7 @@ jobs:
           grep -q "Broom v" snap-intro-logo.txt || { echo "Boot intro logo did not render"; cat snap-intro-logo.txt; exit 1; }
           "$B" --no-elevate snapshot --intro-frame 39 --width 100 --height 30 > snap-intro-end.txt
           [ -z "$(tr -d ' \n' < snap-intro-end.txt)" ] || { echo "Boot intro last frame must be blank"; cat snap-intro-end.txt; exit 1; }
-          "$B" --dry-run --no-elevate snapshot --tab uninstall --keys Right,Right --width 140 --height 40 --wait 90 > snap-install.txt
+          "$B" --dry-run --no-elevate snapshot --tab applications --keys Right,Right --width 140 --height 40 --wait 90 > snap-install.txt
           grep -q "Install ·" snap-install.txt || { echo "Install view did not render"; cat snap-install.txt; exit 1; }
           "$B" --dry-run --no-elevate snapshot --tab doctor --keys Right,Right,Right --width 140 --height 40 --wait 90 > snap-security.txt
           grep -q "Security status" snap-security.txt || { echo "Security view did not render"; cat snap-security.txt; exit 1; }

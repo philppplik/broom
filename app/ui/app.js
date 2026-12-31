@@ -34,7 +34,7 @@ const NAV = [
   ['overview', 'Overview', '◈'],
   ['monitor', 'Monitor', '⌁'],
   ['clean', 'Clean', '⌫'],
-  ['uninstall', 'Uninstall', '▣'],
+  ['uninstall', 'Applications', '▣'],
   ['tweaks', 'Tweaks', '⚙'],
   ['doctor', 'Doctor', '✚'],
   ['freeup', 'Free up', '⏏'],
@@ -425,8 +425,8 @@ async function viewClean() {
 async function viewUninstall() {
   const sub = state.sub.uninstall || 'programs';
   view.innerHTML = `
-    <h2>Uninstall</h2>
-    <p class="sub">Installed programs with measured sizes, quiet uninstall with timeout, leftover hunt into quarantine, startup manager and the embedded install catalogue (winget / brew / flatpak / apt).</p>
+    <h2>Applications</h2>
+    <p class="sub">Installed applications with measured sizes, quiet uninstall with timeout, leftover hunt into quarantine, startup manager and the embedded install catalogue (winget / brew / flatpak / apt).</p>
     <div class="seg" id="unSub"><button data-s="programs" class="${sub === 'programs' ? 'active' : ''}">Programs</button><button data-s="startup" class="${sub === 'startup' ? 'active' : ''}">Startup</button><button data-s="install" class="${sub === 'install' ? 'active' : ''}">Install apps</button></div>
     <div id="unBody" style="margin-top:14px"></div>`;
   view.querySelectorAll('#unSub button').forEach((b) => b.onclick = () => setTab('uninstall', b.dataset.s));
@@ -874,8 +874,8 @@ async function toolBoot(pane) {
     <h4>Slowest boot units</h4>
     ${(r.slowest || []).length ? generic(r.slowest) : '<div class="empty">No unit breakdown available</div>'}
     <h4>Autostart entries (${startup.filter((s) => s.enabled).length} enabled of ${startup.length})</h4>
-    ${startup.length ? `<div class="table-wrap"><table><thead><tr><th>Name</th><th>Category</th><th>Enabled</th><th>Source</th><th>Command</th></tr></thead><tbody>${startup.map((s) => `<tr><td><div class="item-title">${esc(s.name)}</div>${s.broken ? badge('missing file', 'bad') : ''}</td><td>${badge(s.category || 'other', s.category === 'script' ? 'warn' : s.category === 'other' ? '' : 'accent')}</td><td>${s.enabled ? badge('enabled', 'warn') : badge('disabled', '')}</td><td>${esc(s.location || '')}</td><td class="mono" style="max-width:340px;overflow-wrap:anywhere">${esc(s.command || '')}</td></tr>`).join('')}</tbody></table></div><div class="toolbar" style="margin-top:10px"><button class="btn" id="bootManage">Manage autostart in Uninstall → Startup</button></div>` : '<div class="empty">No autostart entries found</div>'}
-    ${(r.startup && r.startup.some((s) => s.advice)) ? `<p class="hint" style="margin-top:8px">Advice is guidance only. Broom never disables a startup entry from this view — use Uninstall → Startup.</p>` : ''}`;
+    ${startup.length ? `<div class="table-wrap"><table><thead><tr><th>Name</th><th>Category</th><th>Enabled</th><th>Source</th><th>Command</th></tr></thead><tbody>${startup.map((s) => `<tr><td><div class="item-title">${esc(s.name)}</div>${s.broken ? badge('missing file', 'bad') : ''}</td><td>${badge(s.category || 'other', s.category === 'script' ? 'warn' : s.category === 'other' ? '' : 'accent')}</td><td>${s.enabled ? badge('enabled', 'warn') : badge('disabled', '')}</td><td>${esc(s.location || '')}</td><td class="mono" style="max-width:340px;overflow-wrap:anywhere">${esc(s.command || '')}</td></tr>`).join('')}</tbody></table></div><div class="toolbar" style="margin-top:10px"><button class="btn" id="bootManage">Manage autostart in Applications → Startup</button></div>` : '<div class="empty">No autostart entries found</div>'}
+    ${(r.startup && r.startup.some((s) => s.advice)) ? `<p class="hint" style="margin-top:8px">Advice is guidance only. Broom never disables a startup entry from this view — use Applications → Startup.</p>` : ''}`;
   const bm = $('bootManage');
   if (bm) bm.onclick = () => setTab('uninstall', 'startup');
 }

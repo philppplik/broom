@@ -50,7 +50,7 @@ const BROOM_ART: [&str; 11] = [
 ];
 const BROOM_W: i32 = 19;
 const BROOM_H: i32 = 11;
-const TAGLINE: &str = "Clean · Free up · Uninstall · Tweak · Diagnose · Tools";
+const TAGLINE: &str = "Clean · Free up · Applications · Tweak · Diagnose · Tools";
 const DUST_CHARS: [&str; 8] = [".", "'", "`", ",", "*", ":", ";", "~"];
 const GRAIN_CHARS: [&str; 16] = [".", ",", "'", "`", ":", ";", "~", "*", "+", "^", "\"", "/", "\\", "-", "_", "="];
 const GRAIN_COLORS: [Color; 6] = [DIM, DIM, BORDER, LOGO_LOW, TEXT, ACCENT2];
@@ -65,8 +65,8 @@ fn hash(mut x: u32) -> u32 {
     x ^ (x >> 13)
 }
 
-fn cell_hash(x: u16, y: u16, salt: u32) -> u32 {
-    hash((x as u32).wrapping_mul(73_856_093) ^ (y as u32).wrapping_mul(19_349_663) ^ salt.wrapping_mul(83_492_791))
+fn cell_hash(x: u16, y: u16, layer: u32) -> u32 {
+    hash((x as u32).wrapping_mul(73_856_093) ^ (y as u32).wrapping_mul(19_349_663) ^ layer.wrapping_mul(83_492_791))
 }
 
 /// Put one symbol into `buf` when the position is inside `area`.
@@ -183,7 +183,8 @@ fn faded_out(x: i32, y: i32, fade: f64) -> bool {
     if fade <= 0.0 {
         return false;
     }
-    let h = cell_hash(x.rem_euclid(u16::MAX as i32) as u16, y.rem_euclid(u16::MAX as i32) as u16, 7);
+    let layer = fade.to_bits() as u32;
+    let h = cell_hash(x.rem_euclid(u16::MAX as i32) as u16, y.rem_euclid(u16::MAX as i32) as u16, layer);
     (h % 100) as f64 / 100.0 < fade
 }
 

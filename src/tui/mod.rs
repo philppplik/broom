@@ -993,7 +993,7 @@ fn draw_help(f: &mut Frame, tab_hints: &[(&str, &str)]) {
     for (n, d) in [
         ("1 Home", "dashboard, system facts and quick actions"),
         ("2 Clean", "analyze junk and sweep after confirmation"),
-        ("3 Uninstall", "programs, startup manager, install catalog"),
+        ("3 Applications", "programs, startup manager, install catalog"),
         ("4 Tweaks", "tweaks, presets, Debloat, DNS benchmark"),
         ("5 Doctor", "findings, repairs, hardware, security status"),
         ("6 Free up", "Quick Free Up and RAM trimming"),

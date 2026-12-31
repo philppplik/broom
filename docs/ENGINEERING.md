@@ -5,7 +5,7 @@ technically**, **how they are tested**, and **how a release is prepared**. It is
 maintainers and reviewers. User documentation lives in [README.md](../README.md) and the other files
 in `docs/`.
 
-Last update: 2026-12-31 (branch `main`, Broom 3.4.0).
+Last update: 2026-12-31 (branch `main`, Broom 3.5.0).
 
 ---
 
@@ -450,7 +450,7 @@ fully offline; `--yes` or the TUI confirmation runs the shown command. `Command:
 excluded from automatic Windows elevation: winget/brew/flatpak run as the current user; `sudo
 apt-get` is executed in the real terminal (TUI: `Cmd::Foreground` via `confirmed()` returning `Cmd`,
 CLI: inherited stdio) so the password prompt is visible. `--dry-run` prints the command without
-running it. The TUI view lives in Uninstall -> Install (third view) with search, preview pane and a
+running it. The TUI view lives in Applications -> Install (third view) with search, preview pane and a
 confirmation dialog that repeats the command and the network/admin note.
 
 **Tests.** Catalogue parse (236 apps, `7zip` winget id, no `_comment` keys), every `CROSS` key
@@ -783,6 +783,27 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
   checks the returned JSON (state/themes, dashboard monitor/hardware/security, catalogs, doctor +
   Markdown/HTML report, all tools, plans, rules, schedule, profiles, games). `node --check` validates
   `app/ui/app.js`. The desktop workflow compiles and packages the app on all five OS/arch runners.
+
+### D26 - Applications naming and CodeQL alert 1 (3.5.0)
+
+**Context.** The third tab holds three views: Programs (uninstall), Startup and Install. Calling the
+  tab "Uninstall" hid Startup and Install in navigation. CodeQL also flagged the boot intro fade
+  dither as a hard-coded cryptographic value (`rust/hard-coded-cryptographic-value`, alert 1):
+  `faded_out()` passed the literal `7` as the `salt` parameter of `cell_hash()`.
+
+**Decision.** Rename the tab to **Applications** in the TUI (tab title, help, home quick actions,
+  command palette keywords, taglines), the desktop sidebar and heading, and all boot/doctor/tool
+  hints (`Applications -> Startup`). CLI: `broom applications` is now the canonical command for the
+  installed-app inventory; `uninstall` and `apps` remain as aliases so existing scripts keep
+  working. `broom --tab applications` opens the tab; `--tab uninstall` and `--tab apps` remain value
+  aliases. Internal identifiers (`TAB_UNINSTALL`, `uninstall_*` API actions, `src/uninstall/`) stay
+  unchanged. For the CodeQL alert, the third hash parameter is renamed `layer` and `faded_out()`
+  derives it from `fade.to_bits()`: the dither stays deterministic per frame, but no fixed value is
+  passed as a salt.
+
+**Consequences.** Programs, Startup and Install sit under one clear name; old commands still work.
+  Docs, website, CI smoke (`applications` plus alias check) and desktop tests are updated. The
+  underlying modules do not change behavior.
 
 ---
 

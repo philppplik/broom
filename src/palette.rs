@@ -50,7 +50,7 @@ impl Builder {
 const TABS: [(&str, &str); 9] = [
     ("Home", "dashboard system facts quick actions"),
     ("Clean", "junk caches temporary files analyze sweep"),
-    ("Uninstall", "programs apps startup leftovers quarantine"),
+    ("Applications", "uninstall programs apps startup leftovers quarantine install"),
     ("Tweaks", "privacy gaming performance debloat dns presets"),
     ("Doctor", "health score findings repairs security battery"),
     ("Free up", "quick free up ram memory disk junk"),

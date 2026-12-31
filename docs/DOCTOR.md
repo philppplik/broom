@@ -29,7 +29,7 @@ and cycles · firmware (UEFI/legacy) · uptime.
 | Stability | Pending restart (CBS, Windows Update, pending file renames) | — |
 | Stability | Blue screens (BugCheck 1001) in 30 days | Memory test |
 | Stability | Unexpected shutdowns (Kernel-Power 41) | Reliability Monitor |
-| Stability | App crashes in 7 days, with the top offenders | Uninstall tab |
+| Stability | App crashes in 7 days, with the top offenders | Applications tab |
 | Stability | Long uptime with Fast Startup on | advice |
 | Drivers | Devices with a ConfigManager error | Device Manager |
 | Drivers | GPU driver older than ~13 months | advice |

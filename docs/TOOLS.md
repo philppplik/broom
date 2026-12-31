@@ -73,7 +73,7 @@ turns every action into a preview.
   the last boot time only because macOS keeps no boot duration history.
 - Shows the autostart load (enabled vs. total startup entries from the startup manager), each
   enabled entry with its category and source, and notes when no samples exist. Manage startup apps
-  in Uninstall → Startup.
+  in Applications → Startup.
 - **Categories** for autostart entries: `script` (PowerShell, cmd, wscript/cscript, .bat/.cmd/.vbs/
   .ps1, bash -c, osascript, scripts), `chat`, `game launcher`, `cloud sync`, `media`, `browser`,
   `updater` (vendor helpers/updaters), `security` and `other`.

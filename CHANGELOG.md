@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-31
+
+### Security
+- **CodeQL alert `rust/hard-coded-cryptographic-value` fixed** (#1): the fade-out dither in the boot intro (`src/tui/intro.rs`) no longer passes a fixed value as a "salt" to the deterministic cell hash. The hash parameter is now `layer`, and the dither layer is derived from the current fade value (`fade.to_bits()`), so the pattern stays deterministic per frame and CodeQL no longer sees a hard-coded cryptographic value.
+
+### Changed
+- **Uninstall tab renamed to Applications** in the TUI and the desktop app, because it bundles Programs (uninstall), Startup and Install. Help, home quick actions, command palette, taglines, boot advice and hints now point to Applications → Startup.
+- **CLI**: `broom applications` is the command for the installed-app inventory; `broom uninstall` and `broom apps` remain as aliases. `broom --tab applications` opens the tab; `--tab uninstall` and `--tab apps` still work. The desktop sidebar and heading say Applications.
+- Version 3.5.0 in CLI and desktop app; docs, website and CI smoke tests updated.
+
 ## [3.4.0] - 2026-12-31
 
 ### Added
@@ -223,7 +233,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v3.4.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.5.0...HEAD
+[3.5.0]: https://github.com/philppplik/broom/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/philppplik/broom/compare/v3.3.1...v3.4.0
 [3.3.1]: https://github.com/philppplik/broom/compare/v3.3.0...v3.3.1
 [3.3.0]: https://github.com/philppplik/broom/compare/v3.2.0...v3.3.0

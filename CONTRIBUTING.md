@@ -98,7 +98,7 @@ Maintainer checklist for a release `X.Y.Z`:
    guarantees) and `.github/ISSUE_TEMPLATE/` placeholders for user-visible changes. Security-relevant fixes go
    into the `Security` section of the changelog.
 3. **Checks locally.** `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test -- --test-threads=1`,
-   and a dry-run smoke test of every CLI command (`clean`, `freeup`, `memory`, `tweaks list`, `uninstall`, `doctor`,
+   and a dry-run smoke test of every CLI command (`clean`, `freeup`, `memory`, `tweaks list`, `applications`, `doctor`,
    `about`, `report`, `backups list`, `settings`, `install`, `install firefox`, `tweaks export`/`import`). Cross-check other platforms with
    `cargo check --target x86_64-unknown-linux-gnu` and `--target aarch64-apple-darwin`. Never run `broom update --yes`
    against a published release from a dev checkout unless you are specifically testing the update path.

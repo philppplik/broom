@@ -372,7 +372,7 @@ fn draw_header(f: &mut Frame, area: Rect) {
     f.render_widget(block, area);
     let [left, right] = Layout::horizontal([Constraint::Length(54), Constraint::Min(0)]).areas(inner);
     let mut l: Vec<Line<'static>> = logo_lines();
-    l.push(Line::from("Clean · Free up · Uninstall · Tweak · Diagnose · Tools".to_string()).fg(ACCENT2).bold());
+    l.push(Line::from("Clean · Free up · Applications · Tweak · Diagnose · Tools".to_string()).fg(ACCENT2).bold());
     f.render_widget(Paragraph::new(l), left);
     let w = right.width.saturating_sub(1) as usize;
     if w < 30 {

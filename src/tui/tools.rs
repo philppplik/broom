@@ -842,7 +842,7 @@ impl ToolsTab {
             l.push(Line::default());
             l.push(
                 Line::from(format!(
-                    "  Autostart: {} of {} entries enabled. Slow boots often come from these apps; manage them in Uninstall -> Startup.",
+                    "  Autostart: {} of {} entries enabled. Slow boots often come from these apps; manage them in Applications -> Startup.",
                     r.startup_enabled, r.startup_total
                 ))
                 .fg(TEXT),
