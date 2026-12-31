@@ -117,7 +117,7 @@ jobs:
           a = json.load(open("about.json")); assert a["author"]["name"] and a["author"]["github"], "about"
           r = json.load(open("report.json")); assert r["environment"]["version"] and "health" in r and "log_tail" in r, "report"
           b = json.load(open("backups.json")); assert isinstance(b, list), "backups"
-          s = json.load(open("settings.json")); assert s["animations"] and s["confetti"] and s["mouse"], "settings"
+          s = json.load(open("settings.json")); assert s["intro"] and s["animations"] and s["confetti"] and s["mouse"], "settings"
           s2 = json.load(open("settings_set.json")); assert s2["ok"] and s2["settings"]["confetti"] is False, "settings set"
           p = json.load(open("profile.json")); assert p["kind"] == "broom-tweak-profile" and p["tweaks"], "tweaks export"
           assert p["tweaks"][0]["id"] in open("import.txt").read(), "tweaks import preview"
@@ -145,8 +145,20 @@ jobs:
             grep -q "BROOM" "snap-$t.txt" || { echo "tab $t did not render"; cat "snap-$t.txt"; exit 1; }
           done
           "$B" --dry-run --no-elevate snapshot --tab about --width 140 --height 50 --wait 90 > snap-about.txt
-          grep -q "About the developer" snap-about.txt || { echo "About view did not render"; cat snap-about.txt; exit 1; }
-          grep -q "About Broom" snap-about.txt || { echo "About Broom section missing"; cat snap-about.txt; exit 1; }
+          grep -q "About Broom" snap-about.txt || { echo "About overview did not render"; cat snap-about.txt; exit 1; }
+          grep -q "Overview · Broom" snap-about.txt || { echo "About overview block missing"; cat snap-about.txt; exit 1; }
+          "$B" --dry-run --no-elevate snapshot --tab about --keys Right --width 140 --height 50 --wait 90 > snap-about-dev.txt
+          grep -q "Education & work" snap-about-dev.txt || { echo "About developer view did not render"; cat snap-about-dev.txt; exit 1; }
+          "$B" --dry-run --no-elevate snapshot --tab about --keys Right,Right --width 140 --height 50 --wait 90 > snap-about-credits.txt
+          grep -q "winutil" snap-about-credits.txt || { echo "About credits view did not render"; cat snap-about-credits.txt; exit 1; }
+          "$B" --dry-run --no-elevate snapshot --tab about --keys Right,Right,Right --width 140 --height 50 --wait 90 > snap-about-license.txt
+          grep -q "Permission is hereby granted" snap-about-license.txt || { echo "About license view did not render"; cat snap-about-license.txt; exit 1; }
+          "$B" --no-elevate snapshot --intro-frame 6 --width 100 --height 30 > snap-intro-broom.txt
+          grep -q "||" snap-intro-broom.txt || { echo "Boot intro broom did not render"; cat snap-intro-broom.txt; exit 1; }
+          "$B" --no-elevate snapshot --intro-frame 24 --width 100 --height 30 > snap-intro-logo.txt
+          grep -q "Broom v" snap-intro-logo.txt || { echo "Boot intro logo did not render"; cat snap-intro-logo.txt; exit 1; }
+          "$B" --no-elevate snapshot --intro-frame 39 --width 100 --height 30 > snap-intro-end.txt
+          [ -z "$(tr -d ' \n' < snap-intro-end.txt)" ] || { echo "Boot intro last frame must be blank"; cat snap-intro-end.txt; exit 1; }
           "$B" --dry-run --no-elevate snapshot --tab backups --keys Left --width 140 --height 40 --wait 90 > snap-settings.txt
           grep -q "animations" snap-settings.txt || { echo "Settings view did not render"; cat snap-settings.txt; exit 1; }
           "$B" --dry-run --no-elevate snapshot --tab uninstall --keys Right,Right --width 140 --height 40 --wait 90 > snap-install.txt

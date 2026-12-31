@@ -37,9 +37,9 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 | 🗑️ | **Uninstall** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe with a **timeout** (never force-closes an uninstaller), a post-check, and the **vendor wizard** as fallback when the program is still installed. Then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager** and an **Install** view: winutil's MIT app catalogue with winget/Homebrew/flatpak/apt, preview per entry and network only after your confirmation. |
 | 🎛️ | **Tweaks** | 118 Windows tweaks (71 from winutil's catalog incl. 9 optional Windows features + 47 of Broom's own for privacy, gaming, performance, Explorer, services, network, power), presets, **Debloat** for preinstalled apps, a **DNS manager** that benchmarks resolvers from your PC. macOS and Linux tweaks too. **Undo restores the exact previous value** (80 of 118 tweaks; the rest use their undo script or are marked as one-way). |
 | 🩺 | **Doctor** | Knows your hardware (laptop vs. desktop, GPU vendor, SSD/HDD/NVMe, RAM speed vs. rating, battery wear, TPM, Secure Boot…) and checks ~40 things: blue screens, disk errors, driver problems, pending restarts, security gaps. A read-only **Security status** view shows Defender/AV state, signature age and last scan (Windows), Gatekeeper/XProtect (macOS) and firewall/ClamAV (Linux). Hardware-aware recommendations with one-key fixes, plus a **repair toolbox** (SFC, DISM, network & Windows Update reset, …). |
-| 🛟 | **Backups** (`7`) | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge), and settings for effects and mouse. The same quarantine sets can be managed from a terminal with `broom backups`. |
+| 🛟 | **Backups** (`7`) | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge), and settings for boot intro, effects and mouse. The same quarantine sets can be managed from a terminal with `broom backups`. |
 | 🧰 | **Tools** (`8`) | Ten helpers, read-only unless you confirm an action: **Disk tree** (biggest folders and files), **Duplicates** (same size and SHA-256), **File locks** (which process holds a path; Windows Restart Manager), **Manifest** (export and restore installed catalog apps), **Updates** (outdated apps from winget/brew/flatpak/apt), **Boot** time and autostart load, **History** (doctor score and disk trends), **Network** diagnosis with baseline diff, **Sessions** rollback for all changes of a Broom session, and **Disk trend** (SMART wear and health history). Each tool also has a CLI subcommand with `--json`. |
-| ℹ️ | **About** (`9`) | About Broom (version, platform, license, repository, data and log paths), the developer, third-party notices, direct Rust crate licenses and the full MIT license text. `o` opens the data folder. The same facts are in `broom about [--json]`. |
+| ℹ️ | **About** (`9`) | Four views (`←` `→`): **Overview** (what Broom does, data folder and session log), **Developer**, **Credits** (third-party notices and direct Rust crate licenses) and **License** (full MIT text). A header card shows logo, version, platform, repository, credits count and privacy at a glance. `o` opens the data folder. The same facts are in `broom about [--json]`. |
 
 ## 📸 A quick tour
 
@@ -59,6 +59,10 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 <tr>
 <td><b>Doctor</b> — health score and one-key fixes<br><img src="docs/screenshots/doctor.svg" alt="Doctor findings"></td>
 <td><b>Repair toolbox</b><br><img src="docs/screenshots/repair.svg" alt="Repair actions"></td>
+</tr>
+<tr>
+<td width="50%"><b>Boot intro</b> — 3-second start animation, any key skips<br><img src="docs/screenshots/intro.svg" alt="Boot intro"></td>
+<td width="50%"><b>About</b> — overview, developer, credits, license<br><img src="docs/screenshots/about.svg" alt="About tab"></td>
 </tr>
 </table>
 
@@ -124,7 +128,8 @@ Use `sudo broom` for system-wide items (package caches, journal, system logs); w
 ## ⌨️ Using it
 
 ```
-broom                 open the TUI
+broom                 open the TUI (starts with the 3-second boot intro)
+broom --no-intro      skip the boot intro
 broom --tab doctor    open a specific tab (home, clean, uninstall, tweaks, doctor, freeup, backups, tools, about)
 broom --dry-run       nothing is changed, everything is reported
 ```
@@ -141,6 +146,14 @@ broom --dry-run       nothing is changed, everything is reported
 | `F2` | **dry-run mode** for everything |
 | `?` | help · `q` quit |
 
+### Boot intro
+
+When the TUI starts, a 3-second bootscreen plays: an ASCII broom sweeps in and kicks up dust, the
+Broom ASCII logo types in with the tagline and a boot progress bar, ASCII grain covers the screen,
+then everything fades away and the TUI appears. Any key or mouse click skips it at once.
+`broom --no-intro` skips it for one run; `broom settings intro off` disables it permanently. The
+intro changes nothing on the system and needs no network.
+
 ### Tools tab
 
 The Tools tab is a small workbench: the left list holds the ten tools, the right side shows the
@@ -154,11 +167,12 @@ platform limits are in [docs/TOOLS.md](docs/TOOLS.md).
 
 ### Settings & effects
 
-Backups → Settings (or `broom settings`) switches three preferences. They are stored in
+Backups → Settings (or `broom settings`) switches four preferences. They are stored in
 `settings.json` in the data folder:
 
 | Setting | Default | Effect |
 |---|---|---|
+| `intro` | on | 3-second boot intro when the TUI starts (any key skips it; `--no-intro` for one run) |
 | `animations` | on | Animated ASCII broom and dust in the status line while a job runs |
 | `confetti` | on | Short confetti burst after a clean or Quick Free Up that freed space |
 | `mouse` | on | Mouse clicks and wheel in the TUI (applies on the next start) |
@@ -211,8 +225,9 @@ broom doctor --json > health.json
 broom dns                             # benchmark public DNS from this machine
 broom update                          # check for a newer release (no download)
 broom update --yes                    # download, verify (SHA-256 + attestation) and install
-broom settings                        # show effects and mouse settings
+broom settings                        # show intro, effects and mouse settings
 broom settings confetti off           # change one setting (dry-run aware, --json for machines)
+broom settings intro off              # skip the 3-second boot intro on every start
 broom install                         # browse the app catalogue for this platform (offline)
 broom install firefox                 # preview: description, manager, exact command (no network)
 broom install firefox --yes           # run the shown install command (needs internet)
@@ -319,7 +334,7 @@ src/
   about.rs     developer facts (`broom about`, About tab)
   backups.rs   quarantine and backup folders (Backups tab + `broom backups`)
   report.rs    redacted support report (`broom report`)
-  settings.rs  TUI preferences: effects and mouse (`broom settings`, Backups -> Settings)
+  settings.rs  TUI preferences: boot intro, effects and mouse (`broom settings`, Backups -> Settings)
   update.rs    update check + verified self-update (`broom update`)
   tree.rs      disk tree: folder sizes, largest files, quarantine pick
   dupes.rs     duplicate finder (size + SHA-256), quarantine extras
@@ -335,7 +350,7 @@ src/
   uninstall/   programs, leftovers, quarantine, startup manager
   tweaks/      tweak engine + journal, catalogs, winutil interpreter, debloat, DNS, portable profiles
   doctor/      hardware facts, findings, repair actions per OS
-  tui/         Ratatui app: tabs (incl. Free up), jobs, modals, theme, effects, headless snapshot/export
+  tui/         Ratatui app: tabs (incl. Free up and About), boot intro, jobs, modals, theme, effects, headless snapshot/export
   util/        safe file system, registry with backups, RAM helpers, system facts
 third_party/   embedded winutil data (MIT)
 packaging/     macOS app bundle + DMG builder
@@ -359,10 +374,13 @@ docs/          reference docs, screenshots and engineering notes
 - **Education & work.** After his Abitur in 2024 he spent a year in social work at a primary school in Neunkirchen-Seelscheid. Since August 2025 he is doing an apprenticeship as *Mediengestalter Digital & Print* with a focus on crossmediale Gestaltung at YES Investmedia GmbH in Bonn, accompanied by the Heinrich-Hertz-Europakolleg.
 - **How he works.** He connects classic UI/UX and media design with software development and applied AI. On GitHub he maintains more than 60 public repositories, almost all under the MIT licence — most of them small, lean tools for gaps in everyday work that he wanted to close himself.
 
-The same text is in the program: `broom about`, `broom --tab about` or the About tab (key `9`), together with About Broom
-(version, platform, license, repository, data folder), the third-party notices, the direct crate
-licenses and the full MIT license text. Scroll the view with `↑` `↓` / `PgUp` `PgDn`; `broom about --json`
-exposes the same facts, including `third_party` and `crates`, for scripts.
+The same text is in the program: `broom about`, `broom --tab about` or the About tab (key `9`), in
+four views (`←` `→`): **Overview** (about Broom, what it does, data folder and session log),
+**Developer**, **Credits** (third-party notices and direct crate licenses) and **License** (full MIT
+text). A header card shows version, platform, repository, data folder, credits count and privacy.
+Scroll with `↑` `↓` / `PgUp` `PgDn`; `broom about --json` exposes the same facts, including
+`third_party` and `crates`, for scripts. The CI renders every About view and three boot-intro
+frames headless with `broom snapshot`.
 
 ## 🤝 Contributing
 

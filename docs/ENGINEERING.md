@@ -5,7 +5,7 @@ technically**, **how they are tested**, and **how a release is prepared**. It is
 maintainers and reviewers. User documentation lives in [README.md](../README.md) and the other files
 in `docs/`.
 
-Last update: 2026-12-31 (branch `main`, Broom 3.0.1).
+Last update: 2026-12-31 (branch `main`, Broom 3.1.0).
 
 ---
 
@@ -273,8 +273,9 @@ quiet terminals) and must never affect what Broom does to the system.
 
 **Decision.** Add `src/settings.rs` and `src/tui/fx.rs`.
 
-- Settings live in `data_dir/settings.json`: `{ "format": 1, "animations": true, "confetti": true, "mouse": true }`.
-  Defaults are on. `load()` falls back to defaults for a missing/corrupt file and keeps defaults
+- Settings live in `data_dir/settings.json`: `{ "format": 1, "intro": true, "animations": true, "confetti": true, "mouse": true }`.
+  Defaults are on. The `intro` key (3.1.0, default on) toggles the boot intro (D19).
+  `load()` falls back to defaults for a missing/corrupt file and keeps defaults
   for keys missing from an older file; `save()` writes a temp file and renames it into place.
   `broom settings [KEY on|off] [--json]` reads/writes from the CLI; Backups -> Settings toggles the
   same keys with Space/Enter. Dry run (`--dry-run` / F2) blocks writes in both.
@@ -312,19 +313,24 @@ quiet terminals) and must never affect what Broom does to the system.
   developer facts, `CREDITS` (name, author, license, url, role = embedded/approach/inspired,
   what), `CRATES` (11 direct dependencies with licenses) and `MIT_TEXT` (full MIT license).
   `info()` adds `description`, `platform`, `third_party` and `crates` to the JSON; `text()` prints
-  the same sections. The About tab (key `9`) renders: logo + version line, **About Broom**
-  (description, version, license, source, platform, data/log paths), **About the developer**,
-  **Third-party notices** grouped by role, **Direct Rust crates**, **License (MIT)** with the full
-  text. The view is scrollable with Up/Down/j/k, PgUp/PgDn, Home/End and the mouse wheel; the
-  maximum scroll is derived from wrapped line widths so it cannot scroll past the end.
+  the same sections. Since 3.1.0 the About tab (key `9`) uses four sub-views like Backups
+  (`views` bar, `←` `→` switches): **Overview** (About Broom, the eight quick actions from
+  Home, data folder and session log), **Developer** (author, education, approach), **Credits**
+  (third-party notices grouped by role, direct Rust crates) and **License** (MIT text). On wide
+  terminals (≥ 96 columns, ≥ 15 rows of body) a header card shows the logo and tagline next to
+  version/license, platform, repository, data folder, credits count and privacy facts. Each view
+  is scrollable with Up/Down/j/k, PgUp/PgDn, Home/End and the mouse wheel; the maximum scroll is
+  derived from wrapped line widths so it cannot scroll past the end. Switching views resets the
+  scroll; double `Esc` resets the scroll or returns to Overview.
 
-**Consequences.** No duplicated credit data in the TUI. `mit_text_matches_license_file` fails if
-  `LICENSE` and the in-app text drift apart. View order keeps "About the developer" on screen at
-  50 rows (the CI snapshot checks it) while licenses are one page down.
+**Consequences.** No duplicated credit data in the TUI, and the quick-action descriptions come
+  from the same `home::ACTIONS` list as Home. `mit_text_matches_license_file` fails if
+  `LICENSE` and the in-app text drift apart. The header drops away on narrow or short terminals so
+  the content keeps the full height.
 
 **Tests.** JSON fields (including third-party and crate counts), every credit name/license/url and
-  every crate in `text()`, MIT text equals `LICENSE`, CI snapshots check "About the developer",
-  "About Broom" and the Settings view.
+  every crate in `text()`, MIT text equals `LICENSE`, CI snapshots check all four About views
+  (Overview, developer, credits, license) and the Settings view.
 
 ### D11 - Updater: pipeline testability, fail-closed verification, workflow pin, Windows deferred swap
 
@@ -530,6 +536,32 @@ pane focus model with per-tool hints.
 **Tests.** `tui` snapshots (CI and local) render all tabs at 140×40, narrow layouts, the Tools pane
 switching and the About/Settings/Install/Security views; `cargo check` covers all targets.
 
+### D19 - Boot intro (3-second start animation)
+
+**Context.** Broom opened straight into the tab bar. A short bootscreen like an operating system
+  gives the start a recognizable moment and shows the brand before any scan runs. It must never
+  delay work, block automation or touch the system.
+
+**Decision.** Add `src/tui/intro.rs` with 40 deterministic frames of 75 ms (3.0 s total). The
+  phases are pure functions of the frame number: an 11-row ASCII broom eases in from the left and
+  sweeps while kicking up dust (frames 0-13), the `theme::LOGO` art types in column by column with
+  the tagline and a `Broom v<version>  [bar]  N%` boot line (frames 9-18), ASCII grain grows to 42 %
+  of all cells and changes every frame (frames 18-30), then a dither fade dims and erases grain,
+  logo and boot line (frames 30-39). The last frame is empty, then the normal TUI draws over it.
+  `intro::play()` renders on the real terminal and polls input with the remaining frame time; any
+  key or mouse click ends the intro immediately. `run(start_tab, with_intro)` skips the intro when
+  `--no-intro` is passed or the `intro` setting is off. The intro runs before `session::begin()`,
+  writes nothing, makes no network calls and ignores dry run (it changes nothing).
+
+**Consequences.** Every frame is reproducible for tests and snapshots; no extra thread, no random
+  crate. On slow terminals the elapsed-time frame index skips frames instead of extending the
+  intro. Scripts and snapshots (`broom snapshot`, all CLI subcommands) never play the intro.
+
+**Tests.** `intro`: total length is 3000 ms, phase order (broom at frame 6, logo and boot line at
+  frame 24, blank last frame), grain density and determinism, fade reduces painted cells, tiny
+  areas and wrapped frames are harmless. CI renders frames 6, 24 and 39 headless
+  (`broom snapshot --intro-frame N`) and checks broom, logo line and the blank end frame.
+
 ---
 
 ## 3. Technical reference
@@ -541,7 +573,9 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
 | `src/about.rs` | Project/author constants, credits, crate licenses, MIT text, `info()` JSON, `text()` for CLI. |
 | `src/update.rs` | Release metadata, version compare, SHA-256, checksum parsing, download, attestation check (workflow-pinned), archive extraction, binary swap, Windows deferred swap, testable pipeline. |
 | `src/report.rs` | Doctor-backed support report, `sanitize()` pass, redaction, markdown rendering. |
-| `src/settings.rs` | TUI preferences (`animations`, `confetti`, `mouse`), JSON load/save, CLI helpers. |
+| `src/settings.rs` | TUI preferences (`intro`, `animations`, `confetti`, `mouse`), JSON load/save, CLI helpers. |
+| `src/tui/intro.rs` | Boot intro: deterministic frame renderer, skip-on-input player, headless frame snapshot, tests. |
+| `src/tui/about.rs` | About tab in four views (Overview, Developer, Credits, License) with header card and scroll/cancel. |
 | `src/install.rs` | Embedded winutil app catalogue, `CROSS` mapping for macOS/Linux, install plans, PATH manager check, dry-run aware runner. |
 | `third_party/winutil/applications.json` | Unmodified winutil app catalogue (MIT, same commit as the other files). |
 | `src/doctor/mod.rs`, `windows.rs`, `macos.rs`, `linux.rs` | `SecurityStatus`, parser helpers, per-OS read-only security facts, tests. |
@@ -553,11 +587,11 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
 | `src/backups.rs` | Quarantine/backup folder listing, label formatting, prefix resolution, safe purge. |
 | `src/tweaks/profile.rs` | Tweak profile format, validation, resolution, save/load. |
 | `src/main.rs` | New CLI commands, read-only classification, handlers, CLI definition test. |
-| `src/tui/backups.rs` | Uses `crate::backups`; Settings view; scrollable About view with About Broom, licenses and third-party notices; purge via safe helper. |
+| `src/tui/backups.rs` | Uses `crate::backups`; Settings view (`intro`, `animations`, `confetti`, `mouse`); purge via safe helper. |
 | `src/tui/mod.rs`, `clean.rs`, `freeup.rs` | Settings in `Ctx`, broom animation in the status line, confetti trigger + overlay, mouse capture setting. |
 | `src/tweaks/mod.rs` | Profile module, undo journal safety, sysctl exact key, tests. |
 | `.github/workflows/release.yml` | Build provenance attestation for release files; notes mention verification. |
-| `.github/workflows/ci.yml` | Offline smoke tests for the new commands and the About snapshot. |
+| `.github/workflows/ci.yml` | Offline smoke tests for the new commands, the four About views, Settings and the boot intro frames. |
 | `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` | User and maintainer documentation. |
 | `src/hash.rs` | Pure streaming SHA-256 (no crate), file hashing, FIPS 180-4 vectors. |
 | `src/tree.rs` | Disk tree: `children`, `largest_files`, `quarantine` for picked items; no link following. |
@@ -586,6 +620,8 @@ broom backups purge <name> [--yes]   without --yes: report only; respects --dry-
 broom update [--yes] [--json]        check only without --yes; --yes downloads and installs
 broom tweaks export [ids...] [--out FILE]   JSON to stdout or a file
 broom tweaks import FILE [--apply]   preview by default; --apply applies known ids
+broom --no-intro                     skip the 3-second boot intro for this run
+broom snapshot [--tab T] [--keys ..] [--intro-frame N]  hidden: render UI or intro frame headless
 broom settings [KEY on|off] [--json]  read/show or change TUI settings (dry-run aware)
 broom install [--json]               list the embedded catalogue for this platform (offline)
 broom install APP [--json]           preview one entry: description, manager, exact command (offline)
@@ -687,6 +723,7 @@ the stored files. `broom backups` works on the same folders the Backups tab show
 ```json
 {
   "format": 1,
+  "intro": true,
   "animations": true,
   "confetti": true,
   "mouse": true

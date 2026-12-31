@@ -24,7 +24,7 @@ pub const SURFACE: Color = Color::Rgb(28, 32, 48);
 pub const SELECT: Color = Color::Rgb(44, 52, 82);
 /// Secondary label color (e.g. tweak sources).
 pub const SOURCE: Color = Color::Rgb(178, 146, 214);
-const LOGO_LOW: Color = Color::Rgb(92, 116, 170);
+pub const LOGO_LOW: Color = Color::Rgb(92, 116, 170);
 
 pub const LOGO: [&str; 5] = [
     r"    ____                            ",

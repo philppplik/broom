@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.1.0] - 2026-12-31
+
+### Added
+- **Boot intro**: a 3-second terminal bootscreen when the TUI starts. An ASCII broom sweeps in and kicks up dust, the Broom ASCII logo types in with the tagline and a boot progress bar, ASCII grain covers the screen, then everything fades away and the TUI appears. Any key or mouse click skips it; `--no-intro` and `broom settings intro off` disable it. `broom snapshot --intro-frame N` renders one frame headless.
+- **Settings key `intro`** (default on) in Backups → Settings and `broom settings`, next to `animations`, `confetti` and `mouse`.
+
+### Changed
+- **About tab (`9`) redesigned as four views** (`←` `→`): Overview, Developer, Credits and License. A header card shows logo, version, platform, repository, data folder, credits count and the privacy line at a glance. Overview lists what Broom does, Developer holds education and approach, Credits groups third-party notices and Rust crates, License shows the MIT text. `Esc` `Esc` resets the scroll or returns to Overview.
+- About tab snapshots in CI cover all four views; the boot intro frames are snapshotted too.
+
 ## [3.0.2] - 2026-12-31
 
 ### Added
@@ -148,7 +158,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v3.0.2...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/philppplik/broom/compare/v3.0.2...v3.1.0
 [3.0.2]: https://github.com/philppplik/broom/compare/v3.0.1...v3.0.2
 [3.0.1]: https://github.com/philppplik/broom/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/philppplik/broom/compare/v2.3.0...v3.0.0

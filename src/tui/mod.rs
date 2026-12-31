@@ -8,6 +8,7 @@ pub mod export;
 mod freeup;
 mod fx;
 mod home;
+mod intro;
 mod list;
 pub mod theme;
 mod tools;
@@ -128,6 +129,7 @@ pub struct Confirm {
 pub enum Cmd {
     None,
     Confirm(Confirm),
+
     Info(String, Vec<Line<'static>>),
     /// Leave the TUI, run a command in the real terminal (e.g. sudo), come back, then call `confirmed(tag)`
     Foreground(Vec<String>, u32),
@@ -284,11 +286,20 @@ pub fn snapshot(start_tab: usize, width: u16, height: u16, keys: &str, wait: Dur
     term.backend().buffer().clone()
 }
 
-pub fn run(start_tab: usize) -> anyhow::Result<()> {
-    let mouse = crate::settings::load().mouse;
+/// Render one boot intro frame off-screen (`broom snapshot --intro-frame`).
+pub fn snapshot_intro(width: u16, height: u16, frame: usize) -> ratatui::buffer::Buffer {
+    intro::snapshot(width, height, frame)
+}
+
+pub fn run(start_tab: usize, with_intro: bool) -> anyhow::Result<()> {
+    let settings = crate::settings::load();
+    let mouse = settings.mouse;
     let mut terminal = ratatui::init();
     if mouse {
         let _ = crossterm::execute!(std::io::stdout(), EnableMouseCapture);
+    }
+    if with_intro && settings.intro {
+        let _ = intro::play(&mut terminal);
     }
     crate::session::begin();
     let mut app = App::new(start_tab);

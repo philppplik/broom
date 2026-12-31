@@ -11,7 +11,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
-const ACTIONS: [(&str, &str, usize); 8] = [
+pub(super) const ACTIONS: [(&str, &str, usize); 8] = [
     ("Free up", "Quick Free Up: disk junk + RAM in one key, or trim memory only", super::TAB_FREEUP),
     ("Clean", "See how much junk can go - analysis is read-only", super::TAB_CLEAN),
     ("Uninstall", "Biggest programs first, with leftovers hunting", super::TAB_UNINSTALL),

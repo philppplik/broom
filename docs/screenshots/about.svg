@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1204" height="768" viewBox="0 0 1204 768">
+<style>text{font-family:'Cascadia Mono','Cascadia Code',Consolas,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}</style>
+<rect width="100%" height="100%" rx="10" fill="#0C0C0C"/>
+<rect width="100%" height="28" rx="10" fill="#1F1F1F"/><rect y="18" width="100%" height="10" fill="#1F1F1F"/>
+<circle cx="18" cy="14" r="5.5" fill="#FF5F57"/><circle cx="36" cy="14" r="5.5" fill="#FEBC2E"/><circle cx="54" cy="14" r="5.5" fill="#28C840"/>
+<text x="602" y="18" fill="#9D9D9D" text-anchor="middle" style="font-size:12px">broom</text>
+<rect x="22.4" y="36.0" width="58.8" height="18" fill="#7EA8E8"/>
+<text x="22.4" y="49.5" fill="#141620" font-weight="bold" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> BROOM </text>
+<text x="81.2" y="49.5" fill="#707892" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> v3.1.0</text>
+<text x="140.0" y="49.5" fill="#3A4058" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ·  </text>
+<text x="182.0" y="49.5" fill="#AAB2CD" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Windows 11 Home 26H2 (26300.10253) · ARM64</text>
+<text x="534.8" y="49.5" fill="#3A4058" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ·  </text>
+<text x="576.8" y="49.5" fill="#AAB2CD" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\</text>
+<text x="610.4" y="49.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">███████░░░</text>
+<text x="694.4" y="49.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 72.92 GB free</text>
+<rect x="828.8" y="36.0" width="75.6" height="18" fill="#E2B878"/>
+<text x="828.8" y="49.5" fill="#141620" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> LIMITED </text>
+<rect x="912.8" y="36.0" width="75.6" height="18" fill="#E0B278"/>
+<text x="912.8" y="49.5" fill="#141620" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> DRY RUN </text>
+<rect x="14.0" y="72.0" width="8.4" height="18" fill="#1C2030"/>
+<rect x="22.4" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="22.4" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 1 </text>
+<rect x="47.6" y="72.0" width="42.0" height="18" fill="#1C2030"/>
+<text x="47.6" y="85.5" fill="#AAB2CD" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Home </text>
+<rect x="89.6" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="89.6" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 2 </text>
+<rect x="114.8" y="72.0" width="50.4" height="18" fill="#1C2030"/>
+<text x="114.8" y="85.5" fill="#AAB2CD" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Clean </text>
+<rect x="165.2" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="165.2" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 3 </text>
+<rect x="190.4" y="72.0" width="84.0" height="18" fill="#1C2030"/>
+<text x="190.4" y="85.5" fill="#AAB2CD" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Uninstall </text>
+<rect x="274.4" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="274.4" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 4 </text>
+<rect x="299.6" y="72.0" width="58.8" height="18" fill="#1C2030"/>
+<text x="299.6" y="85.5" fill="#AAB2CD" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Tweaks </text>
+<rect x="358.4" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="358.4" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 5 </text>
+<rect x="383.6" y="72.0" width="58.8" height="18" fill="#1C2030"/>
+<text x="383.6" y="85.5" fill="#AAB2CD" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Doctor </text>
+<rect x="442.4" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="442.4" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 6 </text>
+<rect x="467.6" y="72.0" width="67.2" height="18" fill="#1C2030"/>
+<text x="467.6" y="85.5" fill="#AAB2CD" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Free up </text>
+<rect x="534.8" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="534.8" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 7 </text>
+<rect x="560.0" y="72.0" width="67.2" height="18" fill="#1C2030"/>
+<text x="560.0" y="85.5" fill="#AAB2CD" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Backups </text>
+<rect x="627.2" y="72.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="627.2" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 8 </text>
+<rect x="652.4" y="72.0" width="50.4" height="18" fill="#1C2030"/>
+<text x="652.4" y="85.5" fill="#AAB2CD" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Tools </text>
+<rect x="702.8" y="72.0" width="75.6" height="18" fill="#7EA8E8"/>
+<text x="702.8" y="85.5" fill="#141620" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 9 About </text>
+<rect x="778.4" y="72.0" width="411.6" height="18" fill="#1C2030"/>
+<rect x="30.8" y="108.0" width="84.0" height="18" fill="#7EA8E8"/>
+<text x="30.8" y="121.5" fill="#141620" font-weight="bold" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Overview </text>
+<text x="123.2" y="121.5" fill="#AAB2CD" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Developer </text>
+<text x="224.0" y="121.5" fill="#AAB2CD" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Credits </text>
+<text x="308.0" y="121.5" fill="#AAB2CD" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> License </text>
+<text x="383.6" y="121.5" fill="#707892" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ← → switch view</text>
+<text x="22.4" y="157.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭</text>
+<text x="30.8" y="157.5" fill="#7EA8E8" font-weight="bold" textLength="520.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Broom 3.1.0 · MIT · Windows 11 Home 26H2 (26300.10253) ARM64 </text>
+<text x="551.6" y="157.5" fill="#7EA8E8" textLength="630.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">──────────────────────────────────────────────────────────────────────────╮</text>
+<text x="22.4" y="175.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="175.5" fill="#7EA8E8" font-weight="bold" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">    ____                            </text>
+<text x="341.6" y="175.5" fill="#707892" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">        ||          Version     </text>
+<text x="610.4" y="175.5" fill="#E0B278" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">3.1.0 · MIT</text>
+<text x="1173.2" y="175.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="193.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="193.5" fill="#7EA8E8" font-weight="bold" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   / __ )_________  ____  ____ ___  </text>
+<text x="341.6" y="193.5" fill="#707892" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">        ||          Platform    </text>
+<text x="610.4" y="193.5" fill="#AAB2CD" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Windows 11 Home 26H2 (26300.10253) · ARM64</text>
+<text x="1173.2" y="193.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="211.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="211.5" fill="#7EA8E8" font-weight="bold" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  / __  / ___/ __ \/ __ \/ __ `__ \ </text>
+<text x="341.6" y="211.5" fill="#E0B278" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">       /||\       </text>
+<text x="492.8" y="211.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Repository  </text>
+<text x="610.4" y="211.5" fill="#E0B278" textLength="294.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">https://github.com/philppplik/broom</text>
+<text x="1173.2" y="211.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="229.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="229.5" fill="#5C74AA" font-weight="bold" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> / /_/ / /  / /_/ / /_/ / / / / / / </text>
+<text x="341.6" y="229.5" fill="#E0B278" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">      //||\\   .  </text>
+<text x="492.8" y="229.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Data folder </text>
+<text x="610.4" y="229.5" fill="#AAB2CD" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\ProgramData\Broom</text>
+<text x="1173.2" y="229.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="247.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="247.5" fill="#5C74AA" font-weight="bold" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">/_____/_/   \____/\____/_/ /_/ /_/  </text>
+<text x="341.6" y="247.5" fill="#E0B278" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">     ///||\\\ .:: </text>
+<text x="492.8" y="247.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Credits     </text>
+<text x="610.4" y="247.5" fill="#AAB2CD" textLength="327.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">8 third-party projects · 11 Rust crates</text>
+<text x="1173.2" y="247.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="265.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="265.5" fill="#E0B278" font-weight="bold" textLength="453.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Clean · Free up · Uninstall · Tweak · Diagnose · Tools</text>
+<text x="492.8" y="265.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Privacy     </text>
+<text x="610.4" y="265.5" fill="#96C88C" textLength="294.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">No telemetry, no background network</text>
+<text x="1173.2" y="265.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="283.5" fill="#7EA8E8" textLength="1159.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="22.4" y="301.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭</text>
+<text x="30.8" y="301.5" fill="#7EA8E8" font-weight="bold" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Overview · Broom </text>
+<text x="182.0" y="301.5" fill="#7EA8E8" textLength="999.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="22.4" y="319.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="319.5" fill="#7EA8E8" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">About Broom</text>
+<text x="1173.2" y="319.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="337.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="30.8" y="337.5" fill="#AAB2CD" textLength="1142.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Clean junk, free up memory, uninstall, tweak and diagnose your PC from one terminal UI. Windows, macOS and Linux.                      </text>
+<text x="1173.2" y="337.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="355.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="355.5" fill="#707892" textLength="411.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">No telemetry, no account, every change backed up.</text>
+<text x="1173.2" y="355.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="373.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1173.2" y="373.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="391.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="391.5" fill="#7EA8E8" font-weight="bold" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">What Broom does</text>
+<text x="1173.2" y="391.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="409.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="409.5" fill="#E2E8FA" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Free up    </text>
+<text x="148.4" y="409.5" fill="#AAB2CD" textLength="1024.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Quick Free Up: disk junk + RAM in one key, or trim memory only                                                            </text>
+<text x="1173.2" y="409.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="427.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="427.5" fill="#E2E8FA" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Clean      </text>
+<text x="148.4" y="427.5" fill="#AAB2CD" textLength="1024.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">See how much junk can go - analysis is read-only                                                                          </text>
+<text x="1173.2" y="427.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="445.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="445.5" fill="#E2E8FA" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Uninstall  </text>
+<text x="148.4" y="445.5" fill="#AAB2CD" textLength="1024.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Biggest programs first, with leftovers hunting                                                                            </text>
+<text x="1173.2" y="445.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="463.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="463.5" fill="#E2E8FA" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Tweaks     </text>
+<text x="148.4" y="463.5" fill="#AAB2CD" textLength="1024.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Privacy, performance and gaming tweaks - all reversible                                                                   </text>
+<text x="1173.2" y="463.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="481.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="481.5" fill="#E2E8FA" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Doctor     </text>
+<text x="148.4" y="481.5" fill="#AAB2CD" textLength="1024.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Health check with fixes tailored to this hardware                                                                         </text>
+<text x="1173.2" y="481.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="499.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="499.5" fill="#E2E8FA" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Tools      </text>
+<text x="148.4" y="499.5" fill="#AAB2CD" textLength="1024.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Disk tree, duplicates, locks, manifest, updates, boot, history, network, sessions, disk trend                             </text>
+<text x="1173.2" y="499.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="517.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="517.5" fill="#E2E8FA" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Backups    </text>
+<text x="148.4" y="517.5" fill="#AAB2CD" textLength="1024.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Undo tweaks, restore registry backups and quarantined files                                                               </text>
+<text x="1173.2" y="517.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="535.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="535.5" fill="#E2E8FA" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  About      </text>
+<text x="148.4" y="535.5" fill="#AAB2CD" textLength="1024.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">About Broom, the developer, third-party credits and licenses                                                              </text>
+<text x="1173.2" y="535.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="553.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1173.2" y="553.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="571.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="571.5" fill="#7EA8E8" font-weight="bold" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">This session</text>
+<text x="1173.2" y="571.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="589.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="589.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Session log </text>
+<text x="156.8" y="589.5" fill="#AAB2CD" textLength="1016.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\ProgramData\Broom\Logs\broom-20261231-065416.log                                                                      </text>
+<text x="1173.2" y="589.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="607.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="39.2" y="607.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Data folder </text>
+<text x="156.8" y="607.5" fill="#AAB2CD" textLength="1016.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\ProgramData\Broom   (o opens it)                                                                                      </text>
+<text x="1173.2" y="607.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="625.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1173.2" y="625.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="643.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1173.2" y="643.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="661.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1173.2" y="661.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="679.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1173.2" y="679.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="697.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1173.2" y="697.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="22.4" y="715.5" fill="#7EA8E8" textLength="1159.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="14.0" y="733.5" fill="#707892" textLength="991.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> About Broom, the developer, third-party notices and licenses. ← → switches view; ↑↓ scrolls; o opens the data folder.</text>
+<rect x="22.4" y="738.0" width="33.6" height="18" fill="#1C2030"/>
+<text x="22.4" y="751.5" fill="#E2E8FA" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ←→ </text>
+<text x="56.0" y="751.5" fill="#AAB2CD" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> view</text>
+<rect x="114.8" y="738.0" width="33.6" height="18" fill="#1C2030"/>
+<text x="114.8" y="751.5" fill="#E2E8FA" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ↑↓ </text>
+<text x="148.4" y="751.5" fill="#AAB2CD" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> scroll</text>
+<rect x="224.0" y="738.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="224.0" y="751.5" fill="#E2E8FA" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> o </text>
+<text x="249.2" y="751.5" fill="#AAB2CD" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> open data folder</text>
+<rect x="408.8" y="738.0" width="42.0" height="18" fill="#1C2030"/>
+<text x="408.8" y="751.5" fill="#E2E8FA" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Tab </text>
+<text x="450.8" y="751.5" fill="#AAB2CD" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> tabs</text>
+<rect x="509.6" y="738.0" width="33.6" height="18" fill="#1C2030"/>
+<text x="509.6" y="751.5" fill="#E2E8FA" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> F2 </text>
+<text x="543.2" y="751.5" fill="#AAB2CD" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> dry run</text>
+<rect x="627.2" y="738.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="627.2" y="751.5" fill="#E2E8FA" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ? </text>
+<text x="652.4" y="751.5" fill="#AAB2CD" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> help</text>
+<rect x="702.8" y="738.0" width="25.2" height="18" fill="#1C2030"/>
+<text x="702.8" y="751.5" fill="#E2E8FA" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> q </text>
+<text x="728.0" y="751.5" fill="#AAB2CD" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> quit</text>
+</svg>

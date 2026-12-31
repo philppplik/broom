@@ -42,6 +42,9 @@ struct Cli {
     /// Windows: don't ask for administrator rights (many items are skipped)
     #[arg(long, global = true)]
     no_elevate: bool,
+    /// Skip the 3-second boot intro (also off when `settings intro off`)
+    #[arg(long, global = true)]
+    no_intro: bool,
     /// Tab to open in the TUI
     #[arg(long, value_enum, default_value_t = StartTab::Home)]
     tab: StartTab,
@@ -134,6 +137,9 @@ enum Command {
         svg: Option<std::path::PathBuf>,
         #[arg(long, default_value_t = 60)]
         wait: u64,
+        /// render one frame (0-39) of the boot intro instead of a tab
+        #[arg(long)]
+        intro_frame: Option<usize>,
     },
     /// Benchmark public DNS resolvers from this machine
     Dns {
@@ -417,7 +423,7 @@ fn main() {
     ));
 
     let code = match cli.cmd {
-        None => match tui::run(tab_index(cli.tab)) {
+        None => match tui::run(tab_index(cli.tab), !cli.no_intro) {
             Ok(()) => 0,
             Err(e) => {
                 eprintln!("broom: {e}");
@@ -444,8 +450,11 @@ fn main() {
             0
         }
         Some(Command::Tweaks { action }) => cmd_tweaks(action),
-        Some(Command::Snapshot { tab, width, height, keys, svg, wait }) => {
-            let buf = tui::snapshot(tab_index(tab), width, height, &keys, std::time::Duration::from_secs(wait));
+        Some(Command::Snapshot { tab, width, height, keys, svg, wait, intro_frame }) => {
+            let buf = match intro_frame {
+                Some(frame) => tui::snapshot_intro(width, height, frame),
+                None => tui::snapshot(tab_index(tab), width, height, &keys, std::time::Duration::from_secs(wait)),
+            };
             match svg {
                 Some(p) => {
                     let _ = std::fs::write(&p, tui::export::to_svg(&buf, "broom"));

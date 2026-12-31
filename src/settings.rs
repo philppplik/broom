@@ -13,6 +13,8 @@ pub const FORMAT: u32 = 1;
 #[serde(default)]
 pub struct Settings {
     pub format: u32,
+    /// 3-second boot intro when the TUI starts (any key skips it).
+    pub intro: bool,
     /// Animated broom and dust while a background job runs.
     pub animations: bool,
     /// Short confetti burst after a clean run that freed space.
@@ -23,12 +25,13 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { format: FORMAT, animations: true, confetti: true, mouse: true }
+        Settings { format: FORMAT, intro: true, animations: true, confetti: true, mouse: true }
     }
 }
 
 /// Keys accepted by the Settings view and `broom settings`.
-pub const KEYS: [(&str, &str); 3] = [
+pub const KEYS: [(&str, &str); 4] = [
+    ("intro", "3-second boot intro when the TUI starts (any key skips it)"),
     ("animations", "Animated broom and dust while a job runs"),
     ("confetti", "Confetti burst after a clean run that freed space"),
     ("mouse", "Mouse clicks and wheel in the TUI (applies on next start)"),
@@ -65,6 +68,7 @@ pub fn save(s: &Settings) -> Result<(), String> {
 
 pub fn get(s: &Settings, key: &str) -> Option<bool> {
     match key.trim().to_ascii_lowercase().as_str() {
+        "intro" => Some(s.intro),
         "animations" => Some(s.animations),
         "confetti" => Some(s.confetti),
         "mouse" => Some(s.mouse),
@@ -74,10 +78,11 @@ pub fn get(s: &Settings, key: &str) -> Option<bool> {
 
 pub fn set(s: &mut Settings, key: &str, on: bool) -> Result<(), String> {
     match key.trim().to_ascii_lowercase().as_str() {
+        "intro" => s.intro = on,
         "animations" => s.animations = on,
         "confetti" => s.confetti = on,
         "mouse" => s.mouse = on,
-        _ => return Err(format!("unknown setting '{key}' (known: animations, confetti, mouse)")),
+        _ => return Err(format!("unknown setting '{key}' (known: intro, animations, confetti, mouse)")),
     }
     Ok(())
 }
@@ -106,8 +111,11 @@ mod tests {
     #[test]
     fn defaults_are_enabled_and_toggles_work() {
         let mut s = Settings::default();
-        assert!(s.animations && s.confetti && s.mouse);
+        assert!(s.intro && s.animations && s.confetti && s.mouse);
+        assert_eq!(get(&s, "intro"), Some(true));
         assert_eq!(get(&s, "confetti"), Some(true));
+        set(&mut s, "intro", false).unwrap();
+        assert!(!s.intro && s.animations);
         set(&mut s, "confetti", false).unwrap();
         assert!(!s.confetti && s.animations);
         set(&mut s, "animations", false).unwrap();
@@ -123,7 +131,7 @@ mod tests {
     #[test]
     fn save_and_load_roundtrip() {
         let base = temp_data("roundtrip");
-        let s = Settings { animations: false, confetti: false, ..Default::default() };
+        let s = Settings { intro: false, animations: false, confetti: false, ..Default::default() };
         save(&s).unwrap();
         assert_eq!(load(), s);
         assert!(base.join("settings.json").exists());
@@ -141,7 +149,7 @@ mod tests {
         std::fs::write(base.join("settings.json"), r#"{"confetti": false}"#).unwrap();
         let s = load();
         assert!(!s.confetti);
-        assert!(s.animations && s.mouse && s.format == FORMAT);
+        assert!(s.intro && s.animations && s.mouse && s.format == FORMAT);
         let _ = std::fs::remove_dir_all(&base);
     }
 }
