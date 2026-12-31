@@ -360,7 +360,8 @@ mod tests {
     #[test]
     fn sanitize_redacts_custom_data_folder_outside_home() {
         let home = if cfg!(windows) { PathBuf::from(r"C:\Users\alice") } else { PathBuf::from("/home/alice") };
-        let data_dir = if cfg!(windows) { r"D:\BroomData\secret-profile".to_string() } else { "/srv/broom-data/secret-profile".to_string() };
+        let data_dir =
+            if cfg!(windows) { r"D:\BroomData\secret-profile".to_string() } else { "/srv/broom-data/secret-profile".to_string() };
         let mut r = sample();
         r.environment.data_dir = data_dir.clone();
         r.findings = vec![FindingLine { severity: "WARNING".into(), area: "Storage".into(), title: format!("cache in {data_dir}/cache") }];
