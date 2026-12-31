@@ -356,11 +356,12 @@ impl Tab for CleanTab {
         Cmd::None
     }
 
-    fn confirmed(&mut self, tag: u32, ctx: &mut Ctx) {
+    fn confirmed(&mut self, tag: u32, ctx: &mut Ctx) -> Cmd {
         if tag != TAG_CLOSE_AND_CLEAN {
             self.kill.clear();
         }
         self.start(Phase::Clean, ctx);
+        Cmd::None
     }
 
     fn click(&mut self, _c: u16, row: u16) {

@@ -62,25 +62,26 @@ The two bug fixes (D6, D7) were found during the earlier code hunt and were fixe
 undermine the safety promise directly: a lost journal entry can make a tweak impossible to undo, and
 a prefix match can delete an unrelated kernel setting.
 
-### 1.5 Ideas validated but not built
+### 1.5 Ideas validated and their outcome
 
 - **Security / virus checking.** A built-in scanner is not sensible for Broom: a real engine needs
 definitions that update daily, kernel/AV privileges and a large service footprint. The useful,
 low-risk part is *status*: report Windows Defender/Security Center state (real-time protection,
 signature age, last scan, firewall), macOS Gatekeeper/XProtect status and Linux firewall/ClamAV
-presence as read-only Doctor findings. A VirusTotal hash lookup is only acceptable as an explicit
-command with the user's own API key (hashes leave the machine; uploads would leak files).
+presence as a read-only Doctor view. **Built in 2.3.0** (D13). A VirusTotal hash lookup is still
+not built: it is only acceptable as an explicit command with the user's own API key (hashes leave
+the machine; uploads would leak files).
 - **Hard-to-remove programs.** Broom already chooses quiet switches per installer type, detects
-whether the program is running and hunts leftovers into quarantine. A "stubborn" mode would add a
+whether the program is running and hunts leftovers into quarantine. A "stubborn" mode adds a
 timeout, a post-check (`still_installed`) and a fallback to the vendor wizard, plus the existing
 leftover cleanup for services/tasks/shortcuts. Force-killing uninstaller processes or deleting a
 vendor uninstaller is unsafe and can break license deactivation, so that part is rejected.
+**Built in 2.3.0** (D15) without any force-kill.
 - **Software installer tab (winutil "Install").** Feasible with the system package manager:
 `winget install --id <id> -e` (Windows), `brew install --cask` (macOS), `flatpak install` or the
-distro package manager (Linux). The catalog is data (winutil's MIT-licensed app list could be
-embedded like `tweaks.json`), the flow needs preview per item, explicit confirmation, network
-access only after confirmation and no silent elevation. It is a separate feature and is not part of
-this change.
+distro package manager (Linux). The catalog is data (winutil's MIT-licensed app list embedded like
+`tweaks.json`), the flow needs preview per item, explicit confirmation, network access only after
+confirmation and no silent elevation. **Built in 2.3.0** (D14).
 - **Quarantine growth.** Quarantine keeps leftovers until the user removes them (the safety net).
 Nothing auto-deletes it; large sets come from uninstalling programs whose uninstaller left data
 folders behind. `broom backups list` and Backups -> Quarantine show counts and sizes, `purge`
@@ -395,6 +396,79 @@ quiet terminals) and must never affect what Broom does to the system.
   lines and asserts both JSON and markdown contain `<home>` and no user/host, including the
   redacted `Data folder:` line in markdown.
 
+### D13 - Read-only security status in the Doctor
+
+**Context.** Virus checking was validated in 1.5: a built-in scanner is out of scope, but the OS
+already knows most of the relevant state. Users had to open several Windows/macOS/Linux tools to see
+whether protection is active, signatures are fresh and a scan ran recently.
+
+**Decision.** Add a `SecurityStatus` struct to the Doctor report (`security` in `broom doctor
+--json`) and a fourth TUI view **Security**. Windows extends the existing batched PowerShell/CIM
+query (`Get-MpComputerStatus`, `Get-NetFirewallProfile` on/off lists) and maps the cached facts in
+`windows::security()`. macOS runs `spctl --status`, `pkgutil --pkg-info` for the XProtect packages
+and `socketfilterfw --getglobalstate`. Linux reads `ufw status`, `firewall-cmd --state`, `nft list
+ruleset`, `iptables -S`, `clamscan --version` and the modification time of `/var/lib/clamav/*.cvd|cld`.
+All parsing is done by pure helpers in `doctor/mod.rs` (`pick_last_scan`, `parse_pkg_info`,
+`macos_firewall_state`, `parse_clamscan_version`, `db_age_days`, `linux_firewall_decision`) so tests
+run on every OS.
+
+**Consequences.** The status is read-only: no repair, no signature download, no scan started. Missing
+fields stay `null` and are skipped in the text rows. Signature age > 7 days is flagged; the existing
+Findings view keeps its security findings and fixes (for example disable SMBv1).
+
+**Tests.** `doctor::tests` cover last-scan selection, `pkgutil` parsing, macOS firewall parsing,
+ClamAV version and age, Linux firewall combinations and row rendering for the Windows, macOS and Linux
+field shapes. The live Windows check on 11 ARM64 showed Defender real-time on, 0 day old signatures,
+quick scan time and firewall on for all profiles.
+
+### D14 - Install catalogue (winutil "Install" list)
+
+**Context.** WinUtil's Install tab is a list of popular apps installed through package managers.
+The user asked to build it with preview, clear confirmation, no network before confirmation and no
+silent admin elevation.
+
+**Decision.** `src/install.rs` embeds winutil's `applications.json` unmodified (MIT, same pinned
+commit as the other winutil files; added to `third_party/winutil/SOURCE.txt` and
+`THIRD-PARTY-NOTICES.md`). Every entry with a `winget` id (236 apps) is offered on Windows; a static
+`CROSS` table adds Homebrew and flatpak/apt ids for 29 popular apps on macOS/Linux. `plan_for()`
+builds the exact command per platform: `winget install --id <id> --exact --source winget|msstore
+--accept-package-agreements --accept-source-agreements`, `brew install [--cask] <name>`, `flatpak
+install --user --noninteractive --assumeyes flathub <id>` (preferred on Linux) or `sudo apt-get
+install -y <pkg>`. Manager detection is a PATH lookup (`on_path`) instead of spawning `where`, which
+takes about 0.7 s per call on Windows.
+
+**Consequences.** `broom install` (catalogue) and `broom install APP` (preview) are read-only and
+fully offline; `--yes` or the TUI confirmation runs the shown command. `Command::Install` is
+excluded from automatic Windows elevation: winget/brew/flatpak run as the current user; `sudo
+apt-get` is executed in the real terminal (TUI: `Cmd::Foreground` via `confirmed()` returning `Cmd`,
+CLI: inherited stdio) so the password prompt is visible. `--dry-run` prints the command without
+running it. The TUI view lives in Uninstall -> Install (third view) with search, preview pane and a
+confirmation dialog that repeats the command and the network/admin note.
+
+**Tests.** Catalogue parse (236 apps, `7zip` winget id, no `_comment` keys), every `CROSS` key
+exists in the catalogue, plan matrix per platform (cask/formula, flatpak preference, apt fallback,
+msstore source, missing manager reasons), `find` by key/name and command quoting.
+
+### D15 - Stubborn uninstallers: timeout, post-check, vendor wizard
+
+**Context.** Some uninstallers hang (hidden dialog, pending restart) or exit early and relaunch
+from `%TEMP%`. The old code waited forever on `child.wait()` and returned a plain error string,
+without distinguishing "still installed after a silent run" from other failures.
+
+**Decision.** `uninstall()` now returns `UninstallReport { status, message, wizard_available }` with
+`Removed / StillInstalled / TimedOut / Failed`. Silent runs wait up to 5 minutes, wizard runs up to
+15 minutes (`timeout_for`). `wait_with_timeout` polls `try_wait` and on timeout returns `Ok(None)`
+**without killing the process**; macOS/Linux use `run_captured_timeout` with the same no-kill rule.
+After exit `wait_gone` polls `still_installed` for up to 60 s (Windows/macOS/Linux entries). When a
+silent attempt ends with the program still installed and the entry has both a quiet command and a
+vendor `UninstallString`, `wizard_fallback()` sets `wizard_available`; the TUI queues the program and
+offers the vendor wizard with `w` (confirm dialog, then `Interactive` mode). Timeouts never offer the
+wizard because the old uninstaller may still be running.
+
+**Tests.** `uninstall::tests` cover timeout ordering, wizard fallback rules (no quiet command, no
+wizard string, protected, timeout, wizard mode) and real child processes: fast exit status, timeout
+without kill (child still alive after the timeout, then reaped), and captured-output timeout.
+
 ---
 
 ## 3. Technical reference
@@ -407,6 +481,13 @@ quiet terminals) and must never affect what Broom does to the system.
 | `src/update.rs` | Release metadata, version compare, SHA-256, checksum parsing, download, attestation check (workflow-pinned), archive extraction, binary swap, Windows deferred swap, testable pipeline. |
 | `src/report.rs` | Doctor-backed support report, `sanitize()` pass, redaction, markdown rendering. |
 | `src/settings.rs` | TUI preferences (`animations`, `confetti`, `mouse`), JSON load/save, CLI helpers. |
+| `src/install.rs` | Embedded winutil app catalogue, `CROSS` mapping for macOS/Linux, install plans, PATH manager check, dry-run aware runner. |
+| `third_party/winutil/applications.json` | Unmodified winutil app catalogue (MIT, same commit as the other files). |
+| `src/doctor/mod.rs`, `windows.rs`, `macos.rs`, `linux.rs` | `SecurityStatus`, parser helpers, per-OS read-only security facts, tests. |
+| `src/uninstall/mod.rs`, `windows.rs`, `macos.rs`, `linux.rs` | `UninstallReport`, timeouts, `wait_with_timeout`, `run_captured_timeout`, `wait_gone`, wizard fallback rule, tests. |
+| `src/tui/doctor.rs` | Fourth view Security (read-only status rows). |
+| `src/tui/uninstall.rs` | Third view Install (catalogue, search, preview, confirm), wizard offer flow, `confirmed()` returns `Cmd` for foreground sudo. |
+| `src/tui/mod.rs` | `Tab::confirmed` returns `Cmd`; modal confirm forwards `Cmd::Foreground`. |
 | `src/tui/fx.rs` | Deterministic broom animation frames and confetti particle overlay. |
 | `src/backups.rs` | Quarantine/backup folder listing, label formatting, prefix resolution, safe purge. |
 | `src/tweaks/profile.rs` | Tweak profile format, validation, resolution, save/load. |
@@ -430,12 +511,17 @@ broom update [--yes] [--json]        check only without --yes; --yes downloads a
 broom tweaks export [ids...] [--out FILE]   JSON to stdout or a file
 broom tweaks import FILE [--apply]   preview by default; --apply applies known ids
 broom settings [KEY on|off] [--json]  read/show or change TUI settings (dry-run aware)
+broom install [--json]               list the embedded catalogue for this platform (offline)
+broom install APP [--json]           preview one entry: description, manager, exact command (offline)
+broom install APP --yes [--json]     run the shown install command (needs internet; dry-run aware)
+broom doctor                         now also prints the read-only security status rows
 ```
 
 Exit codes: `0` success; `1` runtime failure (network, checksum, write error); `2` usage or
-validation error (unknown tweak/set/profile/setting, missing ids, invalid switch, unknown profile
-ids in preview). Read-only commands (including `broom settings`) are excluded from automatic Windows
-elevation.
+validation error (unknown tweak/set/profile/setting/app, missing ids, invalid switch, unknown
+profile ids in preview, install plan unavailable). Read-only commands (including `broom settings`,
+`broom install` without `--yes`) are excluded from automatic Windows elevation; `broom install` is
+also excluded with `--yes` (winget runs as the user, apt uses explicit `sudo`).
 
 ### 3.3 Update verification chain
 
@@ -522,6 +608,12 @@ the stored files. `broom backups` works on the same folders the Backups tab show
 --json` adds `description`, `platform: { os, arch }`, `third_party: [{ name, author, license, url,
 role, what }]` and `crates: [{ name, license }]` to the existing fields.
 
+**Doctor security status** (`broom doctor --json` → `security`): every field is optional. Windows
+fills `antivirus`, `realtime`, `signature_age_days`, `signature_updated`, `last_scan`,
+`last_scan_kind`, `firewall`, `firewall_active`; macOS fills `gatekeeper`, `xprotect`,
+`xprotect_updated`, `firewall`, `firewall_active`; Linux fills `firewall`, `firewall_active`,
+`clamav`, `clamav_db_age_days`. Fields the OS does not expose are `null`.
+
 ### 3.5 Safety and security properties
 
 - `broom update` never runs in the background. It is the only command that downloads a binary, and
@@ -544,6 +636,15 @@ role, what }]` and `crates: [{ name, license }]` to the existing fields.
 - An undo that fails keeps the journal snapshot; nothing is removed from the journal before all
   restore ops succeeded.
 - Sysctl edits affect only the exact key.
+- `broom install` never downloads anything before the TUI confirmation or `--yes`, never
+  auto-elevates (winget/brew/flatpak as user, `sudo apt-get` visibly in the terminal), and prints the
+  exact command it will run. The catalogue is embedded data (winutil `applications.json`, MIT); no
+  metadata is fetched from winutil at runtime.
+- Uninstall never kills an uninstaller process. Timeouts only stop waiting and report that the
+  uninstaller may still be open; the vendor wizard starts only after a confirmation dialog and only
+  when a silent attempt left the program installed.
+- The Doctor security status only queries local OS tools/APIs. It does not start scans, change
+  protection settings or download definitions.
 
 ### 3.6 Limits and known gaps
 
@@ -564,7 +665,20 @@ role, what }]` and `crates: [{ name, license }]` to the existing fields.
 - The Windows deferred swap is tested through script generation and compile checks only; the first
   release after this change needs the manual update test from section 4 / 5.3.
 - Effects are TUI-only and tick-based; `mouse` takes effect on the next start of Broom. No
-  detection of terminal reduced-motion settings - the user toggles animations/confetti in Settings.
+detection of terminal reduced-motion settings - the user toggles animations/confetti in Settings.
+- Install catalogue covers all 236 winutil winget entries on Windows, but only 29 apps are mapped to
+  Homebrew/flatpak/apt on macOS/Linux; other winutil apps are Windows-only. Package ids can change
+  upstream; a failed install shows the package manager output and Broom changes nothing else.
+- Linux install plans support flatpak (user) and apt (Debian family, visible sudo); dnf/pacman
+  users get the flatpak-mapped apps. `broom install` does not stream progress and does not remove or
+  upgrade packages.
+- Linux firewall detection reads tool output: a non-empty nftables ruleset counts as active, custom
+  or container-managed firewalls may show "no firewall tool detected". macOS has no on-demand scan
+  history, so "Last scan" stays empty there.
+- On timeout Broom leaves the uninstaller running and does not retry automatically; the vendor
+  wizard fallback exists only for Windows entries that have both a quiet command and a vendor
+  uninstall command. The timeout paths are tested with generic child processes; a real hung vendor
+  uninstaller was not produced on the dev machine yet.
 
 ---
 
@@ -578,12 +692,15 @@ role, what }]` and `crates: [{ name, license }]` to the existing fields.
 | Report | redaction (incl. case/slash variants), sanitize of data folder/logs/OS/findings/machine, markdown structure and escaping, JSON shape | all 5 CI runners |
 | Settings | defaults, toggles, boolean parsing, save/load round trip, missing/corrupt/partial file fallback | all 5 CI runners |
 | Effects | broom frame cycle, deterministic confetti, burst end, zero-size area | all 5 CI runners |
+| Doctor security | last-scan selection, `pkgutil` version/date, macOS firewall parser, ClamAV version/age, Linux firewall combinations, status rows for all three OS shapes | all 5 CI runners |
+| Install catalogue | embedded parse (236 apps, no `_comment`), every `CROSS` key exists, plan matrix (winget/msstore, brew cask/formula, flatpak preference, apt fallback, missing managers), find by key/name, quoting | all 5 CI runners |
+| Uninstall timeouts | timeout ordering, real child fast exit, timeout without kill, captured-output timeout, wizard fallback rules | all 5 CI runners |
 | Backups | list order/format, prefix resolution, restore round trip, purge, purge path guard | all 5 CI runners |
 | Tweak profiles | round trip/dedupe, invalid files, known/unknown resolution, file save/load | all 5 CI runners |
 | Undo safety | failed undo keeps journal, successful undo removes it, retry after fix | all 5 CI runners |
 | Sysctl helper | exact-key replacement, append behaviour | all 5 CI runners (helper compiled under `cfg(test)`) |
 | CLI | `clap` definition debug assert | all 5 CI runners |
-| Smoke | `about`, `report`, `backups list`, `settings` (read + write in temp data dir), `tweaks export/import` headless; About and Settings snapshots | CI smoke step on every OS |
+| Smoke | `about`, `report`, `backups list`, `settings` (read + write in temp data dir), `install` catalogue + preview, `doctor --json` security block, `tweaks export/import` headless; About, Settings, Install and Security snapshots | CI smoke step on every OS |
 | Update check | no automated live call (kept offline by design); manual check documented below | manual |
 
 The live update check was also run manually on Windows 11 ARM64 against v2.2.0 during development
@@ -631,7 +748,8 @@ tags. It refuses tags that do not match `Cargo.toml`.
 See [CONTRIBUTING.md](../CONTRIBUTING.md), section *Releases*. Changes in this branch add:
 
 - `cargo test -- --test-threads=1` covers the modules, the fixes, settings/effects, the expanded
-  About data, report sanitizing and the offline update pipeline integration test.
+  About data, report sanitizing, doctor security parsing, install plan matrices, uninstall timeouts
+  and the offline update pipeline integration test.
 - Smoke test additions must stay offline (no live update call).
 - After publishing a release with attestations, run the manual update verification described in
   section 4 (including the Windows after-exit swap) and note the result in the release PR.

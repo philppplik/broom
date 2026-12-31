@@ -92,8 +92,18 @@ struct Facts {
     hvci: Option<bool>,
     #[serde(deserialize_with = "lenient::boolean")]
     def_realtime: Option<bool>,
+    #[serde(deserialize_with = "lenient::boolean")]
+    def_enabled: Option<bool>,
     #[serde(deserialize_with = "lenient::u64")]
     def_sig_age: Option<u64>,
+    #[serde(deserialize_with = "lenient::string")]
+    def_sig_updated: Option<String>,
+    #[serde(deserialize_with = "lenient::string")]
+    def_quick: Option<String>,
+    #[serde(deserialize_with = "lenient::string")]
+    def_full: Option<String>,
+    #[serde(deserialize_with = "lenient::strings")]
+    fw_on: Vec<String>,
     #[serde(deserialize_with = "lenient::strings")]
     av: Vec<String>,
     #[serde(deserialize_with = "lenient::strings")]
@@ -141,9 +151,10 @@ try{ $r.SecureBoot=[bool](Confirm-SecureBootUEFI -ErrorAction Stop) }catch{}
 $r.Firmware=$(if($env:firmware_type){$env:firmware_type}else{(Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control -Name PEFirmwareType).PEFirmwareType})
 $t=Get-Tpm; if($t){$r.TpmPresent=[bool]$t.TpmPresent}
 $dg=Get-CimInstance -Namespace root/Microsoft/Windows/DeviceGuard -ClassName Win32_DeviceGuard; if($dg){$r.Vbs=[int]$dg.VirtualizationBasedSecurityStatus; $r.Hvci=(@($dg.SecurityServicesRunning) -contains 2)}
-$mp=Get-MpComputerStatus; if($mp){$r.DefRealtime=[bool]$mp.RealTimeProtectionEnabled; $r.DefSigAge=[uint64]$mp.AntivirusSignatureAge}
+$mp=Get-MpComputerStatus; if($mp){$r.DefRealtime=[bool]$mp.RealTimeProtectionEnabled; $r.DefEnabled=[bool]$mp.AntivirusEnabled; $r.DefSigAge=[uint64]$mp.AntivirusSignatureAge; $r.DefSigUpdated=$(if($mp.AntivirusSignatureLastUpdated){$mp.AntivirusSignatureLastUpdated.ToString('yyyy-MM-dd HH:mm')}else{$null}); $r.DefQuick=$(if($mp.QuickScanEndTime){$mp.QuickScanEndTime.ToString('yyyy-MM-dd HH:mm')}else{$null}); $r.DefFull=$(if($mp.FullScanEndTime){$mp.FullScanEndTime.ToString('yyyy-MM-dd HH:mm')}else{$null})}
 $r.Av=@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct | ForEach-Object {$_.displayName})
 $r.FwOff=@(Get-NetFirewallProfile | Where-Object Enabled -eq $false | ForEach-Object {[string]$_.Name})
+$r.FwOn=@(Get-NetFirewallProfile | Where-Object Enabled -eq $true | ForEach-Object {[string]$_.Name})
 $bl=Get-BitLockerVolume -MountPoint $env:SystemDrive; if($bl){$r.BitLocker=[string]$bl.ProtectionStatus}
 $h=Get-HotFix | Where-Object InstalledOn | Sort-Object InstalledOn -Descending | Select-Object -First 1; if($h){$r.LastHotfix=$h.InstalledOn.ToString('yyyy-MM-dd')}
 $r.ProblemDevices=@(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -and $_.ConfigManagerErrorCode -ne 22 -and $_.ConfigManagerErrorCode -ne 45 } | ForEach-Object { "$($_.Name) (code $($_.ConfigManagerErrorCode))" })
@@ -234,6 +245,47 @@ pub fn hardware() -> Hardware {
         _ => String::new(),
     };
     hw
+}
+
+/// Read-only security snapshot from the cached facts. No changes, no repairs.
+pub fn security() -> super::SecurityStatus {
+    let f = cached_facts(false);
+    let av_other: Vec<String> = f.av.iter().filter(|a| !a.to_lowercase().contains("defender")).cloned().collect();
+    let defender_seen = f.def_enabled.is_some() || f.def_realtime.is_some();
+    let antivirus = if !av_other.is_empty() {
+        av_other.join(", ")
+    } else if defender_seen {
+        "Microsoft Defender".into()
+    } else {
+        String::new()
+    };
+    let realtime = if !av_other.is_empty() && f.def_realtime != Some(true) {
+        // Defender often turns its real-time protection off when a third-party AV is active.
+        None
+    } else {
+        f.def_realtime
+    };
+    let (last_scan, last_scan_kind) = super::pick_last_scan(f.def_quick.as_deref(), f.def_full.as_deref());
+    let firewall = if f.fw_on.is_empty() && f.fw_off.is_empty() {
+        None
+    } else if f.fw_off.is_empty() {
+        Some(format!("on ({})", f.fw_on.join(", ")))
+    } else {
+        Some(format!("off: {}", f.fw_off.join(", ")))
+    };
+    let firewall_active = firewall.as_ref().map(|_| f.fw_off.is_empty());
+    super::SecurityStatus {
+        source: "Windows Security".into(),
+        antivirus: (!antivirus.is_empty()).then_some(antivirus),
+        realtime,
+        signature_age_days: f.def_sig_age,
+        signature_updated: f.def_sig_updated.clone(),
+        last_scan,
+        last_scan_kind,
+        firewall,
+        firewall_active,
+        ..Default::default()
+    }
 }
 
 fn days_since(date: &str) -> Option<i64> {

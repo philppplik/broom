@@ -6,8 +6,8 @@ Broom runs with administrator rights, so security reports are taken seriously.
 
 | Version | Supported |
 |---|---|
-| 2.2.x (latest release) | ✅ |
-| 2.1.x and older | ❌ |
+| 2.3.x (latest release) | ✅ |
+| 2.2.x and older | ❌ |
 
 Only the latest release receives fixes.
 
@@ -38,6 +38,14 @@ You'll get a reply within 7 days. Fixes for confirmed issues are released as soo
   folder path, user name and computer name (also inside log lines). Review it before posting.
 - `broom settings` only controls TUI effects and mouse capture in `data_dir/settings.json`; it does
   not change system settings, never enables network use, and dry run blocks changes.
+- `broom install` reads only the embedded catalogue (winutil `applications.json`, MIT) offline. The
+  network is used only after a confirmed dialog or `--yes`, the exact command is shown first, and
+  Broom never requests administrator rights for an install: winget, Homebrew and flatpak run as the
+  current user; `sudo apt-get` is executed visibly in the terminal. The Doctor security status is
+  read-only (queries only) and never changes security settings or downloads definitions.
+- Uninstall never force-closes an uninstaller process: on timeout Broom stops waiting and reports
+  that the uninstaller may still be open. The vendor wizard fallback only starts a registered
+  uninstall string after the user confirms it.
 
 ## What counts
 
@@ -49,5 +57,9 @@ You'll get a reply within 7 days. Fixes for confirmed issues are released as soo
 - Command injection in helper calls (e.g. uninstall strings, `osascript`, elevated relaunch)
 - Update path manipulation: accepting a wrong asset/checksum, writing outside the target folder, replacing a binary without a verified checksum, continuing after a failed attestation, or accepting provenance from a workflow other than the release workflow
 - Personal data (user name, host name, home path, data folder path) left in `broom report` output
+- Network access or administrator elevation before a confirmed install, or an installer command
+  that differs from the one shown in the preview
+- Force-closing an uninstaller process, or a wizard fallback that starts without confirmation
+- Doctor security status that changes settings or downloads signatures instead of only reading state
 
 "It cleaned something I wanted to keep" is usually a regular bug or feature request, unless the item is documented as doing exactly that.

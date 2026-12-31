@@ -3,9 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.3.0] - 2026-12-31
 
 ### Added
+- **Doctor security status (read-only)**: Doctor has a fourth view, **Security**, and `broom doctor [--json]` now carries a `security` block. Windows reads Defender / registered antivirus state (real-time protection, signature age and update time, last quick/full scan) and firewall profiles from the existing batched query; macOS reports Gatekeeper (`spctl`), XProtect version and install date (`pkgutil`) and the application firewall; Linux reports the firewall (ufw, firewalld, nftables, iptables) and optional ClamAV (version, signature database age). Nothing is changed, repaired or downloaded.
+- **Install catalog (winutil list)**: Uninstall → **Install** and `broom install [APP] [--yes] [--json]` browse winutil's MIT app catalogue (embedded `applications.json`, 236 apps) with package ids for winget (Windows), Homebrew (macOS) and flatpak/apt (Linux). A preview shows description, homepage, package manager, exact command and whether admin rights are needed. No network access before the confirmation dialog or `--yes`; `broom install` is never auto-elevated, winget/brew/flatpak run as the current user and apt runs `sudo` visibly in the terminal. Dry run only prints the command.
+- **Stubborn uninstallers**: uninstall jobs now stop waiting after a timeout (5 minutes silent, 15 minutes wizard) and never kill a running uninstaller. After the process exits Broom checks again (up to 60 seconds) whether the program is gone. If a silent uninstall finishes with the program still installed and a vendor uninstaller is registered, the Uninstall tab offers the vendor wizard (`w`); a timeout reports that the uninstaller may still be open.
 - **Developer & project info**: `broom about [--json]` and an "About the developer" block in Backups → About & credits, with education, work and approach as given by the author. The About view is now scrollable and also has **About Broom** (version, platform, license, repository, data/log paths), **Third-party notices**, the direct Rust crate licenses and the full MIT license text; `broom about --json` adds `description`, `platform`, `third_party` and `crates`.
 - **Settings & effects**: Backups → Settings and `broom settings [KEY on|off] [--json]` toggle `animations`, `confetti` and `mouse`, saved in `data_dir/settings.json` (atomic write, defaults on missing/corrupt file, dry-run aware). While a job runs the status line shows an animated ASCII broom with dust; after a clean or Quick Free Up that freed space a deterministic ~1.8 s confetti burst plays over the body. Both are pure functions of the TUI tick (no extra thread, no new crate).
 - **Offline update pipeline test**: the whole self-update runs against a local `file://` fake release (download, SHA-256 checksum, archive extraction, swap) plus failure cases: checksum mismatch, failed attestation, missing checksum entry, missing asset, archive without the binary, unsafe tag. Failure tests assert the old binary stays untouched, no staging files remain and attestation is not reached after a bad checksum.
@@ -18,11 +21,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Tests for About, update version/hash/checksum/asset/swap logic, report redaction and rendering, quarantine listing/restore/purge, tweak profiles, failed-undo journal safety and the sysctl key helper.
 
 ### Changed
+- Uninstall has three views now: Programs, Startup and Install. Doctor has four views: Findings, Repair, Hardware and Security.
+- `broom doctor` (text and JSON), `broom report` (via the doctor scan) and the Doctor tab show the read-only security status; `broom doctor --json` adds `security` with the platform fields that exist.
 - Backups folder listing and label formatting moved from the TUI into `src/backups.rs` and are shared with the CLI.
 - Backups has five views now: Tweak journal, Registry backups, Quarantine, Settings, About & credits.
 - `broom report` runs one `sanitize()` pass over the finished report, so the data folder path, OS strings, findings, machine fields and log lines are all redacted consistently (including case and slash variants on Windows/macOS).
-- CI smoke tests now cover `about`, `report`, `backups list`, `settings` (read and write in a temp data dir), `tweaks export`/`import`, the About view snapshot and the Settings view snapshot (all offline).
-- README documents updates and their failure behavior, verification, the new commands, settings/effects, quarantine sizes, the expanded About view and the engineering docs.
+- CI smoke tests now cover `about`, `report`, `backups list`, `settings` (read and write in a temp data dir), `tweaks export`/`import`, `install` (catalog list and preview, offline), the `security` block of `doctor --json`, the About, Settings, Install and Security view snapshots.
+- README documents updates and their failure behavior, verification, the new commands, install catalog, security status, uninstaller timeout/wizard fallback, settings/effects, quarantine sizes, the expanded About view and the engineering docs.
+- Tests for doctor security parsing (last scan selection, `pkgutil`, Gatekeeper firewall output, ClamAV version, signature age, Linux firewall decision, status rows), install catalog/plan matrices (winget incl. msstore source, brew cask/formula, flatpak preference, apt fallback, missing managers, cross-mapping keys), and uninstall timeouts (`wait_with_timeout`, `run_captured_timeout`, wizard fallback rules).
 
 ### Fixed
 - Updater verification failure mode: a checksum mismatch or failed attestation now aborts before extraction or swap, deletes the temp download and leaves the installed binary untouched (covered by the new pipeline tests). The attestation check is pinned to the release workflow (`--signer-workflow`) and uses `gh auth status --hostname github.com`, so a signed-in user is not silently downgraded to "skipped". On Windows the locked running `broom.exe` is staged and swapped by a hidden helper after Broom exits instead of failing on rename.
@@ -102,7 +108,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/philppplik/broom/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/philppplik/broom/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/philppplik/broom/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/philppplik/broom/compare/v1.0.0...v2.0.0

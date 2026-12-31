@@ -79,6 +79,40 @@ pub fn hardware() -> Hardware {
     hw
 }
 
+/// Read-only security snapshot: Gatekeeper, XProtect and the application firewall.
+pub fn security() -> super::SecurityStatus {
+    let gk_out = util::run("spctl", &["--status"]).unwrap_or_default();
+    let gatekeeper = if gk_out.trim().is_empty() { None } else { Some(!gk_out.to_lowercase().contains("disabled")) };
+    let mut version = None;
+    let mut updated = None;
+    for pkg in ["com.apple.pkg.XProtectPlistConfigData", "com.apple.pkg.XProtectPayloads"] {
+        let out = util::run("pkgutil", &["--pkg-info", pkg]).unwrap_or_default();
+        let (v, u) = super::parse_pkg_info(&out);
+        if v.is_some() || u.is_some() {
+            version = v;
+            updated = u;
+            break;
+        }
+    }
+    let fw_out = util::run("/usr/libexec/ApplicationFirewall/socketfilterfw", &["--getglobalstate"]).unwrap_or_default();
+    let firewall_active = super::macos_firewall_state(&fw_out);
+    let firewall = match firewall_active {
+        Some(true) => Some("on (application firewall)".into()),
+        Some(false) => Some("off (application firewall)".into()),
+        None => None,
+    };
+    super::SecurityStatus {
+        source: "macOS Gatekeeper & XProtect".into(),
+        antivirus: Some("XProtect (built in)".into()),
+        firewall,
+        firewall_active,
+        gatekeeper,
+        xprotect: version,
+        xprotect_updated: updated,
+        ..Default::default()
+    }
+}
+
 pub fn findings(hw: &Hardware) -> Vec<Finding> {
     let mut v = Vec::new();
     let fv = util::run("fdesetup", &["status"]).unwrap_or_default();

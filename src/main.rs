@@ -8,6 +8,7 @@ mod about;
 mod backups;
 mod clean;
 mod doctor;
+mod install;
 mod quick;
 mod report;
 mod settings;
@@ -161,6 +162,17 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Browse and install popular apps with winget, brew, flatpak or apt.
+    /// Without an app: list the catalog. With an app: show the exact command (preview).
+    Install {
+        /// Catalog key or name, e.g. `firefox` or `7zip`
+        app: Option<String>,
+        /// Run the shown install command (needs internet; preview only without this)
+        #[arg(long)]
+        yes: bool,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -225,6 +237,7 @@ fn main() {
             | Some(Command::About { .. })
             | Some(Command::Report { .. })
             | Some(Command::Settings { .. })
+            | Some(Command::Install { yes: false, .. })
             | Some(Command::Update { yes: false, .. })
             | Some(Command::Backups { action: BackupCmd::List { .. } })
             | Some(Command::Tweaks { action: None })
@@ -235,7 +248,8 @@ fn main() {
             | Some(Command::Memory { free: false, .. })
     ) || matches!(&cli.cmd, Some(Command::Clean { yes: false, .. }));
     #[cfg(windows)]
-    if !cli.no_elevate && !read_only && !util::is_admin() {
+    // `broom install` never elevates silently: winget runs as the current user and shows its own UAC prompt if needed.
+    if !cli.no_elevate && !read_only && !matches!(cli.cmd, Some(Command::Install { .. })) && !util::is_admin() {
         if util::relaunch_elevated() {
             return;
         }
@@ -299,6 +313,18 @@ fn main() {
                 for f in &r.findings {
                     println!("[{:<8}] {:<12} {}\n{:>24}{}", f.severity.label(), f.area, f.title, "", f.detail);
                 }
+                let rows = r.security.rows();
+                if !rows.is_empty() {
+                    println!("\nSecurity status ({})", r.security.source);
+                    for row in &rows {
+                        let tag = match row.ok {
+                            Some(true) => "ok",
+                            Some(false) => "!!",
+                            None => "--",
+                        };
+                        println!("[{tag:<2}] {:<18} {}", row.label, row.value);
+                    }
+                }
                 println!("\nHealth score: {} / 100", r.score);
             }
             0
@@ -321,6 +347,7 @@ fn main() {
         Some(Command::Report { out, json }) => cmd_report(out, json),
         Some(Command::Backups { action }) => cmd_backups(action),
         Some(Command::Settings { key, value, json }) => cmd_settings(key, value, json),
+        Some(Command::Install { app, yes, json }) => cmd_install(app, yes, json),
     };
     util::log("=== exit");
     std::process::exit(code);
@@ -774,6 +801,102 @@ fn cmd_update(yes: bool, json: bool) -> i32 {
                 println!("{}", serde_json::json!({"ok": false, "error": e}));
             } else {
                 eprintln!("Update failed: {e}");
+            }
+            1
+        }
+    }
+}
+
+fn offer_json(o: &install::Offer) -> serde_json::Value {
+    serde_json::json!({
+        "key": o.app.key,
+        "name": o.app.name,
+        "category": o.app.category,
+        "description": o.app.description,
+        "homepage": o.app.homepage,
+        "foss": o.app.foss,
+        "manager": o.plan.as_ref().map(|p| p.manager),
+        "command": o.plan.as_ref().map(|p| p.display()),
+        "needs_admin": o.plan.as_ref().map(|p| p.needs_admin),
+        "available": o.plan.is_some(),
+        "reason": o.reason,
+    })
+}
+
+fn cmd_install(app: Option<String>, yes: bool, json: bool) -> i32 {
+    let offers = install::offered();
+    let Some(q) = app else {
+        if json {
+            let v: Vec<serde_json::Value> = offers.iter().map(offer_json).collect();
+            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        } else {
+            for o in &offers {
+                let (how, cmd) = match &o.plan {
+                    Some(p) => (p.manager.to_string(), p.display()),
+                    None => ("-".to_string(), o.reason.clone()),
+                };
+                println!("{:<14} {:<26} {:<9} {}", o.app.key, util::ellipsize(&o.app.name, 25), how, util::ellipsize(&cmd, 70));
+            }
+            println!("\n{} apps for this platform. Preview one with `broom install KEY`; add --yes to install it.", offers.len());
+        }
+        return 0;
+    };
+    let Some(o) = install::find(&offers, &q) else {
+        if json {
+            println!("{}", serde_json::json!({"ok": false, "error": format!("unknown app '{q}'")}));
+        } else {
+            eprintln!("unknown app '{q}' - run `broom install` to see the catalog for this platform");
+        }
+        return 2;
+    };
+    if !yes {
+        if json {
+            println!("{}", serde_json::to_string_pretty(&offer_json(o)).unwrap_or_default());
+        } else {
+            println!("{}  ({}, {})", o.app.name, o.app.category, if o.app.foss { "open source" } else { "proprietary" });
+            if !o.app.description.is_empty() {
+                println!("{}", o.app.description);
+            }
+            if !o.app.homepage.is_empty() {
+                println!("Homepage: {}", o.app.homepage);
+            }
+            match &o.plan {
+                Some(p) => {
+                    println!("Manager: {}", p.manager);
+                    println!("Command: {}", p.display());
+                    println!("{}", p.note);
+                    println!("\nPreview only - no network yet. Add --yes to run this command.");
+                }
+                None => println!("Not available here: {}", o.reason),
+            }
+        }
+        return 0;
+    }
+    let Some(plan) = &o.plan else {
+        if json {
+            println!("{}", serde_json::json!({"ok": false, "error": o.reason}));
+        } else {
+            eprintln!("{}: {}", o.app.name, o.reason);
+        }
+        return 2;
+    };
+    match install::run(plan) {
+        Ok(msg) => {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::json!({"ok": true, "dry_run": bfs::dry(), "app": o.app.key, "manager": plan.manager, "command": plan.display(), "result": msg})
+                );
+            } else {
+                println!("{msg}");
+            }
+            0
+        }
+        Err(e) => {
+            if json {
+                println!("{}", serde_json::json!({"ok": false, "app": o.app.key, "error": e}));
+            } else {
+                eprintln!("Install failed: {e}");
             }
             1
         }

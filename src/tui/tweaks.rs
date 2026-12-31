@@ -643,7 +643,7 @@ impl Tab for TweaksTab {
         Cmd::None
     }
 
-    fn confirmed(&mut self, tag: u32, _ctx: &mut Ctx) {
+    fn confirmed(&mut self, tag: u32, _ctx: &mut Ctx) -> Cmd {
         match tag {
             TAG_APPLY => {
                 let p = std::mem::take(&mut self.pending);
@@ -672,6 +672,7 @@ impl Tab for TweaksTab {
             }
             _ => {}
         }
+        Cmd::None
     }
 
     fn click(&mut self, _c: u16, row: u16) {

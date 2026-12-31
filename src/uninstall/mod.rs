@@ -16,6 +16,7 @@ mod windows;
 
 use crate::util::{self, fs as bfs};
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub enum Kind {
@@ -137,7 +138,7 @@ fn mark_running(v: &mut [Program]) {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum UninstallMode {
     /// Silent where a silent command is known, else the program's own wizard.
     Auto,
@@ -145,21 +146,161 @@ pub enum UninstallMode {
     Interactive,
 }
 
-/// Run the uninstaller. Blocks until it finished (or a timeout). Returns a human-readable result.
-pub fn uninstall(p: &Program, mode: UninstallMode) -> Result<String, String> {
+/// How long Broom waits for an uninstaller. Silent runs get 5 minutes, wizard runs 15.
+/// On timeout Broom stops waiting and never force-closes the uninstaller process.
+pub const SILENT_TIMEOUT_SECS: u64 = 300;
+pub const WIZARD_TIMEOUT_SECS: u64 = 900;
+/// After the uninstaller exits, how long Broom waits for the entry to disappear
+/// (many uninstallers relaunch themselves from %TEMP% and exit early).
+pub const POST_CHECK_SECS: u64 = 60;
+
+pub fn timeout_for(mode: &UninstallMode) -> Duration {
+    Duration::from_secs(match mode {
+        UninstallMode::Auto => SILENT_TIMEOUT_SECS,
+        UninstallMode::Interactive => WIZARD_TIMEOUT_SECS,
+    })
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+pub enum UninstallStatus {
+    Removed,
+    /// The uninstaller finished, but the program is still in the installed list.
+    StillInstalled,
+    /// The uninstaller did not finish in time. Broom left it running.
+    TimedOut,
+    Failed,
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct UninstallReport {
+    pub status: UninstallStatus,
+    pub message: String,
+    /// The silent attempt ended with the program still installed, so the vendor wizard is worth a try.
+    pub wizard_available: bool,
+}
+
+impl UninstallReport {
+    pub fn removed(msg: impl Into<String>) -> Self {
+        UninstallReport { status: UninstallStatus::Removed, message: msg.into(), wizard_available: false }
+    }
+    pub fn still(msg: impl Into<String>) -> Self {
+        UninstallReport { status: UninstallStatus::StillInstalled, message: msg.into(), wizard_available: false }
+    }
+    pub fn timed_out(msg: impl Into<String>) -> Self {
+        UninstallReport { status: UninstallStatus::TimedOut, message: msg.into(), wizard_available: false }
+    }
+    pub fn failed(msg: impl Into<String>) -> Self {
+        UninstallReport { status: UninstallStatus::Failed, message: msg.into(), wizard_available: false }
+    }
+    pub fn ok(&self) -> bool {
+        self.status == UninstallStatus::Removed
+    }
+}
+
+/// Offer the vendor wizard only after a silent attempt finished with the program still installed.
+pub fn wizard_fallback(mode: &UninstallMode, p: &Program, status: UninstallStatus) -> bool {
+    matches!(mode, UninstallMode::Auto)
+        && status == UninstallStatus::StillInstalled
+        && !p.protected
+        && p.quiet_cmd.is_some()
+        && p.uninstall_cmd.is_some()
+}
+
+/// Run the uninstaller. Waits until it finishes or the timeout is reached, then checks
+/// whether the program is really gone. A running uninstaller is never killed.
+pub fn uninstall(p: &Program, mode: UninstallMode) -> UninstallReport {
     if p.protected {
-        return Err("protected system component".into());
+        return UninstallReport::failed("protected system component");
     }
     if bfs::dry() {
-        return Ok("dry run".into());
+        return UninstallReport::removed("dry run");
     }
     util::log(format!("uninstall {} {} [{:?}] {:?}", p.name, p.version, p.kind, mode));
+    #[allow(unused_mut)]
+    let mut r: UninstallReport = {
+        #[cfg(windows)]
+        {
+            windows::uninstall(p, mode)
+        }
+        #[cfg(target_os = "macos")]
+        {
+            macos::uninstall(p, mode)
+        }
+        #[cfg(target_os = "linux")]
+        {
+            linux::uninstall(p, mode)
+        }
+    };
+    r.wizard_available = wizard_fallback(&mode, p, r.status);
+    r
+}
+
+/// Wait for a child process, but only up to `timeout`. Returns Ok(None) on timeout without
+/// touching the process (no kill: a half-killed uninstaller can break licenses and leave files).
+pub fn wait_with_timeout(child: &mut std::process::Child, timeout: Duration) -> Result<Option<std::process::ExitStatus>, String> {
+    let start = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(s)) => return Ok(Some(s)),
+            Ok(None) if start.elapsed() >= timeout => return Ok(None),
+            Ok(None) => std::thread::sleep(Duration::from_millis(100)),
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+}
+
+/// Poll the installed list until the program is gone or `secs` passed. Returns true when gone.
+pub fn wait_gone(p: &Program, secs: u64) -> bool {
+    let start = Instant::now();
+    loop {
+        if !still_installed(p) {
+            return true;
+        }
+        if start.elapsed() >= Duration::from_secs(secs) {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
+/// Run a command and capture stdout/stderr, but stop waiting after `timeout`.
+/// Returns Ok((None, "")) on timeout and leaves the command running.
+pub fn run_captured_timeout(program: &str, args: &[&str], timeout: Duration) -> Result<(Option<i32>, String), String> {
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+    let mut cmd = Command::new(program);
+    cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]
-    return windows::uninstall(p, mode);
-    #[cfg(target_os = "macos")]
-    return macos::uninstall(p, mode);
-    #[cfg(target_os = "linux")]
-    return linux::uninstall(p, mode);
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let mut child = cmd.spawn().map_err(|e| format!("could not start {program}: {e}"))?;
+    let mut out_pipe = child.stdout.take();
+    let mut err_pipe = child.stderr.take();
+    let out_t = std::thread::spawn(move || {
+        let mut b = Vec::new();
+        if let Some(p) = out_pipe.as_mut() {
+            let _ = p.read_to_end(&mut b);
+        }
+        b
+    });
+    let err_t = std::thread::spawn(move || {
+        let mut b = Vec::new();
+        if let Some(p) = err_pipe.as_mut() {
+            let _ = p.read_to_end(&mut b);
+        }
+        b
+    });
+    let code = match wait_with_timeout(&mut child, timeout)? {
+        Some(st) => Some(st.code().unwrap_or(-1)),
+        None => return Ok((None, String::new())),
+    };
+    let out = out_t.join().unwrap_or_default();
+    let err = err_t.join().unwrap_or_default();
+    let mut s = String::from_utf8_lossy(&out).into_owned();
+    s.push_str(&String::from_utf8_lossy(&err));
+    Ok((code, s))
 }
 
 /// Is the program gone after uninstalling?
@@ -400,11 +541,103 @@ pub(crate) fn folder_leftovers(p: &Program, others: &[&Program], roots: &[PathBu
 
 #[cfg(test)]
 mod tests {
-    use super::norm_name;
+    use super::*;
+
+    fn sample(quiet: bool, uninstall: bool) -> Program {
+        Program {
+            id: "test".into(),
+            name: "Test App".into(),
+            version: "1.0".into(),
+            publisher: "Test".into(),
+            kind: Kind::Program,
+            size: 0,
+            measured: false,
+            installed: String::new(),
+            location: None,
+            uninstall_cmd: uninstall.then(|| "uninstall.exe".to_string()),
+            quiet_cmd: quiet.then(|| "uninstall.exe /S".to_string()),
+            reg_key: None,
+            protected: false,
+            running: false,
+        }
+    }
+
     #[test]
     fn names() {
         assert_eq!(norm_name("Mozilla Firefox (x64 en-US)"), norm_name("Mozilla Firefox"));
         assert_eq!(norm_name("7-Zip 24.08 (x64)"), "7zip");
         assert_eq!(norm_name("Discord Inc."), "discord");
+    }
+
+    #[test]
+    fn timeouts_and_wizard_fallback_rules() {
+        assert!(timeout_for(&UninstallMode::Auto) < timeout_for(&UninstallMode::Interactive));
+        assert_eq!(timeout_for(&UninstallMode::Auto).as_secs(), SILENT_TIMEOUT_SECS);
+        let p = sample(true, true);
+        assert!(wizard_fallback(&UninstallMode::Auto, &p, UninstallStatus::StillInstalled));
+        // no silent command means Auto already used the wizard
+        assert!(!wizard_fallback(&UninstallMode::Auto, &sample(false, true), UninstallStatus::StillInstalled));
+        // no wizard registered -> nothing to offer
+        assert!(!wizard_fallback(&UninstallMode::Auto, &sample(true, false), UninstallStatus::StillInstalled));
+        // timeout: the old uninstaller may still run, do not start a second one
+        assert!(!wizard_fallback(&UninstallMode::Auto, &p, UninstallStatus::TimedOut));
+        assert!(!wizard_fallback(&UninstallMode::Interactive, &p, UninstallStatus::StillInstalled));
+        let mut prot = sample(true, true);
+        prot.protected = true;
+        assert!(!wizard_fallback(&UninstallMode::Auto, &prot, UninstallStatus::StillInstalled));
+        assert!(UninstallReport::removed("ok").ok());
+        assert!(!UninstallReport::still("x").ok());
+        assert!(!UninstallReport::timed_out("x").ok());
+    }
+
+    fn fast_cmd() -> (&'static str, &'static [&'static str]) {
+        if cfg!(windows) {
+            ("cmd.exe", &["/C", "exit", "0"])
+        } else {
+            ("sh", &["-c", "exit 0"])
+        }
+    }
+
+    fn slow_cmd() -> (&'static str, &'static [&'static str]) {
+        if cfg!(windows) {
+            ("cmd.exe", &["/C", "ping", "-n", "2", "127.0.0.1"])
+        } else {
+            ("sh", &["-c", "sleep 0.6"])
+        }
+    }
+
+    #[test]
+    fn wait_with_timeout_returns_fast_exit_status() {
+        let (prog, args) = fast_cmd();
+        let mut child = std::process::Command::new(prog).args(args).spawn().expect("spawn fast child");
+        let st = wait_with_timeout(&mut child, Duration::from_secs(5)).unwrap();
+        assert_eq!(st.and_then(|s| s.code()), Some(0));
+    }
+
+    #[test]
+    fn wait_with_timeout_leaves_slow_child_running() {
+        let (prog, args) = slow_cmd();
+        let mut child = std::process::Command::new(prog).args(args).spawn().expect("spawn slow child");
+        let start = Instant::now();
+        let st = wait_with_timeout(&mut child, Duration::from_millis(120)).unwrap();
+        assert!(st.is_none(), "slow child must time out");
+        assert!(start.elapsed() < Duration::from_millis(900), "timeout returned too late");
+        // still running (not killed) right after the timeout
+        assert!(child.try_wait().unwrap().is_none(), "timed-out child must not be killed");
+        let _ = child.wait();
+    }
+
+    #[test]
+    fn captured_timeout_reads_output_and_times_out() {
+        let (prog, args) = fast_cmd();
+        let (code, out) = run_captured_timeout(prog, args, Duration::from_secs(5)).unwrap();
+        assert_eq!(code, Some(0));
+        assert!(out.is_empty());
+        let (prog, args) = slow_cmd();
+        let start = Instant::now();
+        let (code, _) = run_captured_timeout(prog, args, Duration::from_millis(120)).unwrap();
+        assert!(code.is_none(), "slow command must time out");
+        assert!(start.elapsed() < Duration::from_millis(900));
+        std::thread::sleep(Duration::from_millis(700));
     }
 }

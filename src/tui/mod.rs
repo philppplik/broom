@@ -138,7 +138,9 @@ pub trait Tab {
     fn key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> Cmd;
     fn tick(&mut self, _ctx: &mut Ctx) {}
     fn hints(&self) -> Vec<(&'static str, &'static str)>;
-    fn confirmed(&mut self, _tag: u32, _ctx: &mut Ctx) {}
+    fn confirmed(&mut self, _tag: u32, _ctx: &mut Ctx) -> Cmd {
+        Cmd::None
+    }
     /// Called when the tab becomes visible.
     fn activate(&mut self, _ctx: &mut Ctx) {}
     fn busy(&self, _tick: usize) -> Option<String> {
@@ -292,7 +294,7 @@ pub fn run(start_tab: usize) -> anyhow::Result<()> {
                                 let _ = crossterm::execute!(std::io::stdout(), EnableMouseCapture);
                             }
                             let a = app.active;
-                            app.tabs[a].confirmed(fg.1, &mut app.ctx);
+                            let _ = app.tabs[a].confirmed(fg.1, &mut app.ctx);
                         }
                     }
                     Event::Mouse(m) => app.on_mouse(m.kind, m.column, m.row),
@@ -340,7 +342,10 @@ impl App {
                 Modal::Confirm(tab, c) => match k.code {
                     KeyCode::Char('y') | KeyCode::Char('Y') | KeyCode::Enter => {
                         let tag = c.tag;
-                        self.tabs[tab].confirmed(tag, &mut self.ctx);
+                        match self.tabs[tab].confirmed(tag, &mut self.ctx) {
+                            Cmd::Foreground(fg, t) => return Some((fg, t)),
+                            _ => {}
+                        }
                     }
                     KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc | KeyCode::Char('q') => {}
                     _ => self.modal = Some(Modal::Confirm(tab, c)),

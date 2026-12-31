@@ -34,9 +34,9 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 |---|---|---|
 | ⚡ | **Free up** | **Quick Free Up** cleans the Quick-tier junk and releases reclaimable RAM in one key. **Memory** shows RAM use and the top memory consumers, and frees cached/standby memory without closing apps. Dry-run aware. |
 | 🧹 | **Clean** | 40 Windows / 20 macOS / 17 Linux cleaning items: temp & update caches, Windows.old, WinSxS, browser & Electron app caches, GPU shader caches, package-manager caches, **stale build output in your projects**, Docker cache, registry leftovers. Read-only analysis first. |
-| 🗑️ | **Uninstall** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe, then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager**. |
+| 🗑️ | **Uninstall** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe with a **timeout** (never force-closes an uninstaller), a post-check, and the **vendor wizard** as fallback when the program is still installed. Then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager** and an **Install** view: winutil's MIT app catalogue with winget/Homebrew/flatpak/apt, preview per entry and network only after your confirmation. |
 | 🎛️ | **Tweaks** | 118 Windows tweaks (71 from winutil's catalog incl. 9 optional Windows features + 47 of Broom's own for privacy, gaming, performance, Explorer, services, network, power), presets, **Debloat** for preinstalled apps, a **DNS manager** that benchmarks resolvers from your PC. macOS and Linux tweaks too. **Undo restores the exact previous value** (80 of 118 tweaks; the rest use their undo script or are marked as one-way). |
-| 🩺 | **Doctor** | Knows your hardware (laptop vs. desktop, GPU vendor, SSD/HDD/NVMe, RAM speed vs. rating, battery wear, TPM, Secure Boot…) and checks ~40 things: blue screens, disk errors, driver problems, pending restarts, security gaps. Hardware-aware recommendations with one-key fixes, plus a **repair toolbox** (SFC, DISM, network & Windows Update reset, …). |
+| 🩺 | **Doctor** | Knows your hardware (laptop vs. desktop, GPU vendor, SSD/HDD/NVMe, RAM speed vs. rating, battery wear, TPM, Secure Boot…) and checks ~40 things: blue screens, disk errors, driver problems, pending restarts, security gaps. A read-only **Security status** view shows Defender/AV state, signature age and last scan (Windows), Gatekeeper/XProtect (macOS) and firewall/ClamAV (Linux). Hardware-aware recommendations with one-key fixes, plus a **repair toolbox** (SFC, DISM, network & Windows Update reset, …). |
 | 🛟 | **Backups** | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge), settings for effects and mouse, and About & credits (About Broom, the developer, third-party notices and the MIT license). The same quarantine sets can be managed from a terminal with `broom backups`. |
 
 ## 📸 A quick tour
@@ -130,7 +130,7 @@ broom --dry-run       nothing is changed, everything is reported
 | Keys | |
 |---|---|
 | `1`–`7`, `Tab`, mouse click | switch tabs |
-| `←` `→` | switch views inside a tab (Programs ↔ Startup, Tweaks ↔ Debloat ↔ DNS, Findings ↔ Repair ↔ Hardware…) |
+| `←` `→` | switch views inside a tab (Programs ↔ Startup ↔ Install, Tweaks ↔ Debloat ↔ DNS, Findings ↔ Repair ↔ Hardware ↔ Security…) |
 | `↑` `↓` `PgUp` `PgDn`, mouse wheel | move |
 | `Space` | tick / untick |
 | `Enter` | the main action of the tab (analyze, apply, fix, restore…) |
@@ -171,6 +171,8 @@ Broom is aggressive about junk and conservative about everything else.
 | **Thread-safe dry run** | An analysis running in one tab can never turn a real job in another tab into a simulation, or vice versa. |
 | **Memory cleaning** | Only cached/standby pages of background apps are trimmed. No process is killed; the foreground app, system processes and personal data stay. Linux needs `sudo`, Windows purges the standby list as admin. |
 | **Verified updates** | `broom update --yes` accepts only tagged GitHub releases, checks the SHA-256 against `SHA256SUMS.txt`, verifies the build provenance attestation (pinned to the release workflow) when `gh` is signed in to github.com, and only then extracts and swaps the binary. Any verification failure aborts, deletes the download and leaves the installed binary untouched. On Windows the locked running `.exe` is replaced right after Broom exits. |
+| **Uninstaller stays alive** | Broom waits for an uninstaller (5 min silent, 15 min wizard) and never force-closes it: a half-killed uninstall can break license deactivation and leave junk. After the exit it checks again whether the program is gone; if a silent uninstall did not finish, the Uninstall tab offers the vendor wizard (`w`). |
+| **Installs only after you confirm** | `broom install` lists the catalogue offline. Nothing is downloaded before the confirmation dialog (TUI) or `--yes` (CLI). Broom never elevates itself for installs: winget/Homebrew/flatpak run as the current user; apt runs `sudo` visibly in the terminal. The exact command is shown before you confirm. |
 | **Redacted reports** | `broom report` builds an issue-ready summary locally and removes your home folder, data folder path, user name and computer name (also inside log lines) before printing. Nothing is uploaded. |
 | **Logs** | Everything is logged to the data folder (`%ProgramData%\Broom`, `~/Library/Application Support/Broom`, `~/.local/share/broom`). |
 
@@ -197,6 +199,10 @@ broom update                          # check for a newer release (no download)
 broom update --yes                    # download, verify (SHA-256 + attestation) and install
 broom settings                        # show effects and mouse settings
 broom settings confetti off           # change one setting (dry-run aware, --json for machines)
+broom install                         # browse the app catalogue for this platform (offline)
+broom install firefox                 # preview: description, manager, exact command (no network)
+broom install firefox --yes           # run the shown install command (needs internet)
+broom doctor --json                   # includes the read-only "security" status block
 broom about                           # project, licenses, credits and developer details (--json for machines)
 broom report                          # issue-ready markdown, home folder and host redacted
 broom report --out report.md          # save the report to a file (--json for JSON)
@@ -265,7 +271,7 @@ Yes — Broom is developed on a Windows 11 ARM64 laptop and ships native ARM64 b
 
 <details><summary><b>Does it phone home?</b></summary>
 
-No. There is no telemetry and no background traffic. Network use only happens when you start it: the DNS benchmark (queries to the providers listed), `broom update` (release metadata, and with `--yes` the release files), and the package downloads Windows/winget make when you reinstall a removed Store app.
+No. There is no telemetry and no background traffic. Network use only happens when you start it: the DNS benchmark (queries to the providers listed), `broom update` (release metadata, and with `--yes` the release files), `broom install APP --yes` (or a confirmed install in the TUI: winget/brew/flatpak/apt download the chosen package), and the package downloads Windows/winget make when you reinstall a removed Store app. `broom install` without an app or `--yes` is fully offline.
 </details>
 
 <details><summary><b>Where did the PowerShell version go?</b></summary>
@@ -279,6 +285,7 @@ Broom 1.x lives on in [`legacy/`](legacy/) and its [v1.0.0 release](https://gith
 src/
   clean/       cleaning catalog per OS + shared browser/app/developer items
   quick.rs     Quick Free Up: Quick-tier clean + RAM release
+  install.rs   app catalogue (winutil applications.json) and install plans for winget/brew/flatpak/apt
   about.rs     developer facts (`broom about`, About view)
   backups.rs   quarantine and backup folders (Backups tab + `broom backups`)
   report.rs    redacted support report (`broom report`)
@@ -301,7 +308,7 @@ docs/          reference docs, screenshots and engineering notes
 - [docs/ENGINEERING.md](docs/ENGINEERING.md) — how features were chosen, decision records, technical reference, update verification and its failure modes, settings/effects, test strategy and release engineering
 - [docs/CLEAN.md](docs/CLEAN.md) — cleaning items, tiers and risks
 - [docs/TWEAKS.md](docs/TWEAKS.md) — tweak catalog and undo classes
-- [docs/DOCTOR.md](docs/DOCTOR.md) — health checks and repair actions
+- [docs/DOCTOR.md](docs/DOCTOR.md) — health checks, read-only security status and repair actions
 
 ## 👤 About the developer
 
@@ -323,7 +330,7 @@ Bug reports, new cleaning items and tweaks are very welcome — see [CONTRIBUTIN
 
 Broom stands on the shoulders of these projects — please star them:
 
-- **[winutil](https://github.com/ChrisTitusTech/winutil)** by Chris Titus Tech (MIT) — Broom embeds its tweak, feature, app and DNS catalogs unmodified.
+- **[winutil](https://github.com/ChrisTitusTech/winutil)** by Chris Titus Tech (MIT) — Broom embeds its tweak, feature, debloat, DNS and install catalogs unmodified.
 - **[Bulk Crap Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller)** by Marcin Szeniak (Apache-2.0) and **[Prune](https://github.com/jimman0I/prune)** by jimman0I (MIT) — the uninstaller follows their approach to silent uninstalls, leftover detection and quarantine.
 - **[Optimizer](https://github.com/hellzerg/optimizer)** (hellzerg), **[Sparkle](https://github.com/thedogecraft/sparkle)** (thedogecraft), **[ReviOS Playbook](https://github.com/meetrevision/playbook)** (Revision), **[Slate](https://github.com/QuiteAFancyEmerald/Slate-Desktop-for-Windows-11)** (QuiteAFancyEmerald) and **[MangoDisk](https://github.com/harry0703/MangoDisk)** (harry0703) — their feature sets inspired Broom's own tweaks, DNS benchmark, repair tools, memory cleanup and developer cleanup. These are GPL/CC-BY-SA, so no code was copied.
 

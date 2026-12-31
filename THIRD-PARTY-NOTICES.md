@@ -7,9 +7,11 @@ This file lists exactly what comes from where.
 
 ### winutil - Chris Titus Tech / CT Tech Group LLC - MIT
 
-The files in [`third_party/winutil/`](third_party/winutil/) (`tweaks.json`, `feature.json`, `appx.json`, `dns.json`, `preset.json`)
+The files in [`third_party/winutil/`](third_party/winutil/) (`tweaks.json`, `feature.json`, `appx.json`, `dns.json`, `preset.json`, `applications.json`)
 are copied unmodified from https://github.com/ChrisTitusTech/winutil (commit noted in `third_party/winutil/SOURCE.txt`).
 Broom compiles them into the binary and interprets them with its own code (`src/tweaks/winutil.rs`, `debloat.rs`, `dns.rs`).
+`applications.json` is used as catalogue data only by `src/install.rs`; its winget ids come from winutil,
+while the macOS/Linux package ids in that file are Broom's own mapping table.
 
 ```
 MIT License

@@ -462,9 +462,9 @@ impl Tab for FreeUpTab {
         Cmd::None
     }
 
-    fn confirmed(&mut self, tag: u32, _ctx: &mut Ctx) {
+    fn confirmed(&mut self, tag: u32, _ctx: &mut Ctx) -> Cmd {
         if self.job.is_some() {
-            return;
+            return Cmd::None;
         }
         match tag {
             TAG_QUICK => {
@@ -482,6 +482,7 @@ impl Tab for FreeUpTab {
             }
             _ => {}
         }
+        Cmd::None
     }
 
     fn click(&mut self, _c: u16, row: u16) {

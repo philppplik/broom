@@ -18,7 +18,8 @@ then `cargo check --target <triple>`.
 Look at any screen without a terminal: `cargo run -- --dry-run snapshot --tab tweaks --keys "Right,b"`.
 
 New commands to try locally (all read-only or dry-run): `cargo run -- about`, `cargo run -- report`,
-`cargo run -- backups list`, `cargo run -- settings`, `cargo run -- tweaks export --out /tmp/profile.json`,
+`cargo run -- backups list`, `cargo run -- settings`, `cargo run -- install`, `cargo run -- install firefox`,
+`cargo run -- tweaks export --out /tmp/profile.json`,
 and `cargo run -- update` (one metadata request to GitHub; `--yes` installs an update and is only for
 release testing). `cargo test -- --test-threads=1` also runs the offline update pipeline test: it
 builds a fake release archive in the temp folder (zip via PowerShell on Windows, tar.gz on
@@ -70,7 +71,9 @@ for free. A PowerShell or command op makes the tweak "Script" or "None" undo - a
 ## Before opening a PR
 
 - `cargo fmt --check`, `cargo clippy`, `cargo test -- --test-threads=1`
-- Keep the smoke test offline and add new CLI commands there (`about`, `report`, `backups`, `settings`, `tweaks export/import` already are)
+- Keep the smoke test offline and add new CLI commands there (`about`, `report`, `backups`, `settings`, `install` list/preview, `tweaks export/import` already are)
+- Install catalogue data stays in `third_party/winutil/applications.json` (unmodified, pinned); new macOS/Linux package ids go into the `CROSS` table in `src/install.rs` and must exist as a winutil key (covered by a test)
+- Uninstaller jobs must keep the no-kill rule: timeouts only stop waiting, and the vendor wizard is offered only after a silent attempt with the program still installed
 - New TUI prefs go into `src/settings.rs`; effects live in `src/tui/fx.rs` and must stay deterministic functions of the tick (headless snapshots depend on it)
 - Run your change once with `--dry-run` and once for real in a VM or on a test machine
 - Update `docs/ENGINEERING.md` when a decision, guarantee or format changes
@@ -96,7 +99,7 @@ Maintainer checklist for a release `X.Y.Z`:
    into the `Security` section of the changelog.
 3. **Checks locally.** `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test -- --test-threads=1`,
    and a dry-run smoke test of every CLI command (`clean`, `freeup`, `memory`, `tweaks list`, `uninstall`, `doctor`,
-   `about`, `report`, `backups list`, `settings`, `tweaks export`/`import`). Cross-check other platforms with
+   `about`, `report`, `backups list`, `settings`, `install`, `install firefox`, `tweaks export`/`import`). Cross-check other platforms with
    `cargo check --target x86_64-unknown-linux-gnu` and `--target aarch64-apple-darwin`. Never run `broom update --yes`
    against a published release from a dev checkout unless you are specifically testing the update path.
 4. **Pull request.** Commit on a branch, open a PR, and wait until **CI** (format, tests on five platforms, clippy,

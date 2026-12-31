@@ -88,6 +88,64 @@ pub fn hardware() -> Hardware {
     hw
 }
 
+fn clamav_status() -> (Option<String>, Option<u64>) {
+    let installed = util::has_cmd("clamscan") || util::has_cmd("clamdscan");
+    if !installed {
+        return (Some("not installed".into()), None);
+    }
+    let out = if util::has_cmd("clamscan") {
+        util::run("clamscan", &["--version"]).unwrap_or_default()
+    } else {
+        util::run("clamdscan", &["--version"]).unwrap_or_default()
+    };
+    let version = super::parse_clamscan_version(&out);
+    // Newest signature database file in the standard ClamAV folder.
+    let mut newest: Option<std::time::SystemTime> = None;
+    let mut found = false;
+    for name in ["daily.cvd", "daily.cld", "main.cvd", "main.cld", "bytecode.cvd", "bytecode.cld"] {
+        let p = format!("/var/lib/clamav/{name}");
+        if let Ok(md) = std::fs::metadata(&p) {
+            found = true;
+            if let Ok(t) = md.modified() {
+                newest = Some(newest.map_or(t, |n| n.max(t)));
+            }
+        }
+    }
+    let age = newest.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+        super::db_age_days(d.as_secs() as i64, now)
+    });
+    let label = match (version, found) {
+        (Some(v), true) => format!("ClamAV {v}"),
+        (Some(v), false) => format!("ClamAV {v} · no signature database found"),
+        (None, _) => "installed".into(),
+    };
+    (Some(label), age)
+}
+
+fn firewall_status() -> (Option<bool>, Option<String>) {
+    let ufw = util::has_cmd("ufw").then(|| util::run("ufw", &["status"]).unwrap_or_default());
+    let firewalld = util::has_cmd("firewall-cmd").then(|| util::run("firewall-cmd", &["--state"]).unwrap_or_default());
+    let nft = util::has_cmd("nft").then(|| util::run("nft", &["list", "ruleset"]).unwrap_or_default());
+    let iptables = util::has_cmd("iptables").then(|| util::run("iptables", &["-S"]).unwrap_or_default());
+    let out = (ufw.as_deref(), firewalld.as_deref(), nft.as_deref(), iptables.as_deref());
+    super::linux_firewall_decision(out.0, out.1, out.2, out.3)
+}
+
+/// Read-only security snapshot: firewall and optional ClamAV.
+pub fn security() -> super::SecurityStatus {
+    let (firewall_active, firewall) = firewall_status();
+    let (clamav, clamav_db_age_days) = clamav_status();
+    super::SecurityStatus {
+        source: "Linux firewall & ClamAV".into(),
+        firewall,
+        firewall_active,
+        clamav,
+        clamav_db_age_days,
+        ..Default::default()
+    }
+}
+
 pub fn findings(hw: &Hardware) -> Vec<Finding> {
     let mut v = Vec::new();
     let failed = util::run("systemctl", &["--failed", "--no-legend", "--plain"]).unwrap_or_default();

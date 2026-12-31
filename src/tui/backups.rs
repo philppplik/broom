@@ -277,7 +277,7 @@ impl Tab for BackupsTab {
         Cmd::None
     }
 
-    fn confirmed(&mut self, tag: u32, ctx: &mut Ctx) {
+    fn confirmed(&mut self, tag: u32, ctx: &mut Ctx) -> Cmd {
         match tag {
             TAG_UNDO => {
                 if let Some(e) = self.journal.get(self.lists[0].sel).cloned() {
@@ -325,6 +325,7 @@ impl Tab for BackupsTab {
             _ => {}
         }
         self.reload();
+        Cmd::None
     }
 
     fn click(&mut self, _c: u16, row: u16) {

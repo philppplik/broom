@@ -84,6 +84,8 @@ jobs:
           "$B" --dry-run --no-elevate backups list --json > backups.json
           "$B" --no-elevate settings --json > settings.json
           BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate settings confetti off --json > settings_set.json
+          "$B" --no-elevate install --json > install_list.json
+          "$B" --no-elevate install firefox --json > install_offer.json
           PYTHON=$(command -v python3 || command -v python)
           ID=$("$PYTHON" -c "import json;print(json.load(open('tweaks.json'))[0]['id'])")
           "$B" --no-elevate tweaks export "$ID" > profile.json
@@ -96,6 +98,9 @@ jobs:
           assert len(json.load(open("tweaks.json"))) > 5, "tweaks"
           json.load(open("uninstall.json"))
           d = json.load(open("doctor.json")); assert "score" in d and d["hardware"]["cpu"], "doctor"
+          assert "security" in d and d["security"]["source"], "doctor security"
+          il = json.load(open("install_list.json")); assert len(il) > 5 and all("key" in x and "available" in x for x in il), "install list"
+          io = json.load(open("install_offer.json")); assert io["key"] == "firefox" and io["name"] and "manager" in io, "install preview"
           a = json.load(open("about.json")); assert a["author"]["name"] and a["author"]["github"], "about"
           r = json.load(open("report.json")); assert r["environment"]["version"] and "health" in r and "log_tail" in r, "report"
           b = json.load(open("backups.json")); assert isinstance(b, list), "backups"
@@ -118,6 +123,10 @@ jobs:
           grep -q "About Broom" snap-about.txt || { echo "About Broom section missing"; cat snap-about.txt; exit 1; }
           "$B" --dry-run --no-elevate snapshot --tab backups --keys Left,Left --width 140 --height 40 --wait 90 > snap-settings.txt
           grep -q "animations" snap-settings.txt || { echo "Settings view did not render"; cat snap-settings.txt; exit 1; }
+          "$B" --dry-run --no-elevate snapshot --tab uninstall --keys Right,Right --width 140 --height 40 --wait 90 > snap-install.txt
+          grep -q "Install ·" snap-install.txt || { echo "Install view did not render"; cat snap-install.txt; exit 1; }
+          "$B" --dry-run --no-elevate snapshot --tab doctor --keys Right,Right,Right --width 140 --height 40 --wait 90 > snap-security.txt
+          grep -q "Security status" snap-security.txt || { echo "Security view did not render"; cat snap-security.txt; exit 1; }
           cat snap-doctor.txt
 
   legacy:

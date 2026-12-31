@@ -27,6 +27,7 @@ pub struct DoctorTab {
     scanned: bool,
     pending: Option<Fix>,
     hw_scroll: u16,
+    sec_scroll: u16,
 }
 
 const TAG_FIX: u32 = 1;
@@ -52,6 +53,7 @@ impl DoctorTab {
             scanned: false,
             pending: None,
             hw_scroll: 0,
+            sec_scroll: 0,
         }
     }
 
@@ -277,6 +279,34 @@ impl DoctorTab {
         }
         f.render_widget(Paragraph::new(l).scroll((self.hw_scroll, 0)).block(focused_block("Hardware")), area);
     }
+
+    fn render_security(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
+        let mut l: Vec<Line> = Vec::new();
+        match self.report.as_ref().map(|r| &r.security).filter(|s| !s.rows().is_empty() || !s.source.is_empty()) {
+            None => l.push(Line::from(format!("  {} scanning security status...", spinner(ctx.tick))).fg(DIM)),
+            Some(s) => {
+                l.push(Line::from(format!("  {}", s.source)).fg(ACCENT).bold());
+                l.push(Line::default());
+                for row in s.rows() {
+                    let (mark, color) = match row.ok {
+                        Some(true) => ("ok", OK),
+                        Some(false) => ("!", BAD),
+                        None => ("-", DIM),
+                    };
+                    l.push(Line::from(vec![
+                        Span::styled(format!("  {mark:<2} {:<18}", row.label), Style::new().fg(color)),
+                        Span::raw(row.value),
+                    ]));
+                }
+                l.push(Line::default());
+                l.push(
+                    Line::from("  Read-only status from the system tools. Broom changes nothing here; findings with fixes live in the Findings view.")
+                        .fg(DIM),
+                );
+            }
+        }
+        f.render_widget(Paragraph::new(l).scroll((self.sec_scroll, 0)).block(focused_block("Security status")), area);
+    }
 }
 
 impl Tab for DoctorTab {
@@ -317,16 +347,17 @@ impl Tab for DoctorTab {
 
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
         let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
-        f.render_widget(Paragraph::new(subviews(&["Findings", "Repair", "Hardware"], self.view)), tabs);
+        f.render_widget(Paragraph::new(subviews(&["Findings", "Repair", "Hardware", "Security"], self.view)), tabs);
         match self.view {
             0 => self.render_findings(f, body, ctx),
             1 => self.render_actions(f, body),
-            _ => self.render_hw(f, body, ctx),
+            2 => self.render_hw(f, body, ctx),
+            _ => self.render_security(f, body, ctx),
         }
     }
 
     fn sub(&mut self, d: i32, _ctx: &mut Ctx) {
-        self.view = (self.view as i32 + d).rem_euclid(3) as usize;
+        self.view = (self.view as i32 + d).rem_euclid(4) as usize;
     }
 
     fn key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> Cmd {
@@ -364,17 +395,22 @@ impl Tab for DoctorTab {
                     }
                 }
             }
-            _ => match k.code {
+            2 => match k.code {
                 KeyCode::Down | KeyCode::Char('j') => self.hw_scroll = self.hw_scroll.saturating_add(1),
                 KeyCode::Up | KeyCode::Char('k') => self.hw_scroll = self.hw_scroll.saturating_sub(1),
+                _ => {}
+            },
+            _ => match k.code {
+                KeyCode::Down | KeyCode::Char('j') => self.sec_scroll = self.sec_scroll.saturating_add(1),
+                KeyCode::Up | KeyCode::Char('k') => self.sec_scroll = self.sec_scroll.saturating_sub(1),
                 _ => {}
             },
         }
         Cmd::None
     }
 
-    fn confirmed(&mut self, _tag: u32, _ctx: &mut Ctx) {
-        let Some(fix) = self.pending.take() else { return };
+    fn confirmed(&mut self, _tag: u32, _ctx: &mut Ctx) -> Cmd {
+        let Some(fix) = self.pending.take() else { return Cmd::None };
         let label = Self::fix_label(&fix);
         let rescan = self.view == 0;
         self.job = Some(Job::spawn(&label.clone(), move |r| {
@@ -392,6 +428,7 @@ impl Tab for DoctorTab {
                 r.send(Ev::Report(Box::new(doctor::scan())));
             }
         }));
+        Cmd::None
     }
 
     fn click(&mut self, _c: u16, row: u16) {
@@ -410,7 +447,8 @@ impl Tab for DoctorTab {
         match self.view {
             0 => self.list.scroll(d),
             1 => self.alist.scroll(d),
-            _ => self.hw_scroll = (self.hw_scroll as i32 + d).max(0) as u16,
+            2 => self.hw_scroll = (self.hw_scroll as i32 + d).max(0) as u16,
+            _ => self.sec_scroll = (self.sec_scroll as i32 + d).max(0) as u16,
         }
     }
 

@@ -121,8 +121,193 @@ impl Finding {
 pub struct Report {
     pub hardware: Hardware,
     pub findings: Vec<Finding>,
+    /// Read-only snapshot of antivirus, signatures, last scan, firewall and OS protections.
+    pub security: SecurityStatus,
     /// 0-100
     pub score: u32,
+}
+
+/// Read-only security facts. Every field is optional: whatever the OS does not expose stays empty.
+#[derive(Clone, Debug, Default, serde::Serialize)]
+pub struct SecurityStatus {
+    pub source: String,
+    pub antivirus: Option<String>,
+    pub realtime: Option<bool>,
+    pub signature_age_days: Option<u64>,
+    pub signature_updated: Option<String>,
+    pub last_scan: Option<String>,
+    pub last_scan_kind: Option<String>,
+    pub firewall: Option<String>,
+    pub firewall_active: Option<bool>,
+    pub gatekeeper: Option<bool>,
+    pub xprotect: Option<String>,
+    pub xprotect_updated: Option<String>,
+    pub clamav: Option<String>,
+    pub clamav_db_age_days: Option<u64>,
+}
+
+/// One display line of the security status (CLI and TUI).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SecurityRow {
+    pub label: &'static str,
+    pub value: String,
+    pub ok: Option<bool>,
+}
+
+impl SecurityStatus {
+    pub fn rows(&self) -> Vec<SecurityRow> {
+        let mut v: Vec<SecurityRow> = Vec::new();
+        let mut push = |label: &'static str, value: String, ok: Option<bool>| {
+            if !value.is_empty() {
+                v.push(SecurityRow { label, value, ok });
+            }
+        };
+        if let Some(av) = &self.antivirus {
+            let mut s = av.clone();
+            match self.realtime {
+                Some(true) => s.push_str(" · real-time protection on"),
+                Some(false) => s.push_str(" · real-time protection off"),
+                None => {}
+            }
+            push("Antivirus", s, self.realtime);
+        }
+        if let Some(age) = self.signature_age_days {
+            let mut s = format!("{age} day(s) old");
+            if let Some(u) = &self.signature_updated {
+                s.push_str(&format!(" (updated {u})"));
+            }
+            push("Signatures", s, Some(age <= 7));
+        } else if let Some(u) = &self.signature_updated {
+            push("Signatures", format!("updated {u}"), None);
+        }
+        if let Some(scan) = &self.last_scan {
+            let kind = self.last_scan_kind.clone().unwrap_or_else(|| "Scan".into());
+            push("Last scan", format!("{kind} · {scan}"), None);
+        } else if self.antivirus.is_some() && self.gatekeeper.is_none() && self.clamav.is_none() {
+            push("Last scan", "no completed scan recorded".into(), None);
+        }
+        if let Some(fw) = &self.firewall {
+            push("Firewall", fw.clone(), self.firewall_active);
+        }
+        if let Some(gk) = self.gatekeeper {
+            let text = if gk { "on · only verified apps start" } else { "off · downloaded apps are not checked" };
+            push("Gatekeeper", text.into(), Some(gk));
+        }
+        if self.xprotect.is_some() || self.xprotect_updated.is_some() {
+            let mut s = self.xprotect.clone().unwrap_or_else(|| "installed".into());
+            if let Some(u) = &self.xprotect_updated {
+                s.push_str(&format!(" · updated {u}"));
+            }
+            push("XProtect", s, Some(true));
+        }
+        if let Some(c) = &self.clamav {
+            let ok = if c.starts_with("not installed") { None } else { Some(!c.contains("no signature")) };
+            push("ClamAV", c.clone(), ok);
+        }
+        if let Some(age) = self.clamav_db_age_days {
+            push("ClamAV signatures", format!("{age} day(s) old"), Some(age <= 7));
+        }
+        v
+    }
+}
+
+/// Pick the newer of the Windows quick and full scan times (format `yyyy-MM-dd HH:mm`).
+pub fn pick_last_scan(quick: Option<&str>, full: Option<&str>) -> (Option<String>, Option<String>) {
+    let q = quick.map(str::trim).filter(|s| !s.is_empty());
+    let f = full.map(str::trim).filter(|s| !s.is_empty());
+    match (q, f) {
+        (Some(q), Some(f)) => {
+            if f > q {
+                (Some(f.into()), Some("Full scan".into()))
+            } else {
+                (Some(q.into()), Some("Quick scan".into()))
+            }
+        }
+        (Some(q), None) => (Some(q.into()), Some("Quick scan".into())),
+        (None, Some(f)) => (Some(f.into()), Some("Full scan".into())),
+        (None, None) => (None, None),
+    }
+}
+
+/// Parse `pkgutil --pkg-info` output: version and install date (yyyy-MM-dd).
+pub fn parse_pkg_info(out: &str) -> (Option<String>, Option<String>) {
+    let field = |k: &str| out.lines().find_map(|l| l.strip_prefix(k).map(|v| v.trim().to_string()));
+    let version = field("version:").filter(|s| !s.is_empty());
+    let updated = field("install-time:")
+        .and_then(|s| s.parse::<i64>().ok())
+        .and_then(|t| chrono::DateTime::from_timestamp(t, 0))
+        .map(|d| d.format("%Y-%m-%d").to_string());
+    (version, updated)
+}
+
+/// `/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate` -> on/off.
+pub fn macos_firewall_state(out: &str) -> Option<bool> {
+    let l = out.to_lowercase();
+    if l.contains("disabled") || l.contains("state = 0") {
+        return Some(false);
+    }
+    if l.contains("enabled") || l.contains("state = 1") || l.contains("state = 2") {
+        return Some(true);
+    }
+    None
+}
+
+/// `ClamAV 1.0.5/27231/Tue Mar 12 ...` -> `1.0.5`.
+pub fn parse_clamscan_version(out: &str) -> Option<String> {
+    let line = out.lines().next()?.trim();
+    let rest = line.strip_prefix("ClamAV ")?;
+    let v = rest.split('/').next().unwrap_or(rest).trim();
+    (!v.is_empty()).then(|| v.to_string())
+}
+
+/// Age of a signature database file in whole days.
+pub fn db_age_days(modified_unix: i64, now_unix: i64) -> u64 {
+    ((now_unix - modified_unix).max(0) / 86_400) as u64
+}
+
+/// Decide the Linux firewall state from the outputs of ufw, firewalld, nft and iptables.
+pub fn linux_firewall_decision(
+    ufw: Option<&str>,
+    firewalld: Option<&str>,
+    nft: Option<&str>,
+    iptables: Option<&str>,
+) -> (Option<bool>, Option<String>) {
+    let ufw_l = ufw.map(|s| s.to_lowercase());
+    let mut active: Vec<&str> = Vec::new();
+    let mut inactive: Vec<&str> = Vec::new();
+    match ufw_l.as_deref() {
+        Some(s) if s.contains("status: active") => active.push("ufw"),
+        Some(s) if s.contains("status: inactive") => inactive.push("ufw"),
+        _ => {}
+    }
+    match firewalld.map(str::trim) {
+        Some("running") => active.push("firewalld"),
+        Some("not running") => inactive.push("firewalld"),
+        _ => {}
+    }
+    if nft.is_some_and(|n| n.lines().any(|l| l.trim_start().starts_with("table "))) {
+        active.push("nftables");
+    }
+    if iptables.is_some_and(|i| i.lines().any(|l| l.trim_start().starts_with("-A "))) {
+        active.push("iptables");
+    }
+    if !active.is_empty() {
+        (Some(true), Some(format!("active ({})", active.join(", "))))
+    } else if !inactive.is_empty() {
+        (Some(false), Some(format!("off ({})", inactive.join(", "))))
+    } else {
+        (None, Some("no firewall tool detected".into()))
+    }
+}
+
+/// Read-only security snapshot for the current OS.
+pub fn security() -> SecurityStatus {
+    #[cfg(windows)]
+    return windows::security();
+    #[cfg(target_os = "macos")]
+    return macos::security();
+    #[cfg(target_os = "linux")]
+    return linux::security();
 }
 
 /// A repair or maintenance tool.
@@ -181,7 +366,7 @@ pub fn scan() -> Report {
         })
         .sum();
     util::log(format!("doctor scan: {} findings, score {}", f.len(), 100u32.saturating_sub(penalty)));
-    Report { score: 100u32.saturating_sub(penalty), hardware: hw, findings: f }
+    Report { score: 100u32.saturating_sub(penalty), hardware: hw, findings: f, security: security() }
 }
 
 pub fn actions() -> Vec<Action> {
@@ -326,4 +511,113 @@ fn common_findings(hw: &Hardware) -> Vec<Finding> {
         }
     }
     v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn last_scan_prefers_the_newer_scan() {
+        let (s, k) = pick_last_scan(Some("2026-12-30 08:00"), Some("2026-12-31 09:15"));
+        assert_eq!(s.as_deref(), Some("2026-12-31 09:15"));
+        assert_eq!(k.as_deref(), Some("Full scan"));
+        let (s, k) = pick_last_scan(Some("2026-12-31 10:00"), Some("2026-12-30 09:15"));
+        assert_eq!(s.as_deref(), Some("2026-12-31 10:00"));
+        assert_eq!(k.as_deref(), Some("Quick scan"));
+        assert_eq!(pick_last_scan(Some(" "), None), (None, None));
+        let (s, k) = pick_last_scan(None, Some("2026-12-01 07:00"));
+        assert_eq!((s.as_deref(), k.as_deref()), (Some("2026-12-01 07:00"), Some("Full scan")));
+    }
+
+    #[test]
+    fn pkg_info_parses_version_and_date() {
+        let out = "package-id: com.apple.pkg.XProtectPlistConfigData\nversion: 5276\nvolume: /\nlocation: /\ninstall-time: 1704067200\n";
+        let (v, u) = parse_pkg_info(out);
+        assert_eq!(v.as_deref(), Some("5276"));
+        assert_eq!(u.as_deref(), Some("2024-01-01"));
+        assert_eq!(parse_pkg_info("no info"), (None, None));
+    }
+
+    #[test]
+    fn macos_firewall_and_clamav_parsers() {
+        assert_eq!(macos_firewall_state("Firewall is enabled. (State = 1)"), Some(true));
+        assert_eq!(macos_firewall_state("Firewall is disabled. (State = 0)"), Some(false));
+        assert_eq!(macos_firewall_state(""), None);
+        assert_eq!(parse_clamscan_version("ClamAV 1.0.5/27231/Tue Mar 12 08:00:00 2026\n").as_deref(), Some("1.0.5"));
+        assert_eq!(parse_clamscan_version("garbage"), None);
+        assert_eq!(db_age_days(1_000_000, 1_000_000 + 3 * 86_400 + 500), 3);
+        assert_eq!(db_age_days(2_000_000, 1_000_000), 0);
+    }
+
+    #[test]
+    fn linux_firewall_decision_combines_tools() {
+        let (ok, text) = linux_firewall_decision(Some("Status: active\n"), Some("not running"), None, None);
+        assert_eq!(ok, Some(true));
+        assert!(text.unwrap().contains("ufw"));
+        let (ok, _) = linux_firewall_decision(Some("Status: inactive\n"), Some("running"), None, None);
+        assert_eq!(ok, Some(true));
+        let (ok, text) = linux_firewall_decision(Some("Status: inactive\n"), None, None, None);
+        assert_eq!(ok, Some(false));
+        assert!(text.unwrap().contains("off"));
+        let (ok, _) = linux_firewall_decision(None, None, Some("table inet filter {\n}"), None);
+        assert_eq!(ok, Some(true));
+        let (ok, _) = linux_firewall_decision(None, None, Some(""), Some("-P INPUT ACCEPT\n"));
+        assert_eq!(ok, None);
+        assert_eq!(linux_firewall_decision(None, None, None, None).0, None);
+    }
+
+    #[test]
+    fn security_rows_cover_all_fields() {
+        let s = SecurityStatus {
+            source: "test".into(),
+            antivirus: Some("Microsoft Defender".into()),
+            realtime: Some(true),
+            signature_age_days: Some(12),
+            signature_updated: Some("2026-12-19 07:30".into()),
+            last_scan: Some("2026-12-30 08:00".into()),
+            last_scan_kind: Some("Quick scan".into()),
+            firewall: Some("on (Domain, Private, Public)".into()),
+            firewall_active: Some(true),
+            gatekeeper: None,
+            xprotect: None,
+            xprotect_updated: None,
+            clamav: None,
+            clamav_db_age_days: None,
+        };
+        let rows = s.rows();
+        let labels: Vec<&str> = rows.iter().map(|r| r.label).collect();
+        assert_eq!(labels, vec!["Antivirus", "Signatures", "Last scan", "Firewall"]);
+        assert_eq!(rows[0].ok, Some(true));
+        assert_eq!(rows[1].ok, Some(false), "12 day old signatures must be flagged");
+        assert!(rows[1].value.contains("2026-12-19"));
+        assert_eq!(rows[3].ok, Some(true));
+
+        let mac = SecurityStatus {
+            source: "macOS".into(),
+            antivirus: Some("XProtect (built in)".into()),
+            firewall: Some("on (application firewall)".into()),
+            firewall_active: Some(true),
+            gatekeeper: Some(false),
+            xprotect: Some("5276".into()),
+            xprotect_updated: Some("2026-12-01".into()),
+            ..Default::default()
+        };
+        let rows = mac.rows();
+        assert!(rows.iter().any(|r| r.label == "Gatekeeper" && r.ok == Some(false)));
+        assert!(rows.iter().any(|r| r.label == "XProtect" && r.value.contains("5276")));
+
+        let linux = SecurityStatus {
+            source: "Linux".into(),
+            firewall: Some("active (ufw)".into()),
+            firewall_active: Some(true),
+            clamav: Some("ClamAV 1.0.5".into()),
+            clamav_db_age_days: Some(2),
+            ..Default::default()
+        };
+        let rows = linux.rows();
+        assert!(rows.iter().any(|r| r.label == "Firewall" && r.ok == Some(true)));
+        assert!(rows.iter().any(|r| r.label == "ClamAV signatures" && r.ok == Some(true)));
+        assert!(SecurityStatus::default().rows().is_empty());
+    }
 }

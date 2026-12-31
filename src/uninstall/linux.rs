@@ -141,20 +141,34 @@ fn parse_size_kb(s: &str) -> u64 {
     (n * mult) as u64
 }
 
-pub fn uninstall(p: &Program, _mode: UninstallMode) -> Result<String, String> {
+pub fn uninstall(p: &Program, mode: UninstallMode) -> super::UninstallReport {
     let name = p.id.split_once(':').map(|x| x.1).unwrap_or(&p.name).to_string();
-    let (c, o) = match p.kind {
-        Kind::Deb => util::run_status("apt-get", &["remove", "-y", &name]),
-        Kind::Rpm => util::run_status(if util::has_cmd("dnf") { "dnf" } else { "zypper" }, &["remove", "-y", &name]),
-        Kind::Pacman => util::run_status("pacman", &["-R", "--noconfirm", &name]),
-        Kind::Flatpak => util::run_status("flatpak", &["uninstall", "-y", "--noninteractive", &name]),
-        Kind::Snap => util::run_status("snap", &["remove", &name]),
-        _ => return Err("unsupported".into()),
+    let timeout = super::timeout_for(&mode);
+    let (prog, args): (&str, Vec<&str>) = match p.kind {
+        Kind::Deb => ("apt-get", vec!["remove", "-y", &name]),
+        Kind::Rpm => (if util::has_cmd("dnf") { "dnf" } else { "zypper" }, vec!["remove", "-y", &name]),
+        Kind::Pacman => ("pacman", vec!["-R", "--noconfirm", &name]),
+        Kind::Flatpak => ("flatpak", vec!["uninstall", "-y", "--noninteractive", &name]),
+        Kind::Snap => ("snap", vec!["remove", &name]),
+        _ => return super::UninstallReport::failed("unsupported"),
     };
-    if c == 0 {
-        Ok("removed".into())
+    let (code, o) = match super::run_captured_timeout(prog, &args, timeout) {
+        Ok(x) => x,
+        Err(e) => return super::UninstallReport::failed(e),
+    };
+    let Some(c) = code else {
+        return super::UninstallReport::timed_out(format!(
+            "{prog} is still running after {}s (locked package database or an open prompt). Broom left it alone - finish it in a terminal, then try again.",
+            timeout.as_secs()
+        ));
+    };
+    if c != 0 {
+        return super::UninstallReport::failed(o.lines().last().unwrap_or("failed").to_string());
+    }
+    if super::wait_gone(p, 10) {
+        super::UninstallReport::removed("removed")
     } else {
-        Err(o.lines().last().unwrap_or("failed").to_string())
+        super::UninstallReport::still(format!("{prog} finished, but {} is still listed", p.name))
     }
 }
 

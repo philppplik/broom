@@ -91,33 +91,56 @@ pub fn list() -> Vec<Program> {
     v
 }
 
-pub fn uninstall(p: &Program, _mode: UninstallMode) -> Result<String, String> {
+pub fn uninstall(p: &Program, mode: UninstallMode) -> super::UninstallReport {
+    let timeout = super::timeout_for(&mode);
     match p.kind {
         Kind::App => {
-            let loc = p.location.clone().ok_or("no location")?;
+            let Some(loc) = p.location.clone() else { return super::UninstallReport::failed("no location") };
             // Move to the user's Trash so it can be restored from Finder. The path is passed as
             // an argument (not pasted into the script) so quotes in an app name cannot break out.
             let path = loc.to_string_lossy().to_string();
-            let (c, o) = util::run_status(
-                "osascript",
-                &["-e", "on run argv", "-e", "tell application \"Finder\" to delete POSIX file (item 1 of argv)", "-e", "end run", &path],
-            );
-            if c == 0 && !loc.exists() {
-                Ok("moved to Trash".into())
+            let args =
+                ["-e", "on run argv", "-e", "tell application \"Finder\" to delete POSIX file (item 1 of argv)", "-e", "end run", &path];
+            let (code, o) = match super::run_captured_timeout("osascript", &args, timeout) {
+                Ok(x) => x,
+                Err(e) => return super::UninstallReport::failed(e),
+            };
+            let Some(c) = code else {
+                return super::UninstallReport::timed_out(format!(
+                    "the Finder is still busy after {}s. Broom left it alone - check for an open dialog, then try again.",
+                    timeout.as_secs()
+                ));
+            };
+            if !loc.exists() {
+                super::UninstallReport::removed(if c == 0 { "moved to Trash" } else { "removed" })
+            } else if c == 0 {
+                super::UninstallReport::still("still in /Applications after the move to Trash (app may be running)")
             } else {
-                Err(format!("could not remove (needs sudo or app is running?) {}", o.trim()))
+                super::UninstallReport::failed(format!("could not remove (needs sudo or app is running?) {}", o.trim()))
             }
         }
         Kind::Brew | Kind::Cask => {
             let flag = if p.kind == Kind::Cask { "--cask" } else { "--formula" };
-            let (c, o) = util::run_status("brew", &["uninstall", flag, &p.name]);
-            if c == 0 {
-                Ok("removed".into())
+            let (code, o) = match super::run_captured_timeout("brew", &["uninstall", flag, &p.name], timeout) {
+                Ok(x) => x,
+                Err(e) => return super::UninstallReport::failed(e),
+            };
+            let Some(c) = code else {
+                return super::UninstallReport::timed_out(format!(
+                    "brew is still running after {}s. Broom left it alone - check the terminal or Activity Monitor, then try again.",
+                    timeout.as_secs()
+                ));
+            };
+            if c != 0 {
+                return super::UninstallReport::failed(o.lines().last().unwrap_or("brew failed").to_string());
+            }
+            if super::wait_gone(p, 10) {
+                super::UninstallReport::removed("removed")
             } else {
-                Err(o.lines().last().unwrap_or("brew failed").to_string())
+                super::UninstallReport::still("brew finished, but the package is still listed")
             }
         }
-        _ => Err("unsupported".into()),
+        _ => super::UninstallReport::failed("unsupported"),
     }
 }
 

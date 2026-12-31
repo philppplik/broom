@@ -4,7 +4,6 @@ use super::{folder_leftovers, norm_name, Confidence, Kind, Leftover, LeftoverKin
 use crate::clean::windows_paths::{exe_from_command, path_missing};
 use crate::util::{self, fs as bfs, reg};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 fn hives() -> Vec<String> {
     let rel = r"Microsoft\Windows\CurrentVersion\Uninstall";
@@ -207,35 +206,46 @@ fn split_cmd(cmd: &str) -> (String, String) {
     (it.next().unwrap_or("").to_string(), it.next().unwrap_or("").to_string())
 }
 
-fn run_and_wait(cmd: &str, p: &Program) -> Result<String, String> {
+fn run_and_wait(cmd: &str, p: &Program, mode: UninstallMode) -> super::UninstallReport {
     use std::os::windows::process::CommandExt;
     let (prog, args) = split_cmd(cmd);
-    let mut child = std::process::Command::new(&prog).raw_arg(&args).spawn().map_err(|e| format!("could not start {prog}: {e}"))?;
-    let status = child.wait().map_err(|e| e.to_string())?;
+    let mut child = match std::process::Command::new(&prog).raw_arg(&args).spawn() {
+        Ok(c) => c,
+        Err(e) => return super::UninstallReport::failed(format!("could not start {prog}: {e}")),
+    };
+    let timeout = super::timeout_for(&mode);
+    let code = match super::wait_with_timeout(&mut child, timeout) {
+        Ok(Some(st)) => st.code().unwrap_or(-1),
+        // Never kill a running uninstaller: a half-killed run can break licenses and leave files behind.
+        Ok(None) => {
+            return super::UninstallReport::timed_out(format!(
+                "the uninstaller is still running after {}s. Broom left it alone - finish or close its window, then check again.",
+                timeout.as_secs()
+            ))
+        }
+        Err(e) => return super::UninstallReport::failed(e),
+    };
     // Many uninstallers relaunch themselves from %TEMP% and exit immediately: wait for the entry to vanish.
-    let start = Instant::now();
-    while still_installed(p) && start.elapsed() < Duration::from_secs(120) {
-        std::thread::sleep(Duration::from_millis(1000));
-    }
-    if still_installed(p) {
-        Err(format!("still installed (exit code {})", status.code().unwrap_or(-1)))
+    if super::wait_gone(p, super::POST_CHECK_SECS) {
+        super::UninstallReport::removed("removed")
+    } else if mode == UninstallMode::Auto && p.can_quiet() {
+        super::UninstallReport::still(format!(
+            "still installed after the silent uninstall (exit code {code}). The vendor wizard may finish it."
+        ))
     } else {
-        Ok("removed".into())
+        super::UninstallReport::still(format!("still installed after the uninstaller finished (exit code {code})"))
     }
 }
 
-pub fn uninstall(p: &Program, mode: UninstallMode) -> Result<String, String> {
+pub fn uninstall(p: &Program, mode: UninstallMode) -> super::UninstallReport {
     if p.kind == Kind::Store {
         let all = if util::is_admin() { "-AllUsers" } else { "" };
-        let (code, out) = (
-            0,
-            util::ps(&format!("Remove-AppxPackage -Package {} {all} -ErrorAction Stop; 'ok'", util::ps_quote(&p.id))).unwrap_or_default(),
-        );
-        let _ = code;
+        let out =
+            util::ps(&format!("Remove-AppxPackage -Package {} {all} -ErrorAction Stop; 'ok'", util::ps_quote(&p.id))).unwrap_or_default();
         return if out.contains("ok") && !still_installed(p) {
-            Ok("removed".into())
+            super::UninstallReport::removed("removed")
         } else {
-            Err(out.trim().lines().last().unwrap_or("failed").to_string())
+            super::UninstallReport::failed(out.trim().lines().last().unwrap_or("failed").to_string())
         };
     }
     let cmd = match (&mode, &p.quiet_cmd, &p.uninstall_cmd) {
@@ -251,9 +261,9 @@ pub fn uninstall(p: &Program, mode: UninstallMode) -> Result<String, String> {
             }
         }
         (_, Some(q), None) => q.clone(),
-        _ => return Err("no uninstaller registered".into()),
+        _ => return super::UninstallReport::failed("no uninstaller registered"),
     };
-    run_and_wait(&cmd, p)
+    run_and_wait(&cmd, p, mode)
 }
 
 pub fn delete_service(name: &str) -> bool {

@@ -7,6 +7,9 @@ pointer to the right Broom tab.
 
 **Health score** = 100 − 15 per critical − 6 per warning − 2 per advice.
 
+The tab has four views: **Findings**, **Repair**, **Hardware** and **Security**. `broom doctor --json`
+contains the same data under `security`.
+
 ## Hardware it understands
 
 Manufacturer and model · laptop vs. desktop (PC system type, chassis, battery) · CPU and threads · RAM total/free,
@@ -48,6 +51,23 @@ and cycles · firmware (UEFI/legacy) · uptime.
 macOS adds FileVault, SIP, Gatekeeper, firewall, Time Machine, kernel panics, memory pressure and launch agents.
 Linux adds failed systemd units, reboot-required, journal errors, OOM kills, swap/zram, fstrim.timer, swappiness,
 firewall, Secure Boot, NTP sync, pending updates and CPU governor.
+
+## Read-only security status
+
+Doctor → **Security** (and `broom doctor` / `--json` → `security`) shows what the OS already reports.
+Broom changes nothing here, runs no scan and downloads nothing. Fields the OS does not expose stay
+empty.
+
+| OS | What is read | Source |
+|---|---|---|
+| Windows | Antivirus name (Defender or registered products), real-time protection on/off, Defender signature age and update time, last quick/full scan, firewall profiles on/off | `Get-MpComputerStatus`, SecurityCenter2 `AntiVirusProduct`, `Get-NetFirewallProfile` (in the batched Doctor query) |
+| macOS | Gatekeeper on/off, XProtect version and install date, application firewall on/off | `spctl --status`, `pkgutil --pkg-info` (XProtect packages), `socketfilterfw --getglobalstate` |
+| Linux | Firewall state (ufw, firewalld, nftables, iptables; active/off/none detected), optional ClamAV version and signature database age | `ufw status`, `firewall-cmd --state`, `nft list ruleset`, `iptables -S`, `clamscan --version`, mtime of `/var/lib/clamav/*.cvd|cld` |
+
+Age checks: signatures older than 7 days are flagged (Defender and ClamAV); firewall off, Gatekeeper
+off or real-time protection off are marked as warnings in the status list. The existing Security
+findings in the Findings view stay unchanged and are the place where fixes (for example disable
+SMBv1) are offered.
 
 ## Repair toolbox (Windows)
 
