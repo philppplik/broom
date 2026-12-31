@@ -6,13 +6,13 @@
 <text x="602" y="18" fill="#9D9D9D" text-anchor="middle" style="font-size:12px">broom</text>
 <rect x="22.4" y="36.0" width="58.8" height="18" fill="#7EA8E8"/>
 <text x="22.4" y="49.5" fill="#141620" font-weight="bold" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> BROOM </text>
-<text x="81.2" y="49.5" fill="#707892" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> v3.0.2</text>
+<text x="81.2" y="49.5" fill="#707892" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> v3.2.0</text>
 <text x="140.0" y="49.5" fill="#3A4058" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ·  </text>
 <text x="182.0" y="49.5" fill="#AAB2CD" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Windows 11 Home 26H2 (26300.10253) · ARM64</text>
 <text x="534.8" y="49.5" fill="#3A4058" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ·  </text>
 <text x="576.8" y="49.5" fill="#AAB2CD" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\</text>
 <text x="610.4" y="49.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">███████░░░</text>
-<text x="694.4" y="49.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 73.61 GB free</text>
+<text x="694.4" y="49.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 64.80 GB free</text>
 <rect x="828.8" y="36.0" width="75.6" height="18" fill="#E2B878"/>
 <text x="828.8" y="49.5" fill="#141620" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> LIMITED </text>
 <rect x="912.8" y="36.0" width="75.6" height="18" fill="#E0B278"/>
@@ -50,9 +50,9 @@
 <text x="652.4" y="85.5" fill="#AAB2CD" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Tools </text>
 <rect x="702.8" y="72.0" width="25.2" height="18" fill="#1C2030"/>
 <text x="702.8" y="85.5" fill="#707892" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 9 </text>
-<rect x="728.0" y="72.0" width="50.4" height="18" fill="#1C2030"/>
-<text x="728.0" y="85.5" fill="#AAB2CD" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">About </text>
-<rect x="778.4" y="72.0" width="411.6" height="18" fill="#1C2030"/>
+<rect x="728.0" y="72.0" width="75.6" height="18" fill="#1C2030"/>
+<text x="728.0" y="85.5" fill="#AAB2CD" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Settings </text>
+<rect x="803.6" y="72.0" width="386.4" height="18" fill="#1C2030"/>
 <text x="39.2" y="121.5" fill="#7EA8E8" font-weight="bold" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">    ____                            </text>
 <text x="341.6" y="121.5" fill="#707892" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">        ||        </text>
 <text x="39.2" y="139.5" fill="#7EA8E8" font-weight="bold" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   / __ )_________  ____  ____ ___  </text>
@@ -106,8 +106,8 @@
 <text x="1173.2" y="301.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="319.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="39.2" y="319.5" fill="#707892" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Memory     </text>
-<text x="131.6" y="319.5" fill="#96C88C" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">██████████████░░░░░░</text>
-<text x="308.0" y="319.5" fill="#AAB2CD" textLength="327.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">10.97 GB of 15.60 GB used              </text>
+<text x="131.6" y="319.5" fill="#96C88C" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█████████████░░░░░░░</text>
+<text x="308.0" y="319.5" fill="#AAB2CD" textLength="327.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">10.47 GB of 15.60 GB used              </text>
 <text x="652.4" y="319.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="669.2" y="319.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <rect x="686.0" y="306.0" width="25.2" height="18" fill="#1C2030"/>
@@ -117,8 +117,8 @@
 <text x="1173.2" y="319.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="337.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="39.2" y="337.5" fill="#707892" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\        </text>
-<text x="131.6" y="337.5" fill="#96C88C" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">██████████████░░░░░░</text>
-<text x="308.0" y="337.5" fill="#AAB2CD" textLength="327.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">73.61 GB free of 237.27 GB             </text>
+<text x="131.6" y="337.5" fill="#96C88C" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">███████████████░░░░░</text>
+<text x="308.0" y="337.5" fill="#AAB2CD" textLength="327.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">64.80 GB free of 237.27 GB             </text>
 <text x="652.4" y="337.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="669.2" y="337.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <rect x="686.0" y="324.0" width="25.2" height="18" fill="#1C2030"/>
@@ -139,7 +139,7 @@
 <text x="1173.2" y="355.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="373.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="39.2" y="373.5" fill="#707892" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Uptime     </text>
-<text x="131.6" y="373.5" fill="#AAB2CD" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">0d 16h 2m                                                   </text>
+<text x="131.6" y="373.5" fill="#AAB2CD" textLength="504.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">0d 17h 50m                                                  </text>
 <text x="652.4" y="373.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="669.2" y="373.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <rect x="686.0" y="360.0" width="25.2" height="18" fill="#1C2030"/>
@@ -154,8 +154,8 @@
 <text x="669.2" y="391.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <rect x="686.0" y="378.0" width="25.2" height="18" fill="#1C2030"/>
 <text x="686.0" y="391.5" fill="#E0B278" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 9 </text>
-<text x="711.2" y="391.5" fill="#7EA8E8" font-weight="bold" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> About      </text>
-<text x="812.0" y="391.5" fill="#AAB2CD" textLength="344.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">About Broom, the developer, third-party …</text>
+<text x="711.2" y="391.5" fill="#7EA8E8" font-weight="bold" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Settings   </text>
+<text x="812.0" y="391.5" fill="#AAB2CD" textLength="344.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Settings, themes, About Broom, the devel…</text>
 <text x="1173.2" y="391.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="409.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="652.4" y="409.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
@@ -208,8 +208,8 @@
 <text x="1173.2" y="625.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="643.5" fill="#3A4058" textLength="1159.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
 <text x="22.4" y="661.5" fill="#707892" textLength="260.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Standing on the shoulders of </text>
-<text x="282.8" y="661.5" fill="#AAB2CD" textLength="680.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">winutil · Bulk Crap Uninstaller · Prune · Optimizer · Sparkle · ReviOS · Slate ·…</text>
-<text x="963.2" y="661.5" fill="#707892" textLength="176.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  (see the About tab)</text>
+<text x="282.8" y="661.5" fill="#AAB2CD" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">winutil · Bulk Crap Uninstaller · Prune · Optimizer · Sparkle · ReviOS · Slat…</text>
+<text x="938.0" y="661.5" fill="#707892" textLength="201.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  (see the Settings tab)</text>
 <text x="14.0" y="697.5" fill="#707892" textLength="714.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Dashboard with system facts and quick actions. ? shows all keys; F2 toggles dry run.</text>
 <rect x="22.4" y="702.0" width="33.6" height="18" fill="#1C2030"/>
 <text x="22.4" y="715.5" fill="#E2E8FA" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ↑↓ </text>

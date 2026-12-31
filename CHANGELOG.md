@@ -3,11 +3,25 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.2.0] - 2026-12-31
+
+### Added
+- **Settings tab (`9`)**: settings, themes and all About views in one tab (`←` `→`): **Settings**, **Overview**, **Developer**, **Credits**, **License**. Backups is back to its three views (Tweak journal, Registry backups, Quarantine); `--tab about` is an alias for `--tab settings`.
+- **Ten themes**: Slate (default), Midnight, Nord, Gruvbox, Solarized, Dracula, Matrix, Amber CRT, Sunset and Mono. Pick one in Settings with `Space` or `t`/`T`, or with `broom settings theme nord`. The whole TUI, the boot intro and `broom game` follow the theme; stored as `theme` in `settings.json`.
+- **`broom game`**: ten small ASCII games in the terminal — Dust snake, 2048, Tic-tac-toe, Minesweeper, Pong, Breakout, Simon, Dust whack, Flappy broom and Tidy boxes. `broom game` opens the hub, `broom game snake` starts one directly, `broom game --list [--json]` lists them. No network, no files, no system changes. `broom snapshot --game KEY [--ticks N]` renders a game headless.
+- **Website one-pager** in `web/index.html`: the TUI look as a single HTML file with ASCII logo, broom sweep, ASCII grain, typewriter line, theme picker with the same ten palettes, game list and download links. No external assets.
+
+### Fixed
+- **Boot intro no longer aborts in Windows PowerShell**: queued console events (key releases, focus events from launching the command) skipped the intro immediately. Pending input is drained before the first frame and only a real key press or mouse click skips.
+
+### Changed
+- Help overlay, Home quick actions, README, screenshots and engineering notes updated for the Settings tab (with themes), the games and the site. CI checks the Settings tab, all four About views, themes, the game catalog and three game snapshots.
+
 ## [3.1.0] - 2026-12-31
 
 ### Added
 - **Boot intro**: a 3-second terminal bootscreen when the TUI starts. An ASCII broom sweeps in and kicks up dust, the Broom ASCII logo types in with the tagline and a boot progress bar, ASCII grain covers the screen, then everything fades away and the TUI appears. Any key or mouse click skips it; `--no-intro` and `broom settings intro off` disable it. `broom snapshot --intro-frame N` renders one frame headless.
-- **Settings key `intro`** (default on) in Backups → Settings and `broom settings`, next to `animations`, `confetti` and `mouse`.
+- **Settings key `intro`** (default on) in `broom settings`, next to `animations`, `confetti` and `mouse` (the switches moved to the Settings tab in 3.2.0).
 
 ### Changed
 - **About tab (`9`) redesigned as four views** (`←` `→`): Overview, Developer, Credits and License. A header card shows logo, version, platform, repository, data folder, credits count and the privacy line at a glance. Overview lists what Broom does, Developer holds education and approach, Credits groups third-party notices and Rust crates, License shows the MIT text. `Esc` `Esc` resets the scroll or returns to Overview.
@@ -158,7 +172,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/philppplik/broom/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/philppplik/broom/compare/v3.0.2...v3.1.0
 [3.0.2]: https://github.com/philppplik/broom/compare/v3.0.1...v3.0.2
 [3.0.1]: https://github.com/philppplik/broom/compare/v3.0.0...v3.0.1

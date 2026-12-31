@@ -5,7 +5,7 @@ technically**, **how they are tested**, and **how a release is prepared**. It is
 maintainers and reviewers. User documentation lives in [README.md](../README.md) and the other files
 in `docs/`.
 
-Last update: 2026-12-31 (branch `main`, Broom 3.1.0).
+Last update: 2026-12-31 (branch `main`, Broom 3.2.0).
 
 ---
 
@@ -111,7 +111,7 @@ Each decision follows the same shape: context, decision, consequences, tests.
 
 **Decision.** Add `src/about.rs` with the author facts (name, handle, GitHub, education and work,
 approach, public repository count). Two outputs read the same constants: `broom about [--json]` and
-the "About the developer" block at the top of the About tab (key `9`, moved out of Backups in 3.0.2). The README has a matching
+the "About the developer" block of the About views (key `9`; moved out of Backups in 3.0.2, part of the Settings tab since 3.2.0, D20). The README has a matching
 section.
 
 **Consequences.** One source of truth in code; README repeats the text for GitHub readers. No
@@ -273,12 +273,13 @@ quiet terminals) and must never affect what Broom does to the system.
 
 **Decision.** Add `src/settings.rs` and `src/tui/fx.rs`.
 
-- Settings live in `data_dir/settings.json`: `{ "format": 1, "intro": true, "animations": true, "confetti": true, "mouse": true }`.
-  Defaults are on. The `intro` key (3.1.0, default on) toggles the boot intro (D19).
+- Settings live in `data_dir/settings.json`: `{ "format": 1, "theme": "slate", "intro": true, "animations": true, "confetti": true, "mouse": true }`.
+  Defaults are on. The `intro` key (3.1.0, default on) toggles the boot intro (D19); the `theme`
+  key (3.2.0) selects one of ten palettes (D20); unknown theme names fall back to `slate`.
   `load()` falls back to defaults for a missing/corrupt file and keeps defaults
   for keys missing from an older file; `save()` writes a temp file and renames it into place.
-  `broom settings [KEY on|off] [--json]` reads/writes from the CLI; Backups -> Settings toggles the
-  same keys with Space/Enter. Dry run (`--dry-run` / F2) blocks writes in both.
+  `broom settings [KEY on|off] [--json]` reads/writes from the CLI; the Settings view (tab 9)
+  toggles the same keys with Space/Enter. Dry run (`--dry-run` / F2) blocks writes in both.
 - **Broom animation.** `fx::broom_frame(tick)` returns a 6-cell ASCII broom and a 9-cell dust trail
   from 8 frames, selected by the existing 100 ms TUI tick. It is shown in the status line while the
   active tab reports a running job (clean, free up, doctor...).
@@ -301,8 +302,8 @@ quiet terminals) and must never affect what Broom does to the system.
 **Tests.** `settings`: defaults, toggle, `get`/`set` errors, `parse_bool`, save/load round trip
   (temp file removed), missing/corrupt/partial file fallback. `fx`: frame cycle and width, confetti
   deterministic for the same age, stops at `CONFETTI_TICKS`, zero-size area is harmless. CI smoke
-  reads `broom settings --json`, writes `confetti off` in a temp `BROOM_DATA_DIR`, and snapshots
-  the Settings view (`animations`).
+  reads `broom settings --json`, writes `confetti off` and `theme nord` in a temp `BROOM_DATA_DIR`,
+  and snapshots the Settings tab (`theme`, `animations`, `Nord`).
 
 ### D10 - About Broom, licenses and third-party notices
 
@@ -313,10 +314,11 @@ quiet terminals) and must never affect what Broom does to the system.
   developer facts, `CREDITS` (name, author, license, url, role = embedded/approach/inspired,
   what), `CRATES` (11 direct dependencies with licenses) and `MIT_TEXT` (full MIT license).
   `info()` adds `description`, `platform`, `third_party` and `crates` to the JSON; `text()` prints
-  the same sections. Since 3.1.0 the About tab (key `9`) uses four sub-views like Backups
-  (`views` bar, `←` `→` switches): **Overview** (About Broom, the eight quick actions from
-  Home, data folder and session log), **Developer** (author, education, approach), **Credits**
-  (third-party notices grouped by role, direct Rust crates) and **License** (MIT text). On wide
+  the same sections. Since 3.2.0 the About views are the sub-views **Overview** (About Broom, the
+  eight quick actions from Home, data folder and session log), **Developer** (author, education,
+  approach), **Credits** (third-party notices grouped by role, direct Rust crates) and **License**
+  (MIT text) of the **Settings tab** (key `9`, after its first view Settings, D20). They use the
+  same `views` bar with `←` `→` switches as the other tabs. On wide
   terminals (≥ 96 columns, ≥ 15 rows of body) a header card shows the logo and tagline next to
   version/license, platform, repository, data folder, credits count and privacy facts. Each view
   is scrollable with Up/Down/j/k, PgUp/PgDn, Home/End and the mouse wheel; the maximum scroll is
@@ -330,7 +332,7 @@ quiet terminals) and must never affect what Broom does to the system.
 
 **Tests.** JSON fields (including third-party and crate counts), every credit name/license/url and
   every crate in `text()`, MIT text equals `LICENSE`, CI snapshots check all four About views
-  (Overview, developer, credits, license) and the Settings view.
+  (Overview, developer, credits, license) inside the Settings tab and the Settings view itself.
 
 ### D11 - Updater: pipeline testability, fail-closed verification, workflow pin, Windows deferred swap
 
@@ -548,8 +550,11 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
   the tagline and a `Broom v<version>  [bar]  N%` boot line (frames 9-18), ASCII grain grows to 42 %
   of all cells and changes every frame (frames 18-30), then a dither fade dims and erases grain,
   logo and boot line (frames 30-39). The last frame is empty, then the normal TUI draws over it.
-  `intro::play()` renders on the real terminal and polls input with the remaining frame time; any
-  key or mouse click ends the intro immediately. `run(start_tab, with_intro)` skips the intro when
+  `intro::play()` renders on the real terminal and polls input with the remaining frame time; a key
+  press or mouse click ends the intro immediately. Since 3.2.0 queued console events are drained
+  before the first frame and only `KeyEventKind::Press` / a mouse button down count as a skip: in
+  Windows PowerShell and Windows Terminal the launch key-up and focus events previously skipped
+  the intro at once. `run(start_tab, with_intro)` skips the intro when
   `--no-intro` is passed or the `intro` setting is off. The intro runs before `session::begin()`,
   writes nothing, makes no network calls and ignores dry run (it changes nothing).
 
@@ -562,6 +567,67 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
   areas and wrapped frames are harmless. CI renders frames 6, 24 and 39 headless
   (`broom snapshot --intro-frame N`) and checks broom, logo line and the blank end frame.
 
+### D20 - Settings tab (9) with ten themes
+
+**Context.** Settings lived inside Backups and the About pages had their own tab 9. Two places for
+  preferences was confusing, and the TUI had one fixed palette while users asked for looks.
+
+**Decision.** Tab 9 is now **Settings** (`src/tui/settings_tab.rs`) with five views (`←` `→`):
+  Settings, Overview, Developer, Credits, License. Backups has its three views again. Settings
+  lists the four switches plus a theme row; `Space`/`Enter` toggles a switch or cycles the theme,
+  `t`/`T` step through themes, `r` reloads. `--tab about` is a CLI alias for `--tab settings`.
+  Themes: `src/tui/theme.rs` keeps the base palette constants used by every widget and adds ten
+  `Theme` palettes (slate, midnight, nord, gruvbox, solarized, dracula, matrix, amber, sunset, mono)
+  with a global active index. `ThemePaint` is rendered last in every TUI frame (and in the boot
+  intro) and remaps each cell's base palette color to the active theme; non-palette colors pass
+  through. The theme is stored as `theme` in `settings.json`, loaded at start (`App::new`, `run`)
+  and applied live when changed. `broom settings theme NAME` validates and stores it; dry run
+  blocks the write. The active theme also applies to `broom game`.
+
+**Consequences.** No widget code had to change for themes; a new palette is one struct entry.
+  Cells styled with palette colors follow the theme; non-palette colors stay fixed. The default
+  `slate` maps every color to itself, so the original look and snapshots are unchanged.
+
+**Tests.** `theme`: ten unique keys with readable palettes, case-insensitive lookup, cycling wraps,
+  remap maps every base color to the active theme and passes other colors, slate is identity,
+  `ThemePaint` rewrites palette cells only. `settings`: theme validation and fallback for unknown
+  names, `set_theme` stores lowercase keys. CI checks `theme` in `settings --json`, `theme nord`,
+  and the `Nord` theme row in a Settings snapshot.
+
+### D21 - `broom game`: ten ASCII games
+
+**Context.** A long-running system tool benefits from a small break, and Broom already owns a
+  terminal renderer. Games must stay optional, offline, safe (no file or system access) and fit
+  the terminal.
+
+**Decision.** `src/game/` adds `broom game [NAME]`, `broom game --list [--json]` and a hidden
+  `broom snapshot --game KEY [--ticks N]`. Ten games as deterministic Rust state machines in
+  `play.rs`: Dust snake, 2048, Tic-tac-toe, Minesweeper, Pong, Breakout, Simon, Dust whack, Flappy
+  broom and Tidy boxes. A small xorshift `Rng` with a fixed seed per game replaces any random crate;
+  every game exposes `key()`, `tick()`, `lines()`, `status()`, `outcome()` and `tick_ms()`.
+  `mod.rs` renders the hub (game list + info pane) and each game inside a rounded block with a
+  footer hint; `r` restarts, `Esc`/`q` returns to the hub, `Ctrl+C` quits. The game module is
+  read-only classified, makes no network calls, writes no files and uses the active theme.
+
+**Consequences.** Games work on every platform Broom supports, add no dependency and are fully
+  testable without a terminal. `broom game` without a name starts the hub even when stdin is not a
+  TTY, same as the main TUI.
+
+**Tests.** `game`: ten unique catalog entries and JSON fields, every game renders with its name and
+  footer, random keys and ticks never panic, restart works, and each game has a win or loss path
+  (snake wall, tic-tac-toe finish, mines first click safe, Simon right/wrong key, flappy fall,
+  Sokoban solution). CI asserts the catalog (`games.json`) and snapshots snake, sokoban and 2048.
+
+### D22 - Website one-pager (`web/index.html`)
+
+**Decision.** A single self-contained HTML file presents Broom in the TUI look: the same palette
+  as `theme.rs` (ten CSS themes selectable on the page), ASCII logo and broom sweep, an ASCII grain
+  canvas, a typewriter line, the game list, download links and the CLI quick start. No external
+  fonts, scripts, images or trackers; animations respect `prefers-reduced-motion`.
+
+**Consequences.** Works offline from `file://` or any static host; no build step to maintain. The
+  page is documentation, not part of the release binaries.
+
 ---
 
 ## 3. Technical reference
@@ -573,9 +639,12 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
 | `src/about.rs` | Project/author constants, credits, crate licenses, MIT text, `info()` JSON, `text()` for CLI. |
 | `src/update.rs` | Release metadata, version compare, SHA-256, checksum parsing, download, attestation check (workflow-pinned), archive extraction, binary swap, Windows deferred swap, testable pipeline. |
 | `src/report.rs` | Doctor-backed support report, `sanitize()` pass, redaction, markdown rendering. |
-| `src/settings.rs` | TUI preferences (`intro`, `animations`, `confetti`, `mouse`), JSON load/save, CLI helpers. |
-| `src/tui/intro.rs` | Boot intro: deterministic frame renderer, skip-on-input player, headless frame snapshot, tests. |
-| `src/tui/about.rs` | About tab in four views (Overview, Developer, Credits, License) with header card and scroll/cancel. |
+| `src/settings.rs` | TUI preferences (`theme`, `intro`, `animations`, `confetti`, `mouse`), JSON load/save, theme validation, CLI helpers. |
+| `src/tui/intro.rs` | Boot intro: deterministic frame renderer, skip-on-input player (drains queued events), headless frame snapshot, tests. |
+| `src/tui/settings_tab.rs` | Settings tab (9): switches, theme picker, and the four About views (Overview, Developer, Credits, License) with header card. |
+| `src/tui/theme.rs` | Base palette, ten `Theme` palettes, theme lookup/cycling, `ThemePaint` remap widget, tests. |
+| `src/game/mod.rs`, `src/game/play.rs` | `broom game`: catalog, hub UI, game loop, headless game snapshot, ten deterministic games, tests. |
+| `web/index.html` | Self-contained onepager website in the TUI look (ASCII logo, grain, themes, games, downloads). |
 | `src/install.rs` | Embedded winutil app catalogue, `CROSS` mapping for macOS/Linux, install plans, PATH manager check, dry-run aware runner. |
 | `third_party/winutil/applications.json` | Unmodified winutil app catalogue (MIT, same commit as the other files). |
 | `src/doctor/mod.rs`, `windows.rs`, `macos.rs`, `linux.rs` | `SecurityStatus`, parser helpers, per-OS read-only security facts, tests. |
@@ -587,7 +656,7 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
 | `src/backups.rs` | Quarantine/backup folder listing, label formatting, prefix resolution, safe purge. |
 | `src/tweaks/profile.rs` | Tweak profile format, validation, resolution, save/load. |
 | `src/main.rs` | New CLI commands, read-only classification, handlers, CLI definition test. |
-| `src/tui/backups.rs` | Uses `crate::backups`; Settings view (`intro`, `animations`, `confetti`, `mouse`); purge via safe helper. |
+| `src/tui/backups.rs` | Uses `crate::backups`; Tweak journal, Registry backups and Quarantine views; purge via safe helper. |
 | `src/tui/mod.rs`, `clean.rs`, `freeup.rs` | Settings in `Ctx`, broom animation in the status line, confetti trigger + overlay, mouse capture setting. |
 | `src/tweaks/mod.rs` | Profile module, undo journal safety, sysctl exact key, tests. |
 | `.github/workflows/release.yml` | Build provenance attestation for release files; notes mention verification. |
@@ -621,8 +690,10 @@ broom update [--yes] [--json]        check only without --yes; --yes downloads a
 broom tweaks export [ids...] [--out FILE]   JSON to stdout or a file
 broom tweaks import FILE [--apply]   preview by default; --apply applies known ids
 broom --no-intro                     skip the 3-second boot intro for this run
-broom snapshot [--tab T] [--keys ..] [--intro-frame N]  hidden: render UI or intro frame headless
+broom snapshot [--tab T] [--keys ..] [--intro-frame N] [--game KEY --ticks N]  hidden: render UI, intro frame or game headless
 broom settings [KEY on|off] [--json]  read/show or change TUI settings (dry-run aware)
+broom settings theme NAME [--json]   pick one of the ten themes (dry-run aware)
+broom game [NAME] [--list] [--json]  open the game hub, start one game, or list the ten games (read-only)
 broom install [--json]               list the embedded catalogue for this platform (offline)
 broom install APP [--json]           preview one entry: description, manager, exact command (offline)
 broom install APP --yes [--json]     run the shown install command (needs internet; dry-run aware)
@@ -723,6 +794,7 @@ the stored files. `broom backups` works on the same folders the Backups tab show
 ```json
 {
   "format": 1,
+  "theme": "slate",
   "intro": true,
   "animations": true,
   "confetti": true,
@@ -764,7 +836,7 @@ fills `antivirus`, `realtime`, `signature_age_days`, `signature_updated`, `last_
   link-safe tree deletion.
 - `broom report` never uploads data and redacts home folder, data folder path, user folder name,
   host name and all log lines through one `sanitize()` pass.
-- `broom settings` and Backups -> Settings only write `data_dir/settings.json` (atomic rename),
+- `broom settings` and the Settings view (tab 9) only write `data_dir/settings.json` (atomic rename),
   respect dry run and never touch system settings; effects are deterministic TUI rendering only.
 - Imported tweak profiles are validated (`kind`, `format`, non-empty, deduplicated) and applied only
   through the normal journaled apply path.

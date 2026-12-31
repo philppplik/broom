@@ -10,6 +10,7 @@ mod boot;
 mod clean;
 mod doctor;
 mod dupes;
+mod game;
 mod hash;
 mod history;
 mod install;
@@ -62,7 +63,9 @@ enum StartTab {
     Freeup,
     Backups,
     Tools,
-    About,
+    /// Settings tab (9): settings, themes and the About views; `about` is an alias
+    #[value(alias = "about")]
+    Settings,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -140,6 +143,12 @@ enum Command {
         /// render one frame (0-39) of the boot intro instead of a tab
         #[arg(long)]
         intro_frame: Option<usize>,
+        /// render a game from `broom game` instead of a tab
+        #[arg(long)]
+        game: Option<String>,
+        /// ticks to simulate before the game snapshot
+        #[arg(long, default_value_t = 0)]
+        ticks: usize,
     },
     /// Benchmark public DNS resolvers from this machine
     Dns {
@@ -148,6 +157,16 @@ enum Command {
     },
     /// Show the developer and project details
     About {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Play ten small ASCII games in the terminal. Without a name the game hub opens.
+    Game {
+        /// Game key, e.g. `snake` (see `broom game --list`)
+        game: Option<String>,
+        /// List the ten games instead of starting one
+        #[arg(long)]
+        list: bool,
         #[arg(long)]
         json: bool,
     },
@@ -381,6 +400,7 @@ fn main() {
             | Some(Command::About { .. })
             | Some(Command::Report { .. })
             | Some(Command::Settings { .. })
+            | Some(Command::Game { .. })
             | Some(Command::Install { yes: false, .. })
             | Some(Command::Tree { .. })
             | Some(Command::Dupes { .. })
@@ -450,10 +470,19 @@ fn main() {
             0
         }
         Some(Command::Tweaks { action }) => cmd_tweaks(action),
-        Some(Command::Snapshot { tab, width, height, keys, svg, wait, intro_frame }) => {
-            let buf = match intro_frame {
-                Some(frame) => tui::snapshot_intro(width, height, frame),
-                None => tui::snapshot(tab_index(tab), width, height, &keys, std::time::Duration::from_secs(wait)),
+        Some(Command::Snapshot { tab, width, height, keys, svg, wait, intro_frame, game, ticks }) => {
+            let buf = if let Some(frame) = intro_frame {
+                tui::snapshot_intro(width, height, frame)
+            } else if let Some(key) = game {
+                match game_snapshot(&key, width, height, ticks) {
+                    Some(b) => b,
+                    None => {
+                        eprintln!("unknown game '{key}' - see `broom game --list`");
+                        std::process::exit(2);
+                    }
+                }
+            } else {
+                tui::snapshot(tab_index(tab), width, height, &keys, std::time::Duration::from_secs(wait))
             };
             match svg {
                 Some(p) => {
@@ -508,6 +537,7 @@ fn main() {
         Some(Command::Report { out, json }) => cmd_report(out, json),
         Some(Command::Backups { action }) => cmd_backups(action),
         Some(Command::Settings { key, value, json }) => cmd_settings(key, value, json),
+        Some(Command::Game { game, list, json }) => cmd_game(game, list, json),
         Some(Command::Install { app, yes, json }) => cmd_install(app, yes, json),
         Some(Command::Tree { path, top, json }) => cmd_tree(path, top, json),
         Some(Command::Dupes { paths, min_mb, json }) => cmd_dupes(paths, min_mb, json),
@@ -534,7 +564,47 @@ fn tab_index(t: StartTab) -> usize {
         StartTab::Freeup => tui::TAB_FREEUP,
         StartTab::Backups => tui::TAB_BACKUPS,
         StartTab::Tools => tui::TAB_TOOLS,
-        StartTab::About => tui::TAB_ABOUT,
+        StartTab::Settings => tui::TAB_SETTINGS,
+    }
+}
+
+/// Snapshot a game screen headless (used by `broom snapshot --game`).
+fn game_snapshot(key: &str, width: u16, height: u16, ticks: usize) -> Option<ratatui::buffer::Buffer> {
+    game::snapshot(key, width, height, ticks)
+}
+
+fn cmd_game(game: Option<String>, list: bool, json: bool) -> i32 {
+    match game {
+        Some(name) if !list => match game::run(Some(&name)) {
+            Ok(()) => 0,
+            Err(e) => {
+                eprintln!("broom game: {e}");
+                1
+            }
+        },
+        Some(name) => {
+            if game::Game::new(&name).is_none() {
+                eprintln!("unknown game '{name}' - see `broom game --list`");
+                return 2;
+            }
+            let _ = (list, json);
+            0
+        }
+        None if list || json => {
+            if json {
+                println!("{}", serde_json::to_string_pretty(&game::catalog_json()).unwrap_or_default());
+            } else {
+                print!("{}", game::list_text());
+            }
+            0
+        }
+        None => match game::run(None) {
+            Ok(()) => 0,
+            Err(e) => {
+                eprintln!("broom game: {e}");
+                1
+            }
+        },
     }
 }
 
@@ -1719,9 +1789,55 @@ fn cmd_settings(key: Option<String>, value: Option<String>, json: bool) -> i32 {
                     let on = settings::get(&s, k).unwrap_or(false);
                     println!("{}  {:<11} {}", if on { "[x]" } else { "[ ]" }, k, desc);
                 }
+                println!("     {:<11} {}  (one of: {})", "theme", s.theme, tui::theme::theme_keys().join(", "));
                 println!("\nSettings file: {}", settings::path().display());
             }
             0
+        }
+        (Some(k), Some(v)) if k.eq_ignore_ascii_case("theme") => {
+            let Some(i) = tui::theme::theme_index(&v) else {
+                eprintln!("unknown theme '{v}' (known: {})", tui::theme::theme_keys().join(", "));
+                return 2;
+            };
+            let key = tui::theme::THEMES[i].key;
+            if s.theme == key {
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&s).unwrap_or_default());
+                } else {
+                    println!("theme is already {key}");
+                }
+                return 0;
+            }
+            if bfs::dry() {
+                if json {
+                    println!("{}", serde_json::json!({"ok": true, "dry_run": true, "key": "theme", "would_be": key}));
+                } else {
+                    println!("Dry run: would set theme = {key}");
+                }
+                return 0;
+            }
+            if let Err(e) = settings::set_theme(&mut s, &v) {
+                eprintln!("{e}");
+                return 2;
+            }
+            match settings::save(&s) {
+                Ok(()) => {
+                    if json {
+                        println!("{}", serde_json::json!({"ok": true, "key": "theme", "value": key, "settings": s}));
+                    } else {
+                        println!("theme is now {key}");
+                    }
+                    0
+                }
+                Err(e) => {
+                    if json {
+                        println!("{}", serde_json::json!({"ok": false, "error": e}));
+                    } else {
+                        eprintln!("Could not save settings: {e}");
+                    }
+                    1
+                }
+            }
         }
         (Some(k), Some(v)) => {
             let Some(on) = settings::parse_bool(&v) else {
@@ -1729,7 +1845,7 @@ fn cmd_settings(key: Option<String>, value: Option<String>, json: bool) -> i32 {
                 return 2;
             };
             let Some(old) = settings::get(&s, &k) else {
-                eprintln!("unknown setting '{k}' (known: animations, confetti, mouse)");
+                eprintln!("unknown setting '{k}' (known: intro, animations, confetti, mouse, theme)");
                 return 2;
             };
             if old == on {
@@ -1775,7 +1891,7 @@ fn cmd_settings(key: Option<String>, value: Option<String>, json: bool) -> i32 {
             }
         }
         _ => {
-            eprintln!("usage: broom settings [KEY on|off] [--json]");
+            eprintln!("usage: broom settings [KEY on|off] [--json]\n       broom settings theme NAME [--json]");
             2
         }
     }

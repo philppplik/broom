@@ -19,7 +19,7 @@ pub(super) const ACTIONS: [(&str, &str, usize); 8] = [
     ("Doctor", "Health check with fixes tailored to this hardware", super::TAB_DOCTOR),
     ("Tools", "Disk tree, duplicates, locks, manifest, updates, boot, history, network, sessions, disk trend", super::TAB_TOOLS),
     ("Backups", "Undo tweaks, restore registry backups and quarantined files", super::TAB_BACKUPS),
-    ("About", "About Broom, the developer, third-party credits and licenses", super::TAB_ABOUT),
+    ("Settings", "Settings, themes, About Broom, the developer, credits and licenses", super::TAB_SETTINGS),
 ];
 
 pub struct Home {
@@ -175,7 +175,7 @@ impl Tab for Home {
 
         let prefix = "  Standing on the shoulders of ";
         let names = "winutil · Bulk Crap Uninstaller · Prune · Optimizer · Sparkle · ReviOS · Slate · MangoDisk";
-        let suffix = "  (see the About tab)";
+        let suffix = "  (see the Settings tab)";
         let names_w = content_width(area).saturating_sub(prefix.chars().count() + suffix.chars().count());
         let credits = if names_w >= 20 {
             Line::from(vec![
@@ -184,7 +184,7 @@ impl Tab for Home {
                 Span::styled(suffix, Style::new().fg(DIM)),
             ])
         } else {
-            Line::from(Span::styled(fit("  Credits: see the About tab", content_width(area)), Style::new().fg(DIM)))
+            Line::from(Span::styled(fit("  Credits: see the Settings tab", content_width(area)), Style::new().fg(DIM)))
         };
         f.render_widget(Paragraph::new(vec![credits]), bottom);
     }

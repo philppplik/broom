@@ -10,7 +10,7 @@
 
 use super::theme::*;
 use crate::util;
-use crossterm::event::{self, Event};
+use crossterm::event::{self, Event, KeyEventKind, MouseEventKind};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -292,18 +292,29 @@ impl Widget for IntroFrame {
     }
 }
 
-/// Play the intro on `terminal`. Any key or mouse event skips it; returns after 3 s at most.
+/// Play the intro on `terminal`. A key press or mouse click skips it; returns after 3 s at most.
+///
+/// Windows PowerShell and Windows Terminal leave key-release and focus events in the console
+/// input queue when Broom starts. Those must not skip the intro, so queued events are drained
+/// before the first frame and only a real key press or click counts as a skip.
 pub fn play(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
+    while event::poll(Duration::ZERO)? {
+        let _ = event::read()?;
+    }
     let start = Instant::now();
     let mut frame = 0usize;
     while frame < FRAMES {
-        terminal.draw(|f| f.render_widget(IntroFrame { frame }, f.area()))?;
+        terminal.draw(|f| {
+            f.render_widget(IntroFrame { frame }, f.area());
+            f.render_widget(super::theme::ThemePaint, f.area());
+        })?;
         let next_ms = ((frame + 1) as u64) * FRAME_MS;
         let elapsed = start.elapsed().as_millis() as u64;
         let wait = Duration::from_millis(next_ms.saturating_sub(elapsed).min(FRAME_MS));
         if event::poll(wait)? {
             match event::read()? {
-                Event::Key(_) | Event::Mouse(_) => break,
+                Event::Key(k) if k.kind == KeyEventKind::Press => break,
+                Event::Mouse(m) if matches!(m.kind, MouseEventKind::Down(_)) => break,
                 _ => {}
             }
         }
@@ -316,7 +327,10 @@ pub fn play(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
 pub fn snapshot(width: u16, height: u16, frame: usize) -> Buffer {
     use ratatui::backend::TestBackend;
     let mut term = ratatui::Terminal::new(TestBackend::new(width, height)).expect("test backend");
-    let _ = term.draw(|f| f.render_widget(IntroFrame { frame }, f.area()));
+    let _ = term.draw(|f| {
+        f.render_widget(IntroFrame { frame }, f.area());
+        f.render_widget(super::theme::ThemePaint, f.area());
+    });
     term.backend().buffer().clone()
 }
 

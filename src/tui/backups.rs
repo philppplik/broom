@@ -14,15 +14,14 @@ use ratatui::Frame;
 #[cfg(windows)]
 use std::path::PathBuf;
 
-const VIEWS: [&str; 4] = ["Tweak journal", "Registry backups", "Quarantine", "Settings"];
-const VIEW_SETTINGS: usize = 3;
+const VIEWS: [&str; 3] = ["Tweak journal", "Registry backups", "Quarantine"];
 
 pub struct BackupsTab {
     view: usize,
     journal: Vec<crate::tweaks::JournalEntry>,
     regs: Vec<Set>,
     quarantine: Vec<Set>,
-    lists: [ListView; 4],
+    lists: [ListView; 3],
     action: u32,
 }
 
@@ -50,14 +49,14 @@ impl Tab for BackupsTab {
     }
 
     fn description(&self) -> &'static str {
-        "Tweak journal, registry backups, quarantine and settings. Left/Right switches view."
+        "Tweak journal, registry backups and quarantine. Left/Right switches view; settings and themes are in tab 9."
     }
 
     fn activate(&mut self, _ctx: &mut Ctx) {
         self.reload();
     }
 
-    fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
+    fn render(&mut self, f: &mut Frame, area: Rect, _ctx: &Ctx) {
         let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
         f.render_widget(Paragraph::new(subviews(&VIEWS, self.view)), tabs);
         match self.view {
@@ -106,22 +105,6 @@ impl Tab for BackupsTab {
                 let t = format!("{} · {} {what} set(s) · {hint}", VIEWS[self.view], list.len());
                 self.lists[self.view].render(f, body, focused_block(&t), rows);
             }
-            VIEW_SETTINGS => {
-                let rows: Vec<Line<'static>> = crate::settings::KEYS
-                    .iter()
-                    .map(|(k, desc)| {
-                        let on = crate::settings::get(&ctx.settings, k).unwrap_or(false);
-                        Line::from(vec![
-                            checkbox(on),
-                            Span::styled(format!("{:<12}", k), Style::new().fg(BRIGHT)),
-                            Span::styled(*desc, Style::new().fg(TEXT)),
-                        ])
-                    })
-                    .collect();
-                let path = util::ellipsize(&crate::settings::path().display().to_string(), 52);
-                let t = format!("Settings · saved to {path} · Space toggles");
-                self.lists[VIEW_SETTINGS].render(f, body, focused_block(&t), rows);
-            }
             _ => {}
         }
     }
@@ -136,19 +119,6 @@ impl Tab for BackupsTab {
         }
         match (self.view, k.code) {
             (_, KeyCode::Char('r')) => self.reload(),
-            (VIEW_SETTINGS, KeyCode::Char(' ')) | (VIEW_SETTINGS, KeyCode::Enter) => {
-                let sel = self.lists[VIEW_SETTINGS].sel.min(crate::settings::KEYS.len() - 1);
-                let (key, _) = crate::settings::KEYS[sel];
-                let cur = crate::settings::get(&ctx.settings, key).unwrap_or(false);
-                let on = !cur;
-                if bfs::dry() {
-                    ctx.toast(format!("Dry run: would set {key} = {}", if on { "on" } else { "off" }));
-                } else if let Err(e) = crate::settings::set(&mut ctx.settings, key, on).and_then(|_| crate::settings::save(&ctx.settings)) {
-                    ctx.error(format!("Could not save settings: {e}"));
-                } else {
-                    ctx.toast(format!("{key} = {}", if on { "on" } else { "off" }));
-                }
-            }
             (1, KeyCode::Char('o')) | (2, KeyCode::Char('o')) => {
                 if let Some(b) = (if self.view == 1 { &self.regs } else { &self.quarantine }).get(self.lists[self.view].sel) {
                     util::open_in_file_manager(&b.path);
@@ -273,7 +243,7 @@ impl Tab for BackupsTab {
             0 => vec![("Enter", "undo"), ("r", "reload")],
             1 => vec![("Enter", "import"), ("o", "open folder")],
             2 => vec![("Enter", "restore"), ("d", "delete"), ("o", "open folder")],
-            _ => vec![("Space", "toggle"), ("r", "reload")],
+            _ => vec![("r", "reload")],
         }
     }
 }

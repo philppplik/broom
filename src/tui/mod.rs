@@ -1,6 +1,5 @@
 //! Terminal UI: tabs, background jobs, modals, mouse, help.
 
-mod about;
 mod backups;
 mod clean;
 mod doctor;
@@ -10,6 +9,7 @@ mod fx;
 mod home;
 mod intro;
 mod list;
+mod settings_tab;
 pub mod theme;
 mod tools;
 mod tweaks;
@@ -194,7 +194,7 @@ pub const TAB_DOCTOR: usize = 4;
 pub const TAB_FREEUP: usize = 5;
 pub const TAB_BACKUPS: usize = 6;
 pub const TAB_TOOLS: usize = 7;
-pub const TAB_ABOUT: usize = 8;
+pub const TAB_SETTINGS: usize = 8;
 
 impl App {
     fn new(start_tab: usize) -> Self {
@@ -208,17 +208,13 @@ impl App {
                 Box::new(freeup::FreeUpTab::new()),
                 Box::new(backups::BackupsTab::new()),
                 Box::new(tools::ToolsTab::new()),
-                Box::new(about::AboutTab::new()),
+                Box::new(settings_tab::SettingsTab::new()),
             ],
             active: start_tab,
-            ctx: Ctx {
-                tick: 0,
-                admin: util::is_admin(),
-                toast: None,
-                hardware: None,
-                switch_to: None,
-                settings: crate::settings::load(),
-                confetti: None,
+            ctx: {
+                let settings = crate::settings::load();
+                theme::set_theme(&settings.theme);
+                Ctx { tick: 0, admin: util::is_admin(), toast: None, hardware: None, switch_to: None, settings, confetti: None }
             },
             modal: None,
             tab_rects: vec![],
@@ -293,6 +289,7 @@ pub fn snapshot_intro(width: u16, height: u16, frame: usize) -> ratatui::buffer:
 
 pub fn run(start_tab: usize, with_intro: bool) -> anyhow::Result<()> {
     let settings = crate::settings::load();
+    theme::set_theme(&settings.theme);
     let mouse = settings.mouse;
     let mut terminal = ratatui::init();
     if mouse {
@@ -513,6 +510,8 @@ impl App {
             Some(Modal::Help) => draw_help(f, &self.tabs[a].hints()),
             None => {}
         }
+        // Last step of every frame: swap base palette colors for the active theme.
+        f.render_widget(theme::ThemePaint, f.area());
     }
 
     fn draw_header(&self, f: &mut Frame, area: Rect) {
@@ -731,7 +730,7 @@ fn draw_help(f: &mut Frame, tab_hints: &[(&str, &str)]) {
         ("6 Free up", "Quick Free Up and RAM trimming"),
         ("7 Backups", "tweak journal, registry, quarantine, settings"),
         ("8 Tools", "disk tree, duplicates, file locks, manifest, updates, boot, history, network, sessions, disk trend"),
-        ("9 About", "About Broom, the developer, third-party notices and licenses"),
+        ("9 Settings", "settings and themes, About Broom, developer, credits and license"),
     ] {
         l.push(Line::from(vec![Span::styled(format!("  {n:<12}"), Style::new().fg(ACCENT2)), Span::raw(d.to_string())]));
     }

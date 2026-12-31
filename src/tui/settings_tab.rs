@@ -1,12 +1,14 @@
-//! About tab: overview, developer, credits and the MIT license in four views.
+//! Settings tab (9): preferences, themes and the About views in one place.
 //!
-//! On wide terminals a header card shows the logo, version, platform, repository, data folder and
-//! privacy facts at a glance. Each view scrolls with the same wrap-aware scroll limit as Home.
+//! Views (← →): Settings, Overview, Developer, Credits, License.
+//! Settings holds the four switches and the theme picker (Space cycles the look).
+//! The About views share a header card with logo, version and facts.
 
-use super::theme::*;
+use super::list::ListView;
+use super::theme::{self, *};
 use super::{Cmd, Ctx, Tab};
 use crate::about;
-use crate::util;
+use crate::util::{self, fs as bfs};
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Style, Stylize};
@@ -14,20 +16,68 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
 
-const VIEWS: [&str; 4] = ["Overview", "Developer", "Credits", "License"];
-const VIEW_OVERVIEW: usize = 0;
-const VIEW_DEVELOPER: usize = 1;
-const VIEW_CREDITS: usize = 2;
-const VIEW_LICENSE: usize = 3;
+const VIEWS: [&str; 5] = ["Settings", "Overview", "Developer", "Credits", "License"];
+const VIEW_SETTINGS: usize = 0;
+const VIEW_OVERVIEW: usize = 1;
+const VIEW_DEVELOPER: usize = 2;
+const VIEW_CREDITS: usize = 3;
+const VIEW_LICENSE: usize = 4;
+/// Row index of the theme picker in the Settings view (after the four switches).
+const THEME_ROW: usize = 4;
 
-pub struct AboutTab {
+pub struct SettingsTab {
     view: usize,
     scroll: u16,
+    list: ListView,
 }
 
-impl AboutTab {
+impl SettingsTab {
     pub fn new() -> Self {
-        AboutTab { view: VIEW_OVERVIEW, scroll: 0 }
+        SettingsTab { view: VIEW_SETTINGS, scroll: 0, list: ListView::default() }
+    }
+
+    fn reload(&mut self, ctx: &mut Ctx) {
+        ctx.settings = crate::settings::load();
+        theme::set_theme(&ctx.settings.theme);
+    }
+
+    /// Apply and store the theme from `ctx.settings` (dry run blocks the write).
+    fn save_theme(&self, ctx: &mut Ctx, toast: bool) {
+        if bfs::dry() {
+            ctx.toast(format!("Dry run: would set theme = {}", ctx.settings.theme));
+            return;
+        }
+        if let Err(e) = crate::settings::save(&ctx.settings) {
+            ctx.error(format!("Could not save settings: {e}"));
+        } else if toast {
+            let t = theme::active();
+            ctx.toast(format!("Theme: {} ({}/{})", t.label, theme::active_index() + 1, theme::THEMES.len()));
+        }
+    }
+
+    fn settings_rows(&self, ctx: &Ctx) -> Vec<Line<'static>> {
+        let mut rows: Vec<Line<'static>> = crate::settings::KEYS
+            .iter()
+            .map(|(k, desc)| {
+                let on = crate::settings::get(&ctx.settings, k).unwrap_or(false);
+                Line::from(vec![
+                    checkbox(on),
+                    Span::styled(format!("{:<12}", k), Style::new().fg(BRIGHT)),
+                    Span::styled(*desc, Style::new().fg(TEXT)),
+                ])
+            })
+            .collect();
+        let t = theme::active();
+        rows.push(Line::from(vec![
+            Span::styled(" ◉  ", Style::new().fg(ACCENT).bold()),
+            Span::styled(format!("{:<12}", "theme"), Style::new().fg(BRIGHT)),
+            Span::styled(format!("‹ {} ›", t.label), Style::new().fg(ACCENT).bold()),
+            Span::styled(
+                format!("  ({}/{})  {}  ·  Space cycles the look", theme::active_index() + 1, theme::THEMES.len(), t.key),
+                Style::new().fg(DIM),
+            ),
+        ]));
+        rows
     }
 }
 
@@ -39,7 +89,7 @@ fn kv(key: &str, value: &str, color: Color) -> Line<'static> {
     Line::from(vec![Span::styled(format!("  {key:<12}"), Style::new().fg(DIM)), Span::styled(value.to_string(), Style::new().fg(color))])
 }
 
-/// Header card: logo on the left, at-a-glance facts on the right.
+/// Header card of the About views: logo on the left, at-a-glance facts on the right.
 fn draw_header(f: &mut Frame, area: Rect) {
     let title = format!("Broom {} · {} · {} {}", util::VERSION, about::LICENSE, util::sys::os_pretty(), util::native_arch());
     let block = focused_block(&title);
@@ -142,18 +192,25 @@ fn license_lines() -> Vec<Line<'static>> {
     l
 }
 
-impl Tab for AboutTab {
+impl Tab for SettingsTab {
     fn title(&self) -> &'static str {
-        "About"
+        "Settings"
     }
 
     fn description(&self) -> &'static str {
-        "About Broom, the developer, third-party notices and licenses. ← → switches view; ↑↓ scrolls; o opens the data folder."
+        "Settings, themes and About Broom. ← → switches view; ↑↓ moves; Space toggles or cycles the theme."
     }
 
-    fn render(&mut self, f: &mut Frame, area: Rect, _ctx: &Ctx) {
+    fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
         let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
         f.render_widget(Paragraph::new(subviews(&VIEWS, self.view)), tabs);
+        if self.view == VIEW_SETTINGS {
+            let rows = self.settings_rows(ctx);
+            let path = util::ellipsize(&crate::settings::path().display().to_string(), 52);
+            let t = format!("Settings · saved to {path} · Space toggles, theme cycles");
+            self.list.render(f, body, focused_block(&t), rows);
+            return;
+        }
         let lines = match self.view {
             VIEW_OVERVIEW => overview_lines(),
             VIEW_DEVELOPER => developer_lines(),
@@ -191,15 +248,58 @@ impl Tab for AboutTab {
         if self.scroll != 0 {
             self.scroll = 0;
             true
-        } else if self.view != VIEW_OVERVIEW {
-            self.view = VIEW_OVERVIEW;
+        } else if self.view != VIEW_SETTINGS {
+            self.view = VIEW_SETTINGS;
             true
         } else {
             false
         }
     }
 
-    fn key(&mut self, k: KeyEvent, _ctx: &mut Ctx) -> Cmd {
+    fn key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> Cmd {
+        if self.view == VIEW_SETTINGS {
+            if self.list.nav(&k) {
+                return Cmd::None;
+            }
+            let sel = self.list.sel.min(THEME_ROW);
+            match k.code {
+                KeyCode::Char(' ') | KeyCode::Enter if sel == THEME_ROW => {
+                    let key = theme::cycle_theme(1);
+                    ctx.settings.theme = key.to_string();
+                    if bfs::dry() {
+                        ctx.toast(format!("Dry run: would set theme = {key}"));
+                    } else {
+                        self.save_theme(ctx, true);
+                    }
+                }
+                KeyCode::Char(' ') | KeyCode::Enter => {
+                    let (key, _) = crate::settings::KEYS[sel];
+                    let on = !crate::settings::get(&ctx.settings, key).unwrap_or(false);
+                    if bfs::dry() {
+                        ctx.toast(format!("Dry run: would set {key} = {}", if on { "on" } else { "off" }));
+                    } else if let Err(e) =
+                        crate::settings::set(&mut ctx.settings, key, on).and_then(|_| crate::settings::save(&ctx.settings))
+                    {
+                        ctx.error(format!("Could not save settings: {e}"));
+                    } else {
+                        ctx.toast(format!("{key} = {}", if on { "on" } else { "off" }));
+                    }
+                }
+                KeyCode::Char('t') | KeyCode::Char('T') => {
+                    let delta = if k.code == KeyCode::Char('t') { 1 } else { -1 };
+                    let key = theme::cycle_theme(delta);
+                    ctx.settings.theme = key.to_string();
+                    if bfs::dry() {
+                        ctx.toast(format!("Dry run: would set theme = {key}"));
+                    } else {
+                        self.save_theme(ctx, true);
+                    }
+                }
+                KeyCode::Char('r') => self.reload(ctx),
+                _ => {}
+            }
+            return Cmd::None;
+        }
         match k.code {
             KeyCode::Char('o') => util::open_in_file_manager(&util::data_dir()),
             KeyCode::Up | KeyCode::Char('k') => self.scroll = self.scroll.saturating_sub(1),
@@ -214,6 +314,10 @@ impl Tab for AboutTab {
     }
 
     fn scroll(&mut self, d: i32) {
+        if self.view == VIEW_SETTINGS {
+            self.list.scroll(d.signum());
+            return;
+        }
         if d < 0 {
             self.scroll = self.scroll.saturating_sub((-d) as u16);
         } else {
@@ -221,7 +325,17 @@ impl Tab for AboutTab {
         }
     }
 
+    fn click(&mut self, _c: u16, row: u16) {
+        if self.view == VIEW_SETTINGS {
+            self.list.click(row);
+        }
+    }
+
     fn hints(&self) -> Vec<(&'static str, &'static str)> {
-        vec![("←→", "view"), ("↑↓", "scroll"), ("o", "open data folder")]
+        match self.view {
+            VIEW_SETTINGS => vec![("Space", "toggle / cycle theme"), ("t", "next theme"), ("r", "reload")],
+            VIEW_OVERVIEW | VIEW_DEVELOPER | VIEW_CREDITS | VIEW_LICENSE => vec![("↑↓", "scroll"), ("o", "open data folder")],
+            _ => vec![],
+        }
     }
 }

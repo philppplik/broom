@@ -13,6 +13,8 @@ pub const FORMAT: u32 = 1;
 #[serde(default)]
 pub struct Settings {
     pub format: u32,
+    /// Theme key from `tui::theme::THEMES` (one of ten looks, default `slate`).
+    pub theme: String,
     /// 3-second boot intro when the TUI starts (any key skips it).
     pub intro: bool,
     /// Animated broom and dust while a background job runs.
@@ -25,7 +27,14 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { format: FORMAT, intro: true, animations: true, confetti: true, mouse: true }
+        Settings {
+            format: FORMAT,
+            theme: crate::tui::theme::DEFAULT_THEME.to_string(),
+            intro: true,
+            animations: true,
+            confetti: true,
+            mouse: true,
+        }
     }
 }
 
@@ -49,6 +58,9 @@ pub fn load() -> Settings {
         .and_then(|s| serde_json::from_str::<Settings>(&s).ok())
         .map(|mut s| {
             s.format = FORMAT;
+            if !crate::tui::theme::is_theme(&s.theme) {
+                s.theme = crate::tui::theme::DEFAULT_THEME.to_string();
+            }
             s
         })
         .unwrap_or_default()
@@ -74,6 +86,15 @@ pub fn get(s: &Settings, key: &str) -> Option<bool> {
         "mouse" => Some(s.mouse),
         _ => None,
     }
+}
+
+/// Set the theme by key or label; returns the stored lowercase key.
+pub fn set_theme(s: &mut Settings, name: &str) -> Result<String, String> {
+    let Some(i) = crate::tui::theme::theme_index(name) else {
+        return Err(format!("unknown theme '{name}' (known: {})", crate::tui::theme::theme_keys().join(", ")));
+    };
+    s.theme = crate::tui::theme::THEMES[i].key.to_string();
+    Ok(s.theme.clone())
 }
 
 pub fn set(s: &mut Settings, key: &str, on: bool) -> Result<(), String> {
@@ -131,7 +152,7 @@ mod tests {
     #[test]
     fn save_and_load_roundtrip() {
         let base = temp_data("roundtrip");
-        let s = Settings { intro: false, animations: false, confetti: false, ..Default::default() };
+        let s = Settings { theme: "nord".into(), intro: false, animations: false, confetti: false, ..Default::default() };
         save(&s).unwrap();
         assert_eq!(load(), s);
         assert!(base.join("settings.json").exists());
@@ -150,6 +171,22 @@ mod tests {
         let s = load();
         assert!(!s.confetti);
         assert!(s.intro && s.animations && s.mouse && s.format == FORMAT);
+        assert_eq!(s.theme, "slate");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn theme_names_are_validated_and_stored_as_keys() {
+        let mut s = Settings::default();
+        assert_eq!(set_theme(&mut s, "Nord").unwrap(), "nord");
+        assert_eq!(s.theme, "nord");
+        assert_eq!(set_theme(&mut s, " amber ").unwrap(), "amber");
+        assert!(set_theme(&mut s, "neon").is_err());
+        assert_eq!(s.theme, "amber");
+        // an unknown theme in an old or edited file falls back to the default
+        let base = temp_data("badtheme");
+        std::fs::write(base.join("settings.json"), r#"{"theme": "neon"}"#).unwrap();
+        assert_eq!(load().theme, "slate");
         let _ = std::fs::remove_dir_all(&base);
     }
 }

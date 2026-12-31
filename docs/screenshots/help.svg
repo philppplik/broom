@@ -6,13 +6,13 @@
 <text x="602" y="18" fill="#9D9D9D" text-anchor="middle" style="font-size:12px">broom</text>
 <rect x="22.4" y="36.0" width="58.8" height="18" fill="#7EA8E8"/>
 <text x="22.4" y="49.5" fill="#141620" font-weight="bold" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> BROOM </text>
-<text x="81.2" y="49.5" fill="#707892" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> v3.0.2</text>
+<text x="81.2" y="49.5" fill="#707892" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> v3.2.0</text>
 <text x="140.0" y="49.5" fill="#3A4058" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ·  </text>
 <text x="182.0" y="49.5" fill="#AAB2CD" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Windows 11 Home 26H2 (26300.10253) · ARM64</text>
 <text x="534.8" y="49.5" fill="#3A4058" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ·  </text>
 <text x="576.8" y="49.5" fill="#AAB2CD" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\</text>
 <text x="610.4" y="49.5" fill="#96C88C" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">███████░░░</text>
-<text x="694.4" y="49.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 73.61 GB free</text>
+<text x="694.4" y="49.5" fill="#707892" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 64.75 GB free</text>
 <rect x="828.8" y="36.0" width="75.6" height="18" fill="#E2B878"/>
 <text x="828.8" y="49.5" fill="#141620" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> LIMITED </text>
 <rect x="912.8" y="36.0" width="75.6" height="18" fill="#E0B278"/>
@@ -106,7 +106,7 @@
 <text x="1173.2" y="301.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="319.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="39.2" y="319.5" fill="#707892" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Memory     </text>
-<text x="131.6" y="319.5" fill="#96C88C" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">██████████████░░░</text>
+<text x="131.6" y="319.5" fill="#96C88C" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█████████████░░░░</text>
 <text x="274.4" y="319.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="291.2" y="319.5" fill="#E0B278" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ?               </text>
 <text x="442.4" y="319.5" fill="#AAB2CD" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">this help                                                </text>
@@ -115,7 +115,7 @@
 <text x="1173.2" y="319.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="337.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="39.2" y="337.5" fill="#707892" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\        </text>
-<text x="131.6" y="337.5" fill="#96C88C" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">██████████████░░░</text>
+<text x="131.6" y="337.5" fill="#96C88C" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">███████████████░░</text>
 <text x="274.4" y="337.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="291.2" y="337.5" fill="#E0B278" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  q / Ctrl+C      </text>
 <text x="442.4" y="337.5" fill="#AAB2CD" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">quit                                                     </text>
@@ -131,7 +131,7 @@
 <text x="1173.2" y="355.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="373.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="39.2" y="373.5" fill="#707892" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Uptime     </text>
-<text x="131.6" y="373.5" fill="#AAB2CD" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">0d 16h 2m        </text>
+<text x="131.6" y="373.5" fill="#AAB2CD" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">0d 17h 50m       </text>
 <text x="274.4" y="373.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="291.2" y="373.5" fill="#7EA8E8" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Tabs</text>
 <text x="921.2" y="373.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
@@ -144,7 +144,7 @@
 <text x="291.2" y="391.5" fill="#E0B278" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  1 Home      </text>
 <text x="408.8" y="391.5" fill="#AAB2CD" textLength="512.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">dashboard, system facts and quick actions                    </text>
 <text x="921.2" y="391.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="929.6" y="391.5" fill="#AAB2CD" textLength="226.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">he developer, third-party …</text>
+<text x="929.6" y="391.5" fill="#AAB2CD" textLength="226.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">es, About Broom, the devel…</text>
 <text x="1173.2" y="391.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="409.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="274.4" y="409.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
@@ -211,8 +211,8 @@
 <text x="72.8" y="553.5" fill="#E0B278" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Exact undo      </text>
 <text x="207.2" y="553.5" fill="#AAB2CD" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">tweaks r</text>
 <text x="274.4" y="553.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="291.2" y="553.5" fill="#E0B278" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  9 About     </text>
-<text x="408.8" y="553.5" fill="#AAB2CD" textLength="512.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">About Broom, the developer, third-party notices and licenses </text>
+<text x="291.2" y="553.5" fill="#E0B278" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  9 Settings  </text>
+<text x="408.8" y="553.5" fill="#AAB2CD" textLength="512.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">settings and themes, About Broom, developer, credits and     </text>
 <text x="921.2" y="553.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="929.6" y="553.5" fill="#AAB2CD" textLength="226.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">e flagged)                 </text>
 <text x="1173.2" y="553.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
@@ -221,34 +221,35 @@
 <text x="72.8" y="571.5" fill="#E0B278" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Your files      </text>
 <text x="207.2" y="571.5" fill="#AAB2CD" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Document</text>
 <text x="274.4" y="571.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="282.8" y="571.5" fill="#AAB2CD" textLength="638.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> license                                                                    </text>
 <text x="921.2" y="571.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="1173.2" y="571.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="589.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="274.4" y="589.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="291.2" y="589.5" fill="#7EA8E8" font-weight="bold" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">This tab</text>
 <text x="921.2" y="589.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="1173.2" y="589.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="607.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="274.4" y="607.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="291.2" y="607.5" fill="#E0B278" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ↑↓              </text>
-<text x="442.4" y="607.5" fill="#AAB2CD" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">choose                                                   </text>
+<text x="291.2" y="607.5" fill="#7EA8E8" font-weight="bold" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">This tab</text>
 <text x="921.2" y="607.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="1173.2" y="607.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="625.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="274.4" y="625.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="291.2" y="625.5" fill="#E0B278" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Enter           </text>
-<text x="442.4" y="625.5" fill="#AAB2CD" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">open                                                     </text>
+<text x="291.2" y="625.5" fill="#E0B278" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ↑↓              </text>
+<text x="442.4" y="625.5" fill="#AAB2CD" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">choose                                                   </text>
 <text x="921.2" y="625.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="1173.2" y="625.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="643.5" fill="#3A4058" textLength="252.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰─────────────────────────────</text>
 <text x="274.4" y="643.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="291.2" y="643.5" fill="#E0B278" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Enter           </text>
+<text x="442.4" y="643.5" fill="#AAB2CD" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">open                                                     </text>
 <text x="921.2" y="643.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="929.6" y="643.5" fill="#3A4058" textLength="252.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">─────────────────────────────╯</text>
 <text x="22.4" y="661.5" fill="#707892" textLength="252.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Standing on the shoulders of</text>
 <text x="274.4" y="661.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="921.2" y="661.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="929.6" y="661.5" fill="#AAB2CD" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">e ·…</text>
-<text x="963.2" y="661.5" fill="#707892" textLength="176.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  (see the About tab)</text>
+<text x="929.6" y="661.5" fill="#AAB2CD" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">…</text>
+<text x="938.0" y="661.5" fill="#707892" textLength="201.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  (see the Settings tab)</text>
 <text x="274.4" y="679.5" fill="#7EA8E8" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰────────────────────────────────────────────────────────────────────────────╯</text>
 <text x="14.0" y="697.5" fill="#707892" textLength="714.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Dashboard with system facts and quick actions. ? shows all keys; F2 toggles dry run.</text>
 <rect x="22.4" y="702.0" width="33.6" height="18" fill="#1C2030"/>
