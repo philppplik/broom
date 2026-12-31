@@ -5,7 +5,7 @@ technically**, **how they are tested**, and **how a release is prepared**. It is
 maintainers and reviewers. User documentation lives in [README.md](../README.md) and the other files
 in `docs/`.
 
-Last update: 2026-12-31 (branch `main`, Broom 3.3.0).
+Last update: 2026-12-31 (branch `main`, Broom 3.4.0).
 
 ---
 
@@ -731,6 +731,59 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
   profile, treemap, monitor, palette, explain and report_html each have pure parser/layout/guard
   tests; CI smoke tests every new CLI command with `--json` and checks the rendered HTML report.
 
+### D25 - Broom Desktop: Tauri 2 app over the shared library (3.4.0)
+
+**Context.** Users asked for a graphical app next to the terminal tool. A separate implementation
+  would drift from the CLI/TUI quickly, and the app had to work on Windows, macOS and Linux
+  without a bundled browser engine or a Node toolchain in the shipped product.
+
+**Decision.** Add a Tauri 2 app in `app/`:
+
+- **Shared engine.** `src/lib.rs` exposes every module as `pub mod`; `src/main.rs` is now only the
+  CLI shell (`use broom::*`). The desktop crate `app/src-tauri` depends on `broom = { path = "../.." }`,
+  so fixes and modules are shared, not duplicated. The TUI itself is not embedded; its modules and
+  JSON data are exposed through one backend command.
+- **Backend.** `app/src-tauri/src/main.rs` has one Tauri command `api(action, params)` that runs on a
+  blocking worker (`spawn_blocking`, async command) and dispatches to a `dispatch()` match: shell
+  (`state`, `version`, `about`, `open_data_dir`, `set_dry_run`), `dashboard` (live monitor sample +
+  cached hardware/security/battery), monitor, clean catalog/analyze/run, uninstall list/run/leftovers,
+  startup list/toggle/delete, install catalog/run, tweaks list/apply/undo/journal, DNS benchmark,
+  free up/memory, backups list/restore/purge, all twelve tools (tree, tree quarantine, treemap,
+  dupes + quarantine, locks, manifest info/export/restore, outdated scan/preview/run, boot, history,
+  net + baseline, sessions + rollback, smart, plans + plan preview/run, timeline), rules, schedule,
+  profiles, settings, report (Markdown + HTML), update check and game catalog. Read-only actions
+  never change data; write actions respect the global dry-run flag and are only called after the
+  frontend's confirmation dialog. Hardware and security facts are cached for 30-60 s, battery for
+  15 s, so the 2 s dashboard poll stays cheap.
+- **Battery.** `battery_live()` reads charge and AC state per OS: `Win32_Battery` via PowerShell
+  (Windows), `pmset -g batt` (macOS) and `/sys/class/power_supply/BAT*` (Linux). Health (full vs
+  design capacity) comes from `doctor::hardware()`.
+- **Frontend.** `app/ui/` is plain HTML/CSS/JS with no bundler and no external assets. The left
+  sidebar mirrors the TUI tabs plus the new modules; each view calls `api()` and renders data.
+  Custom views: dashboard and monitor (CPU/RAM sparklines, disks, battery, processes, network,
+  SMART, security), clean with tier presets and item checkboxes, boot with ranked optimization
+  cards, doctor findings with fix buttons, treemap as proportional blocks, report HTML in a
+  sandboxed iframe. Other data uses a generic table/key-value renderer. Global Dry run switch (F2),
+  confirm modal, toasts and ten theme palettes mapped to CSS variables.
+- **Packaging.** `custom-protocol` feature embeds the UI in the binary. `.github/workflows/desktop.yml`
+  builds in release mode on Windows x64/ARM64, Linux x64/ARM64 (WebKit2GTK 4.1 deps installed) and
+  macOS universal (`lipo` of both targets, packaged as `Broom.app` + tar.gz), uploads artifacts and
+  attaches the archives to the GitHub release for version tags.
+
+**Consequences.** One engine for CLI, TUI and desktop. The desktop bundle is larger than the CLI
+  (Tauri + webview bindings) but still one binary with an embedded UI. Linux needs WebKit2GTK 4.1
+  and an AppIndicator library; Windows needs WebView2 (preinstalled on Windows 10/11). The macOS
+  bundle is ad-hoc signed, not notarized. Actions that need administrator rights run with the rights
+  of the desktop process (no self-elevation from the GUI). On Windows, the MSVC toolchain embeds the
+  Common-Controls 6 manifest via tauri-build; GNU toolchain builds skip the inline manifest (the
+  windres shim drops it) and write `broom-desktop.exe.manifest` next to the exe instead, which the
+  build script generates in the target profile directory.
+
+**Tests.** `app/src-tauri/src/tests.rs` calls every read-only action through `dispatch()` and
+  checks the returned JSON (state/themes, dashboard monitor/hardware/security, catalogs, doctor +
+  Markdown/HTML report, all tools, plans, rules, schedule, profiles, games). `node --check` validates
+  `app/ui/app.js`. The desktop workflow compiles and packages the app on all five OS/arch runners.
+
 ---
 
 ## 3. Technical reference
@@ -790,6 +843,10 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
 | `src/palette.rs`, `src/explain.rs` | Command palette catalog/search and item explanations. |
 | `src/report_html.rs` | Self-contained HTML report card in the TUI look (ten themes). |
 | `src/boot.rs` | Boot samples, startup categorization and ranked optimization suggestions. |
+| `app/src-tauri/` | Tauri 2 desktop backend (`api` dispatcher over the broom library), config, capabilities, icons, tests. |
+| `app/ui/` | Embedded desktop frontend: `index.html`, `app.css`, `app.js` (all tabs, dashboard, tools), `logo.svg`. |
+| `src/lib.rs` | Library target exposing all Broom modules to the CLI and the desktop app. |
+| `.github/workflows/desktop.yml` | Builds and packages the desktop app on Windows x64/ARM64, Linux x64/ARM64 and macOS universal; uploads to the release on tags. |
 | `docs/TOOLS.md` | User reference for the twelve tools, commands, data files and limits. |
 
 ### 3.2 CLI reference (new commands)

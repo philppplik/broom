@@ -1,0 +1,167 @@
+name: Desktop app
+
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: Desktop Windows ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, os: windows-latest, rustup: x86_64 }
+          - { arch: arm64, os: windows-11-arm, rustup: aarch64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust if missing
+        run: |
+          if ! command -v cargo >/dev/null; then
+            curl -sSfL -o rustup-init.exe "https://static.rust-lang.org/rustup/dist/${{ matrix.rustup }}-pc-windows-msvc/rustup-init.exe"
+            ./rustup-init.exe -y --profile minimal
+            echo "$USERPROFILE/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Build desktop app (release, embedded UI)
+        run: cargo build --release --locked --manifest-path app/src-tauri/Cargo.toml --features custom-protocol
+      - name: Package
+        run: |
+          mkdir -p dist/broom-desktop
+          cp app/src-tauri/target/release/broom-desktop.exe dist/broom-desktop/Broom.exe
+          cp README.md LICENSE THIRD-PARTY-NOTICES.md CHANGELOG.md dist/broom-desktop/
+          powershell -NoProfile -Command "Compress-Archive -Path 'dist/broom-desktop' -DestinationPath 'dist/broom-desktop-windows-${{ matrix.arch }}.zip' -Force"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-windows-${{ matrix.arch }}
+          path: dist/*.zip
+
+  linux:
+    name: Desktop Linux ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, os: ubuntu-22.04 }
+          - { arch: arm64, os: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential curl wget file libssl-dev libxdo-dev libgtk-3-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Install Rust if missing
+        run: command -v cargo || { curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
+      - name: Build desktop app (release, embedded UI)
+        run: cargo build --release --locked --manifest-path app/src-tauri/Cargo.toml --features custom-protocol
+      - name: Package
+        run: |
+          mkdir -p dist
+          tar -czf "dist/broom-desktop-linux-${{ matrix.arch }}.tar.gz" \
+            -C app/src-tauri/target/release broom-desktop \
+            -C "$PWD" README.md LICENSE THIRD-PARTY-NOTICES.md CHANGELOG.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-linux-${{ matrix.arch }}
+          path: dist/*.tar.gz
+
+  macos:
+    name: Desktop macOS universal
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust targets
+        run: |
+          command -v cargo >/dev/null || { curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Build both architectures
+        run: |
+          cargo build --release --locked --manifest-path app/src-tauri/Cargo.toml --features custom-protocol --target aarch64-apple-darwin
+          cargo build --release --locked --manifest-path app/src-tauri/Cargo.toml --features custom-protocol --target x86_64-apple-darwin
+      - name: Package .app bundle and tar.gz
+        run: |
+          mkdir -p dist/Broom.app/Contents/MacOS dist/Broom.app/Contents/Resources
+          lipo -create -output dist/Broom.app/Contents/MacOS/Broom \
+            app/src-tauri/target/aarch64-apple-darwin/release/broom-desktop \
+            app/src-tauri/target/x86_64-apple-darwin/release/broom-desktop
+          cp dist/Broom.app/Contents/MacOS/Broom dist/Broom
+          cp app/src-tauri/icons/icon.icns dist/Broom.app/Contents/Resources/AppIcon.icns
+          cat > dist/Broom.app/Contents/Info.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>Broom</string>
+            <key>CFBundleDisplayName</key><string>Broom</string>
+            <key>CFBundleIdentifier</key><string>com.broom.desktop</string>
+            <key>CFBundleVersion</key><string>3.4.0</string>
+            <key>CFBundleShortVersionString</key><string>3.4.0</string>
+            <key>CFBundleExecutable</key><string>Broom</string>
+            <key>CFBundleIconFile</key><string>AppIcon</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSMinimumSystemVersion</key><string>10.13</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          EOF
+          codesign --force --deep --sign - dist/Broom.app || true
+          tar -czf dist/broom-desktop-macos-universal.tar.gz -C dist Broom -C "$PWD" README.md LICENSE THIRD-PARTY-NOTICES.md
+          cd dist && zip -qry broom-desktop-macos-universal.zip Broom.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-macos
+          path: |
+            dist/broom-desktop-macos-universal.tar.gz
+            dist/broom-desktop-macos-universal.zip
+
+  publish:
+    name: Upload desktop packages to the release
+    needs: [windows, linux, macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Wait for the release and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          for i in $(seq 1 40); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            sleep 20
+          done
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber

@@ -4,45 +4,10 @@
 // Parts of the API are only used on some operating systems.
 #![allow(dead_code)]
 
-mod about;
-mod backups;
-mod boot;
-mod clean;
-mod doctor;
-mod dupes;
-mod explain;
-mod game;
-mod hash;
-mod history;
-mod install;
-mod locks;
-mod manifest;
-mod monitor;
-mod netdiag;
-mod palette;
-mod plan;
-mod profile;
-mod quick;
-mod report;
-mod report_html;
-mod rules;
-mod schedule;
-mod session;
-mod settings;
-mod smart;
-mod timeline;
-mod tree;
-mod treemap;
-mod tui;
-mod tweaks;
-mod uninstall;
-mod update;
-mod updates;
-mod util;
-
+use broom::util::{self, fs as bfs};
+use broom::*;
 use clap::{Parser, Subcommand, ValueEnum};
 use std::sync::atomic::Ordering;
-use util::fs as bfs;
 
 #[derive(Parser)]
 #[command(name = "broom", version, about = "Clean, uninstall, tweak and diagnose your PC - Windows, macOS, Linux", long_about = None)]

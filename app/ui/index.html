@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="slate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Broom — Desktop</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="logo.svg" alt="" width="34" height="34">
+        <div>
+          <div class="brand-name">Broom</div>
+          <div class="brand-sub" id="brandSub">desktop</div>
+        </div>
+      </div>
+      <nav id="nav" class="nav" aria-label="Sections"></nav>
+      <div class="side-foot">
+        <button id="dryToggle" class="switch-row" type="button" title="Dry run: every action only reports what it would do">
+          <span class="dot"></span><span>Dry run</span><span id="dryState" class="tag">off</span>
+        </button>
+        <div id="adminLine" class="side-note"></div>
+        <button id="openData" class="link-btn" type="button">Open data folder</button>
+      </div>
+    </aside>
+    <div class="main-col">
+      <header class="topbar">
+        <div class="top-left">
+          <span id="crumb" class="crumb">Overview</span>
+          <span id="livePill" class="live-pill"><span class="pulse"></span> live</span>
+        </div>
+        <div class="top-right">
+          <span id="osTag" class="tag"></span>
+          <span id="verTag" class="tag"></span>
+          <button id="refreshBtn" class="btn btn-ghost" type="button" title="Refresh current view">Refresh</button>
+        </div>
+      </header>
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div id="modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div id="modalTitle" class="modal-title">Confirm</div>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="modalOk" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="boot" class="boot-screen hidden"><div class="boot-inner"><img src="logo.svg" alt="" width="72" height="72"><div class="boot-title">Broom</div><div id="bootMsg" class="boot-msg">Starting…</div></div></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

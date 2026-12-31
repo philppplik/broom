@@ -38,6 +38,7 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 | 🛟 | **Backups** (`7`) | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge) and the **Timeline** (sessions, plans, tweaks, backups, quarantine and doctor snapshots with rollback hints). The same quarantine sets can be managed from a terminal with `broom backups`. |
 | 🧰 | **Tools** (`8`) | Twelve helpers, read-only unless you confirm an action: **Disk tree** (biggest folders and files), **Duplicates** (same size and SHA-256), **File locks** (which process holds a path; Windows Restart Manager), **Manifest** (export and restore installed catalog apps), **Updates** (outdated apps from winget/brew/flatpak/apt), **Boot** time, autostart load and **optimization advice** (startup scripts, optional apps, slow units), **History** (doctor score and disk trends), **Network** diagnosis with baseline diff, **Sessions** rollback for all changes of a Broom session, **Disk trend** (SMART wear and health history), **Treemap** (storage map as blocks) and **Plans** (Broom Plan care plans). Each tool also has a CLI subcommand with `--json`. |
 | ⚙️ | **Settings** (`9`) | Seven views (`←` `→`): **Settings**, **Overview**, **Developer**, **Credits**, **License**, **Rules** (protected paths and min-age rules) and **Profiles** (Gaming, Work, Laptop and portable profiles). **Settings** holds the switches (boot intro, animations, confetti, mouse, command palette) and the **theme picker** with ten looks: Slate, Midnight, Nord, Gruvbox, Solarized, Dracula, Matrix, Amber CRT, Sunset, Mono. The About views keep the header card (logo, version, platform, repository, data folder, credits, privacy). `o` opens the data folder. Same facts in `broom about [--json]` and `broom settings`. |
+| 🖥️ | **Desktop app** (`app/`) | Tauri 2 window with a live dashboard (CPU, RAM, battery, disks, network) and tabs for every Broom module: Clean, Uninstall, Tweaks, Doctor, Free up, Backups, all twelve Tools, Plans, Timeline, Rules, Schedule, Profiles, Report and Settings. Runs on Windows, macOS and Linux and shares the CLI/TUI engine via `src/lib.rs`. |
 | 🎮 | **Games** (`broom game`) | Ten small ASCII games in the terminal: Dust snake, 2048, Tic-tac-toe, Minesweeper, Pong, Breakout, Simon, Dust whack, Flappy broom and Tidy boxes. `broom game` opens the hub, `broom game snake` starts one directly, `broom game --list [--json]` lists all. No network, no files, no system changes. |
 
 ## 📸 A quick tour
@@ -126,6 +127,18 @@ Use `sudo broom` for system-wide items (package caches, journal, system logs); w
 
 **From source** — `cargo install --git https://github.com/philppplik/broom` (Rust 1.85+).
 </details>
+
+### Desktop app (Tauri)
+
+**Broom Desktop** (`app/`) wraps every Broom module in a native window for Windows, macOS and Linux — the same engine as the CLI and TUI, linked as a library (`src/lib.rs`). It needs only the OS webview (WebView2 on Windows 10/11, WebKit2GTK on Linux, WKWebView on macOS).
+
+- **Dashboard**: live CPU, RAM, battery (level, status, health), uptime, disks, network, SMART, top processes, hardware and read-only security status.
+- **Tabs like the TUI**: Overview, Monitor, Clean, Uninstall (programs, startup manager, install catalogue), Tweaks (catalog, presets, journal, DNS benchmark), Doctor (findings, fixes, repair toolbox), Free up (Quick Free Up and Memory), Backups (quarantine, registry, journal), Tools (all twelve, including Boot with optimization advice and Treemap), Plans, Timeline, Rules, Schedule, Profiles, Report (Markdown/HTML card) and Settings/About.
+- A global **Dry run** switch (`F2`), confirmation dialogs for every change and the shared `settings.json` with the ten themes.
+
+Release files: `broom-desktop-windows-x64.zip`, `broom-desktop-windows-arm64.zip`, `broom-desktop-linux-x64.tar.gz`, `broom-desktop-linux-arm64.tar.gz` and `broom-desktop-macos-universal.zip` / `.tar.gz`. They are built by `.github/workflows/desktop.yml`.
+
+Build from source: `cargo build --release --manifest-path app/src-tauri/Cargo.toml --features custom-protocol`. On Debian/Ubuntu install `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev` first. The macOS app is not notarized yet (right-click → Open the first time); Linux builds need WebKit2GTK 4.1.
 
 ## ⌨️ Using it
 
@@ -375,7 +388,9 @@ Broom 1.x lives on in [`legacy/`](legacy/) and its [v1.0.0 release](https://gith
 ## 🧩 Project layout
 
 ```
+app/           Tauri 2 desktop app: `src-tauri/` (Rust backend over the broom library) and `ui/` (embedded HTML/CSS/JS)
 src/
+  lib.rs       library target exposing every module for the CLI and the desktop app
   clean/       cleaning catalog per OS + shared browser/app/developer items
   quick.rs     Quick Free Up: Quick-tier clean + RAM release
   install.rs   app catalogue (winutil applications.json) and install plans for winget/brew/flatpak/apt

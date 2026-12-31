@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-31
+
+### Added
+- **Broom Desktop (Tauri 2)** in `app/`: a native desktop app for Windows, macOS and Linux with an embedded UI (no dev server or extra runtime needed beyond the OS webview). It uses the new `broom` library target (`src/lib.rs`) so every module is shared with the CLI and TUI.
+  - **Dashboard**: live CPU, RAM, battery (level, status, health), uptime, disk usage, network throughput, SMART lines, top memory processes, hardware summary and read-only security status, refreshed every 2 seconds.
+  - **Monitor**: large live view with CPU/RAM sparklines, processes, disks, network and SMART.
+  - **Tabs for everything in the CLI/TUI**: Overview, Monitor, Clean, Uninstall (programs with sizes and quiet uninstall + leftover quarantine, Startup manager, Install catalogue), Tweaks (catalog, presets, apply/undo, journal, DNS benchmark), Doctor (findings, fixes, repair toolbox, hardware, security), Free up (Quick Free Up and Memory), Backups (Quarantine restore/purge, registry backups, tweak journal), Tools (all twelve: Disk tree, Duplicates, File locks, Manifest, Update radar, Boot with optimization advice, History, Network, Sessions, Disk trend, Treemap, Plans), Plans, Timeline, Rules, Schedule, Profiles, Report (Markdown + HTML card), Settings/About (shared `settings.json`, ten themes, update check, data folder).
+  - Global **Dry run** switch (F2), confirmation dialogs for every change, toasts and a boot splash; errors are shown inline.
+- **Desktop workflow** (`.github/workflows/desktop.yml`): builds the desktop app in release mode on Windows x64/ARM64, Linux x64/ARM64 and macOS universal, packages zip/tar.gz/.app and uploads the files to the GitHub release for version tags. Windows needs WebView2 (present on Windows 10/11), Linux uses WebKit2GTK 4.1.
+
+### Changed
+- **Library target**: `src/lib.rs` exposes all Broom modules; `src/main.rs` is now the CLI shell over the `broom` library `broom::*`. Tests run once in the library target.
+- **Release workflow**: download table lists the desktop packages too; `broom version` reports 3.4.0.
+
 ## [3.3.1] - 2026-12-31
 
 ### Fixed
@@ -209,7 +223,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v3.3.1...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.4.0...HEAD
+[3.4.0]: https://github.com/philppplik/broom/compare/v3.3.1...v3.4.0
 [3.3.1]: https://github.com/philppplik/broom/compare/v3.3.0...v3.3.1
 [3.3.0]: https://github.com/philppplik/broom/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/philppplik/broom/compare/v3.1.0...v3.2.0
