@@ -621,12 +621,51 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
 ### D22 - Website one-pager (`web/index.html`)
 
 **Decision.** A single self-contained HTML file presents Broom in the TUI look: the same palette
-  as `theme.rs` (ten CSS themes selectable on the page), ASCII logo and broom sweep, an ASCII grain
-  canvas, a typewriter line, the game list, download links and the CLI quick start. No external
-  fonts, scripts, images or trackers; animations respect `prefers-reduced-motion`.
+  as `theme.rs` (ten CSS themes selectable on the page), the ASCII logo, an ASCII broom sweep, an
+  ASCII grain canvas, a typewriter tagline and a boot bar in the hero that fills once from 0 to
+  100% on load and stays full. No external fonts, scripts, images or trackers; animations respect
+  `prefers-reduced-motion`.
+
+**Layout rules.** Each section has its own layout instead of one repeated card grid: "What's
+  inside" is a scroll-guided horizontal carousel (tall section, sticky 100vh pin, vertical scroll
+  drives the track with `translate3d`; without JS or with reduced motion it falls back to a plain
+  3-column grid), themes are a TUI-style deck (large name, palette strip from the computed CSS
+  variables, plain text button list, prev/next arrows), downloads are three typographic OS columns
+  with inline commands and copy buttons, the CLI is two plain command columns, safety is a numbered
+  hairline rule list and the footer is a balanced three-column grid plus a legal line. There are no
+  eyebrow labels, no stats strip, no pill badges and no boxed buttons or swatches. The custom
+  scrollbar is 6 px and uses theme variables. `broom game` is left out on purpose: the page names
+  nine tabs, ten themes and no games, so the games stay a discovery inside the terminal.
+
+**ASCII logo.** Centered inherited text on a `<pre>` centers every row separately and shears
+  multi-line art. Website `pre` blocks are left aligned (`text-align:left`) and the logo sits in a
+  centered flex column. All five logo rows are 54 columns wide (logo 36 + broom 18, same strings as
+  `theme::LOGO` and `theme::BROOM`). README uses the same fix with a left-aligned table cell inside
+  the centered header block.
 
 **Consequences.** Works offline from `file://` or any static host; no build step to maintain. The
   page is documentation, not part of the release binaries.
+
+**Tests.** Checked in the embedded browser: no console errors, 32/32 bar cells and 100% after
+  load, carousel class set and track translated at mid-scroll with the rail at 50%, theme deck
+  switches palettes and persists the choice, logo rows all 54 columns, no eyebrow, no stats strip,
+  no game mention, seven nav tabs.
+
+### D23 - GitHub Pages deployment (`.github/workflows/pages.yml`)
+
+**Context.** The one-pager should be reachable at a stable URL without a server, secrets or a
+  manual copy step.
+
+**Decision.** A dedicated workflow publishes `web/` with the official Pages actions
+  (`configure-pages` v6 with `enablement: true`, `upload-pages-artifact` v5.0.1, `deploy-pages`
+  v5.0.1, all pinned by commit SHA). It triggers on pushes to `main` that touch `web/**` or the
+  workflow itself, plus `workflow_dispatch`. Permissions are minimal: `contents: read` at workflow
+  level; the deploy job adds `pages: write` and `id-token: write` and runs in the `github-pages`
+  environment with the deployed URL as output. An empty `web/.nojekyll` skips Jekyll.
+
+**Consequences.** Live at <https://philppplik.github.io/broom/>. Pushes that do not touch the site
+  do not redeploy. The site is static, so there is no runtime, no secrets and no supply chain beyond
+  the pinned Pages actions.
 
 ---
 
@@ -644,7 +683,8 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
 | `src/tui/settings_tab.rs` | Settings tab (9): switches, theme picker, and the four About views (Overview, Developer, Credits, License) with header card. |
 | `src/tui/theme.rs` | Base palette, ten `Theme` palettes, theme lookup/cycling, `ThemePaint` remap widget, tests. |
 | `src/game/mod.rs`, `src/game/play.rs` | `broom game`: catalog, hub UI, game loop, headless game snapshot, ten deterministic games, tests. |
-| `web/index.html` | Self-contained onepager website in the TUI look (ASCII logo, grain, themes, games, downloads). |
+| `web/index.html` | Self-contained onepager website in the TUI look (ASCII logo, grain, hero load bar, scroll carousel, theme deck, OS columns, command columns, numbered rules, 3-column footer, custom scrollbar). |
+| `.github/workflows/pages.yml` | GitHub Pages deployment of `web/` on pushes touching the site. |
 | `src/install.rs` | Embedded winutil app catalogue, `CROSS` mapping for macOS/Linux, install plans, PATH manager check, dry-run aware runner. |
 | `third_party/winutil/applications.json` | Unmodified winutil app catalogue (MIT, same commit as the other files). |
 | `src/doctor/mod.rs`, `windows.rs`, `macos.rs`, `linux.rs` | `SecurityStatus`, parser helpers, per-OS read-only security facts, tests. |

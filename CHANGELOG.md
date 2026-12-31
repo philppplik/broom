@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Live website on GitHub Pages**: `.github/workflows/pages.yml` publishes `web/` to <https://philppplik.github.io/broom/> on every push to `main` that touches the site. It uses the official Pages actions, runs in the `github-pages` environment and needs no server or secrets.
+
+### Changed
+- **Website redesign**: the page no longer puts every section in boxes. "What's inside" is a scroll-guided horizontal carousel (plain grid without JS or with reduced motion), themes sit in a TUI-style deck with a big name, palette strip and text list, downloads are three typographic OS columns, the CLI is two plain command columns, safety is a numbered rule list and the footer is a balanced three-column grid with a legal line.
+- **Hero load bar**: the boot bar now sits in the hero, fills once from 0 to 100% on page load and stays full (32 cells, eased). The boot window keeps the ASCII broom, logo and tagline.
+- **Cleaner page**: removed every eyebrow label, the stats strip (9 tabs / 10 themes / 10 games / 1 undo), boxed buttons and boxed swatches. A minimal 6 px scrollbar follows the active theme.
+- **`broom game` is hidden from the website**: no tab, tagline or CLI mention. The games stay a discovery inside the terminal.
+- **README website section** and engineering notes describe the live site, the new layout rules and the Pages workflow.
+
+### Fixed
+- **ASCII logo distortion on the website and in README**: the logo block inherited centered text, which centered every row separately and sheared the 5-line art. Website `pre` blocks are left aligned now; README wraps the logo in a left-aligned table cell (`<table align="center"><td align="left"><pre>`). All five rows are 54 columns wide and the broom art lines up with the logo like in the TUI.
+
 ## [3.2.0] - 2026-12-31
 
 ### Added

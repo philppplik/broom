@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Broom — clean, free up, uninstall, tweak and diagnose your PC from one terminal UI</title>
-<meta name="description" content="Broom is a free, open-source terminal UI for Windows, macOS and Linux: clean junk, free up RAM, uninstall apps, apply reversible tweaks, diagnose your PC, plus 10 small ASCII games and 10 themes.">
+<meta name="description" content="Broom is a free, open-source terminal UI for Windows, macOS and Linux: clean junk, free up RAM, uninstall apps, apply reversible tweaks, diagnose your PC and pick from ten themes.">
 <style>
 :root{--bg:#07080d;--panel:#0e1018;--accent:#7ea8e8;--accent2:#e0b278;--dim:#707892;--border:#3a4058;--ok:#96c88c;--warn:#e2b878;--bad:#e8828c;--text:#aab2cd;--bright:#e2e8fa;--ink:#141620;--surface:#1c2030;--select:#2c3452;--source:#b292d6;--logo-low:#5c74aa}
 html[data-theme="midnight"]{--accent:#5c8cdc;--accent2:#bec8e6;--dim:#606880;--border:#283048;--ok:#78beaa;--warn:#dcaa6e;--bad:#e66e82;--text:#a0acc8;--bright:#d7e1f5;--ink:#0c0e18;--surface:#141828;--select:#242e4c;--source:#9682cd;--logo-low:#486096}
@@ -17,96 +17,148 @@ html[data-theme="amber"]{--accent:#ffb000;--accent2:#ffd27f;--dim:#9a6b1f;--bord
 html[data-theme="sunset"]{--accent:#f28cb1;--accent2:#ffd3a5;--dim:#9e7c8e;--border:#5a3b4c;--ok:#9fd8a5;--warn:#ffcf8a;--bad:#ff6b8a;--text:#e6c9d6;--bright:#fff0f6;--ink:#24121c;--surface:#331826;--select:#52243b;--source:#c9a0ff;--logo-low:#b85c8a}
 html[data-theme="mono"]{--accent:#e6e6e6;--accent2:#bdbdbd;--dim:#8a8a8a;--border:#4a4a4a;--ok:#d0d0d0;--warn:#e0e0e0;--bad:#ffffff;--text:#cfcfcf;--bright:#ffffff;--ink:#0a0a0a;--surface:#1f1f1f;--select:#3a3a3a;--source:#b0b0b0;--logo-low:#9a9a9a}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font-family:'Cascadia Mono','Cascadia Code',Consolas,'DejaVu Sans Mono',ui-monospace,monospace;font-size:15px;line-height:1.6;transition:background .35s,color .35s}
+html{scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border)}
+::-webkit-scrollbar-thumb:hover{background:var(--dim)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Cascadia Mono','Cascadia Code',Consolas,'DejaVu Sans Mono',ui-monospace,monospace;font-size:15px;line-height:1.6;transition:background .35s,color .35s;overflow-x:hidden}
+pre{margin:0;font-family:inherit;text-align:left}
 #grain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.33;z-index:0}
-.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 18px}
+.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 20px}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline;color:var(--bright)}
-.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0 10px;font-size:13px}
-.brand{background:var(--accent);color:var(--ink);font-weight:700;padding:1px 9px;border-radius:3px;letter-spacing:.5px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 0 10px;font-size:12.5px}
+.brand{color:var(--accent);font-weight:700;letter-spacing:.6px}
 .ver{color:var(--dim)}
 .sep{color:var(--border)}
-.badge{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-.pill{font-size:11px;font-weight:700;padding:1px 8px;border-radius:3px;background:var(--ok);color:var(--ink)}
-.pill.alt{background:var(--accent2)}
-.pill.ghost{background:var(--surface);color:var(--text);font-weight:400}
-nav.tabs{display:flex;flex-wrap:wrap;gap:2px;background:var(--surface);border-radius:4px;padding:4px 6px;font-size:13px;margin-bottom:18px}
-nav.tabs a{padding:2px 9px;border-radius:3px;color:var(--text)}
+.top .meta{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;color:var(--dim)}
+nav.tabs{display:flex;flex-wrap:wrap;gap:2px;font-size:13px;margin:0 0 26px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+nav.tabs a{padding:2px 10px;border-radius:3px;color:var(--text)}
 nav.tabs a b{color:var(--dim);font-weight:400;margin-right:5px}
-nav.tabs a:hover{background:var(--select);text-decoration:none;color:var(--bright)}
+nav.tabs a:hover{background:var(--surface);text-decoration:none;color:var(--bright)}
 nav.tabs a.on{background:var(--accent);color:var(--ink);font-weight:700}
 nav.tabs a.on b{color:var(--ink);opacity:.7}
-header.hero{padding:18px 0 8px;text-align:center}
-.kicker{color:var(--accent2);font-weight:700;letter-spacing:.4px;margin:0 0 8px}
-h1{font-size:clamp(22px,4vw,36px);line-height:1.25;color:var(--bright);margin:0 0 10px;font-weight:700}
+header.hero{padding:24px 0 10px;text-align:center}
+h1{font-size:clamp(24px,4.4vw,42px);line-height:1.2;color:var(--bright);margin:0 0 12px;font-weight:700;letter-spacing:-.5px}
 h1 span{color:var(--accent)}
-.lead{max-width:720px;margin:0 auto 6px;color:var(--text)}
-.typed{color:var(--accent2);font-weight:700;min-height:1.6em}
+.lead{max-width:700px;margin:0 auto 8px}
+.typed{color:var(--accent2);font-weight:700;min-height:1.6em;margin:0}
 .cursor{display:inline-block;width:.6em;height:1.05em;background:var(--accent);vertical-align:-2px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-.win{border:1px solid var(--border);border-radius:10px;background:var(--panel);box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden;margin:18px 0}
+.bootbar{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--dim);font-size:12px;margin-top:10px}
+.barfill{display:inline-flex;gap:2px}
+.barfill i{width:6px;height:11px;background:var(--surface);display:inline-block}
+.barfill i.on{background:var(--accent)}
+.win{border:1px solid var(--border);border-radius:10px;background:var(--panel);box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden;margin:22px 0 0}
 .win .bar{display:flex;align-items:center;gap:8px;background:var(--surface);border-bottom:1px solid var(--border);padding:7px 12px;font-size:12px;color:var(--dim)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--border);display:inline-block}
 .dot.a{background:var(--bad)}.dot.b{background:var(--warn)}.dot.c{background:var(--ok)}
 .win .bar span.t{margin-left:6px;color:var(--accent);font-weight:700}
-.win .body{padding:16px 18px}
-.boot{position:relative;overflow:hidden;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
-pre.logo{margin:0;color:var(--accent);font-size:clamp(7px,1.55vw,14px);line-height:1.15;font-weight:700;text-shadow:0 0 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.win .body{padding:20px 18px 22px}
+.boot{position:relative;overflow:hidden;min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+pre.logo{margin:0 auto;text-align:left;color:var(--accent);font-size:clamp(6.5px,1.55vw,14px);line-height:1.16;font-weight:700;text-shadow:0 0 14px color-mix(in srgb,var(--accent) 30%,transparent)}
 pre.logo .low{color:var(--logo-low)}
 pre.logo .broom{color:var(--accent2);font-weight:400;text-shadow:none}
-.broom-fly{position:absolute;top:8%;left:-20%;color:var(--accent2);font-size:12px;line-height:1.05;animation:sweep 3s linear infinite;opacity:.95;white-space:pre}
+.broom-fly{position:absolute;top:8%;left:-20%;color:var(--accent2);font-size:12px;line-height:1.05;animation:sweep 3.4s linear infinite;opacity:.95;white-space:pre;text-align:left}
 .broom-fly .h{color:var(--accent)}
 @keyframes sweep{0%{transform:translate(-30vw,0) rotate(-6deg)}35%{transform:translate(32vw,0) rotate(6deg)}45%{transform:translate(46vw,-8vh) rotate(14deg);opacity:.9}55%{opacity:0}100%{transform:translate(70vw,-22vh);opacity:0}}
 .boot-tag{color:var(--accent2);font-weight:700;letter-spacing:.3px}
-.boot-line{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px;flex-wrap:wrap;justify-content:center}
-.barfill{display:inline-flex;gap:2px}
-.barfill i{width:6px;height:12px;background:var(--surface);border-radius:1px;animation:fill 3s linear infinite}
-.barfill i.on{background:var(--accent)}
-.barfill i:nth-child(n){animation-delay:0s}
-@keyframes fill{0%,100%{opacity:.35}}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
-.stat{border:1px solid var(--border);border-radius:6px;padding:8px 10px;background:var(--surface);font-size:12px}
-.stat b{display:block;color:var(--bright);font-size:15px}
-.stat span{color:var(--dim)}
-section{margin:34px 0}
-h2{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--accent);margin:0 0 4px;font-weight:700}
-h2::before{content:"";width:8px;height:8px;background:var(--accent);border-radius:2px;display:inline-block}
-.sub{color:var(--dim);margin:0 0 14px;font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
-.card{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:12px 14px;transition:border-color .25s,transform .25s}
-.card:hover{border-color:var(--accent);transform:translateY(-2px)}
-.card h3{margin:0 0 4px;font-size:14px;color:var(--bright);font-weight:700}
-.card h3 em{font-style:normal;color:var(--accent2);margin-right:6px}
-.card p{margin:0;font-size:13px;color:var(--text)}
-.card .tag{display:inline-block;margin-top:8px;font-size:11px;color:var(--dim);border:1px solid var(--border);border-radius:3px;padding:0 6px}
-.card.game h3{color:var(--accent2)}
-.card.game p{color:var(--dim);font-size:12px}
-.card.game .keys{display:inline-block;margin-top:8px;font-size:11px;background:var(--surface);color:var(--bright);border-radius:3px;padding:1px 7px;border:1px solid var(--border)}
-pre.cmd{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 12px;overflow-x:auto;font-size:13px;color:var(--bright);margin:8px 0}
-pre.cmd b{color:var(--accent2);font-weight:400}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-.dl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
-.btn{display:inline-block;border:1px solid var(--border);border-radius:5px;padding:6px 12px;font-size:13px;color:var(--text);background:var(--surface)}
-.btn:hover{border-color:var(--accent);color:var(--bright);text-decoration:none}
-.btn.primary{background:var(--accent);color:var(--ink);border-color:var(--accent);font-weight:700}
-.btn.primary:hover{color:var(--ink);opacity:.9}
-.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.sw{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);padding:7px 9px;cursor:pointer;font:inherit;font-size:12px;color:var(--text)}
-.sw:hover{border-color:var(--accent)}
-.sw.on{border-color:var(--accent);background:var(--select);color:var(--bright)}
-.sw i{width:14px;height:14px;border-radius:3px;display:inline-block;flex:none}
-.sw code{color:var(--dim);font-size:11px;margin-left:auto}
-.safe{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;font-size:13px}
-.safe div{border-left:2px solid var(--accent);padding:2px 0 2px 10px}
-.safe b{color:var(--accent2)}
-footer{border-top:1px solid var(--border);margin-top:40px;padding:22px 0 30px;color:var(--dim);font-size:12px;display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;align-items:flex-start}
-footer pre{margin:0;color:var(--accent2);font-size:11px;line-height:1.1}
-footer a{color:var(--text)}
-.links{display:flex;flex-direction:column;gap:4px}
-.copy{background:none;border:none;color:var(--dim);cursor:pointer;font:inherit;font-size:11px;padding:0 4px}
+section{margin:48px 0}
+h2{font-size:clamp(20px,2.4vw,27px);color:var(--bright);margin:0 0 6px;font-weight:700;letter-spacing:-.3px}
+h2 code{color:var(--accent)}
+.sub{color:var(--dim);margin:0 0 18px;font-size:13px;max-width:720px}
+/* features: plain grid by default, scroll-guided carousel with JS */
+.feat-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px}
+.feat-head .sub{margin:0;max-width:640px}
+.feat-rail{display:none;height:2px;background:var(--surface);margin-top:16px;position:relative}
+.feat-rail i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);display:block}
+.feat-track{display:flex;flex-wrap:wrap;gap:0}
+.feat-item{flex:0 0 33.333%;padding:18px 26px 18px 0;min-width:0}
+.feat-num{display:block;font-size:clamp(56px,7vw,96px);line-height:.95;font-weight:700;color:var(--border);letter-spacing:-4px;margin-bottom:-2px}
+.feat-item h3{font-size:clamp(18px,1.8vw,22px);color:var(--bright);margin:6px 0 8px}
+.feat-item p{margin:0 0 10px;font-size:14px;color:var(--text);max-width:46ch}
+.feat-item .tag{font-size:12px;color:var(--dim)}
+.feat-item .tag::before{content:"⌁ ";color:var(--accent)}
+html.carousel .feat{position:relative;height:340vh}
+html.carousel .feat-pin{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+html.carousel .feat-pin .wrap{width:100%}
+html.carousel .feat-rail{display:block}
+html.carousel .feat-view{overflow:hidden;padding-bottom:38px}
+html.carousel .feat-track{flex-wrap:nowrap;gap:0;will-change:transform}
+html.carousel .feat-item{flex:0 0 min(500px,78vw);padding:0 48px 0 28px;border-left:1px solid var(--border)}
+html.carousel .feat-item:nth-child(3n+2){flex-basis:min(580px,84vw);transform:translateY(30px)}
+html.carousel .feat-item:nth-child(3n){flex-basis:min(440px,74vw)}
+/* themes: a TUI-style deck instead of a card grid */
+.deck{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:24px 0;margin-top:6px}
+.deck-btn{background:none;border:none;color:var(--dim);font:inherit;font-size:34px;line-height:1;cursor:pointer;padding:4px 12px;border-radius:4px}
+.deck-btn:hover{color:var(--accent);background:var(--surface)}
+.deck-name{text-align:center;min-width:0}
+.deck-name strong{display:block;font-size:clamp(34px,6vw,64px);line-height:1.05;color:var(--accent);font-weight:700;letter-spacing:-1px;overflow-wrap:anywhere}
+.deck-meta{display:block;color:var(--dim);font-size:12px;margin-top:6px}
+.deck-strip{display:flex;height:8px;margin-bottom:16px}
+.deck-strip i{flex:1}
+.tlist{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;margin-bottom:18px}
+.tlist button{background:none;border:none;border-bottom:1px solid transparent;font:inherit;color:var(--dim);cursor:pointer;padding:0 0 1px}
+.tlist button:hover{color:var(--text)}
+.tlist button.on{color:var(--bright);border-bottom-color:var(--accent)}
+/* download: three typographic OS columns */
+.os{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0 14px;border-top:1px solid var(--border)}
+.os-col{padding:16px 24px 0 20px;border-left:1px solid var(--border);min-width:0}
+.os-col:first-child{border-left:none;padding-left:0}
+.os-col h3{margin:0 0 10px;font-size:15px;color:var(--accent2);font-weight:700;letter-spacing:.2px}
+.os-links{display:flex;flex-direction:column;gap:5px;font-size:13.5px;margin-bottom:12px;align-items:flex-start}
+a.ln{color:var(--text);border-bottom:1px solid var(--border);padding-bottom:1px}
+a.ln::after{content:" →";color:var(--accent)}
+a.ln:hover{color:var(--bright);border-color:var(--accent);text-decoration:none}
+.cline{display:flex;align-items:flex-start;gap:8px;font-size:11.5px;background:var(--surface);border-left:2px solid var(--accent);padding:7px 9px;margin-bottom:4px}
+.cline code{font:inherit;color:var(--bright);white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;flex:1}
+.copy{background:none;border:none;color:var(--dim);cursor:pointer;font:inherit;font-size:11px;padding:0;flex:none}
 .copy:hover{color:var(--accent)}
-@media (prefers-reduced-motion:reduce){.broom-fly,.cursor,.barfill i{animation:none}.broom-fly{display:none}html{scroll-behavior:auto}}
+/* CLI: two plain command columns */
+.cmds{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;border-top:1px solid var(--border);padding-top:16px}
+.cmdcol{border-left:1px solid var(--border);padding-left:20px;font-size:13px;min-width:0}
+.cmdcol:first-child{border-left:none;padding-left:0}
+.cmdcol p{margin:0 0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmdcol b{color:var(--accent);font-weight:700;margin-right:6px}
+.cmdcol span{color:var(--dim)}
+.mods{margin-top:14px;font-size:12.5px;color:var(--dim);line-height:1.9}
+.mods code{color:var(--text)}
+/* safety: numbered rules with hairlines */
+.rules{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--border)}
+.rules li{display:grid;grid-template-columns:52px 1fr;gap:14px;padding:13px 0;border-bottom:1px solid var(--border);align-items:baseline}
+.rules .n{color:var(--accent);font-weight:700;font-size:13px}
+.rules b{color:var(--bright)}
+/* footer: balanced three columns */
+footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;color:var(--dim);font-size:12.5px}
+.foot-grid{display:grid;grid-template-columns:1.3fr .7fr .9fr;gap:28px;align-items:start}
+.foot-brand{display:flex;gap:16px;align-items:flex-start;min-width:0}
+.foot-brand pre{margin:0;color:var(--accent2);font-size:11px;line-height:1.2;text-align:left;flex:none}
+.foot-brand b{color:var(--bright)}
+.foot-col{display:flex;flex-direction:column;gap:5px}
+.foot-col b{color:var(--bright);font-weight:700;margin-bottom:2px}
+.foot-col a{color:var(--text)}
+.foot-low{display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;margin-top:24px;padding-top:12px;border-top:1px solid var(--surface);font-size:11.5px}
+@media (max-width:820px){
+  .feat-item{flex-basis:50%}
+  .os{grid-template-columns:1fr}
+  .os-col{border-left:none;padding-left:0;border-top:1px solid var(--border);padding-top:14px}
+  .os-col:first-child{border-top:none}
+  .cmds{grid-template-columns:1fr;gap:14px}
+  .cmdcol{border-left:none;padding-left:0}
+  .foot-grid{grid-template-columns:1fr;gap:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  .broom-fly,.cursor{animation:none}
+  .broom-fly{display:none}
+  html{scroll-behavior:auto}
+  html.carousel .feat{height:auto}
+  html.carousel .feat-pin{position:static;height:auto;overflow:visible;display:block}
+  html.carousel .feat-view{overflow:visible}
+  html.carousel .feat-track{flex-wrap:wrap;transform:none !important}
+  html.carousel .feat-item{flex:0 0 33.333%;padding:18px 26px 18px 0;border-left:none;transform:none !important}
+  html.carousel .feat-rail{display:none}
+}
 </style>
 </head>
 <body>
@@ -115,24 +167,27 @@ footer a{color:var(--text)}
   <div class="top">
     <span class="brand">BROOM</span><span class="ver" id="ver">v3.2.0</span>
     <span class="sep">·</span><span>Windows</span><span class="sep">·</span><span>macOS</span><span class="sep">·</span><span>Linux</span>
-    <span class="badge"><span class="pill">MIT</span><span class="pill alt">NO TELEMETRY</span><span class="pill ghost">terminal UI</span></span>
+    <span class="meta"><span>MIT</span><span class="sep">·</span><span>no telemetry</span><span class="sep">·</span><span>terminal UI</span></span>
   </div>
   <nav class="tabs" aria-label="Sections">
     <a href="#home" class="on"><b>1</b>Home</a>
     <a href="#features"><b>2</b>Features</a>
-    <a href="#games"><b>3</b>Games</a>
-    <a href="#themes"><b>4</b>Themes</a>
-    <a href="#download"><b>5</b>Download</a>
-    <a href="#cli"><b>6</b>CLI</a>
-    <a href="#safety"><b>7</b>Safety</a>
-    <a href="https://github.com/philppplik/broom"><b>8</b>GitHub</a>
+    <a href="#themes"><b>3</b>Themes</a>
+    <a href="#download"><b>4</b>Download</a>
+    <a href="#cli"><b>5</b>CLI</a>
+    <a href="#safety"><b>6</b>Safety</a>
+    <a href="https://github.com/philppplik/broom"><b>7</b>GitHub</a>
   </nav>
 
   <header class="hero" id="home">
-    <p class="kicker">ONE BINARY · ONE TERMINAL UI · ZERO ACCOUNTS</p>
     <h1>Clean, free up, uninstall, tweak and <span>diagnose your PC</span> from one terminal UI.</h1>
     <p class="lead">Broom is a free, open-source system tool for Windows, macOS and Linux. Every change is backed up. Every action can be undone. Nothing leaves your machine.</p>
     <p class="typed" id="typed" aria-live="off"></p>
+    <div class="bootbar" aria-label="Boot progress: fills once when the page loads">
+      <span>Broom <span id="ver2">v3.2.0</span></span>
+      <span class="barfill" id="barfill" aria-hidden="true"></span>
+      <span id="pct">0%</span>
+    </div>
   </header>
 
   <div class="win" aria-label="Broom boot intro">
@@ -145,133 +200,153 @@ footer a{color:var(--text)}
        ///||\\\  .  :
       ////||\\\\ ' ` ~
      ~ . .  dust  ' ,</pre>
-      <pre class="logo" aria-label="Broom ASCII logo">    ____                                    <span class="broom">||</span>
-   / __ )_________  ____  ____ ___          <span class="broom">||</span>
-  / __  / ___/ __ \/ __ \/ __ `__ \        <span class="broom">/||\</span>
- / /_/ / /  / /_/ / /_/ / / / / / /       <span class="broom">//||\\   .</span>
-<span class="low">/_____/_/   \____/\____/_/ /_/ /_/</span>       <span class="broom">///||\\\ .::</span></pre>
-      <div class="boot-tag">Clean · Free up · Uninstall · Tweak · Diagnose · Tools · Games</div>
-      <div class="boot-line"><span>Broom <span id="ver2">v3.2.0</span></span><span class="barfill" id="barfill" aria-hidden="true"></span><span id="pct">0%</span></div>
+      <pre class="logo" aria-label="Broom ASCII logo">    ____                            <span class="broom">        ||        </span>
+   / __ )_________  ____  ____ ___  <span class="broom">        ||        </span>
+  / __  / ___/ __ \/ __ \/ __ `__ \ <span class="broom">       /||\       </span>
+<span class="low"> / /_/ / /  / /_/ / /_/ / / / / / / </span><span class="broom">      //||\\   .  </span>
+<span class="low">/_____/_/   \____/\____/_/ /_/ /_/  </span><span class="broom">     ///||\\\ .:: </span></pre>
+      <div class="boot-tag">Clean · Free up · Uninstall · Tweak · Diagnose · Tools</div>
     </div>
   </div>
 
-  <div class="stats">
-    <div class="stat"><b>9 tabs</b><span>Home · Clean · Uninstall · Tweaks · Doctor · Free up · Backups · Tools · Settings</span></div>
-    <div class="stat"><b>10 themes</b><span>Slate, Midnight, Nord, Gruvbox, Solarized, Dracula, Matrix, Amber CRT, Sunset, Mono</span></div>
-    <div class="stat"><b>10 games</b><span>ASCII games inside the terminal with <code>broom game</code></span></div>
-    <div class="stat"><b>1 undo</b><span>Exact undo, registry backups and quarantine before anything is deleted</span></div>
-  </div>
-
-  <section id="features">
-    <h2>What's inside</h2>
-    <p class="sub">Every tab is a full view with its own keys. Left/Right switches views, F2 turns on dry run for everything.</p>
-    <div class="grid">
-      <div class="card"><h3><em>1</em>Home</h3><p>System dashboard: device, CPU, RAM, disks and uptime at a glance, plus quick actions for every tab.</p><span class="tag">dashboard</span></div>
-      <div class="card"><h3><em>2</em>Clean</h3><p>40 Windows / 20 macOS / 17 Linux cleaning items. Read-only analysis first, then a sweep after you confirm.</p><span class="tag">junk · caches · stale builds</span></div>
-      <div class="card"><h3><em>3</em>Uninstall</h3><p>Every installed app with measured sizes, quiet uninstall with timeout, leftover hunt and quarantine instead of deletion.</p><span class="tag">apps · startup · install catalog</span></div>
-      <div class="card"><h3><em>4</em>Tweaks</h3><p>118 Windows tweaks plus presets, Debloat and a DNS benchmark. Undo restores the exact previous value.</p><span class="tag">privacy · gaming · performance</span></div>
-      <div class="card"><h3><em>5</em>Doctor</h3><p>Hardware-aware health check with a score, findings, read-only security status and a repair toolbox.</p><span class="tag">health · security · repairs</span></div>
-      <div class="card"><h3><em>6</em>Free up</h3><p>Quick Free Up in one key: disk junk plus reclaimable RAM. Memory view shows the top consumers.</p><span class="tag">disk + RAM</span></div>
-      <div class="card"><h3><em>7</em>Backups</h3><p>Tweak journal, registry backups and quarantine. Put files back with one key; purge only when you are sure.</p><span class="tag">undo · restore</span></div>
-      <div class="card"><h3><em>8</em>Tools</h3><p>Ten helpers: disk tree, duplicates, file locks, manifest, updates, boot time, history, network, sessions, disk health.</p><span class="tag">read-only by default</span></div>
-      <div class="card"><h3><em>9</em>Settings</h3><p>Switches for boot intro, animations, confetti and mouse, the theme picker and all About views: overview, developer, credits, license.</p><span class="tag">themes · about · credits</span></div>
-    </div>
-  </section>
-
-  <section id="games">
-    <h2><code>broom game</code> — ten small games in your terminal</h2>
-    <p class="sub">No network, no files, no system changes. Arrow keys or WASD move, Space acts, r restarts, Esc returns to the hub, Ctrl+C quits.</p>
-    <pre class="cmd"><b>$</b> broom game          <span style="color:var(--dim)"># open the game hub</span>
-<b>$</b> broom game snake    <span style="color:var(--dim)"># start one game directly</span>
-<b>$</b> broom game --list   <span style="color:var(--dim)"># all ten games (--json for scripts)</span></pre>
-    <div class="grid">
-      <div class="card game"><h3>Dust snake</h3><p>Eat dust, grow longer, do not bite yourself or the walls.</p><span class="keys">Arrows / WASD</span></div>
-      <div class="card game"><h3>2048</h3><p>Slide and merge equal numbers until a 2048 tile appears.</p><span class="keys">Arrows / WASD</span></div>
-      <div class="card game"><h3>Tic-tac-toe</h3><p>Beat Broom at three in a row.</p><span class="keys">1-9</span></div>
-      <div class="card game"><h3>Minesweeper</h3><p>Clear a 9×9 field with 10 hidden mines. Your first field is always safe.</p><span class="keys">Arrows · Space · f</span></div>
-      <div class="card game"><h3>Pong</h3><p>First to 5 points against Broom's paddle.</p><span class="keys">Up / Down</span></div>
-      <div class="card game"><h3>Breakout</h3><p>Bounce the ball and break every brick. Three lives.</p><span class="keys">Left / Right</span></div>
-      <div class="card game"><h3>Simon</h3><p>Watch the A S D F pattern, repeat it and reach level 12.</p><span class="keys">A S D F / 1-4</span></div>
-      <div class="card game"><h3>Dust whack</h3><p>Hit the mole with keys 1-9 before the timer runs out. 12 hits win.</p><span class="keys">1-9</span></div>
-      <div class="card game"><h3>Flappy broom</h3><p>Flap through the gaps without touching pipes or the ground.</p><span class="keys">Space / Up</span></div>
-      <div class="card game"><h3>Tidy boxes</h3><p>Push both boxes onto the two dots.</p><span class="keys">Arrows / WASD</span></div>
+  <section id="features" class="feat">
+    <div class="feat-pin">
+      <div class="wrap">
+        <div class="feat-head">
+          <div>
+            <h2>What's inside</h2>
+            <p class="sub">Scroll through the nine tabs. Every tab is a full view with its own keys and views — Left/Right switches views, F2 turns on dry run for everything.</p>
+          </div>
+        </div>
+        <div class="feat-rail" aria-hidden="true"><i id="featbar"></i></div>
+        <div class="feat-view">
+          <div class="feat-track" id="featTrack">
+            <article class="feat-item"><span class="feat-num">01</span><h3>Home</h3><p>System dashboard: device, CPU, RAM, disks and uptime at a glance, plus quick actions for every tab.</p><span class="tag">dashboard</span></article>
+            <article class="feat-item"><span class="feat-num">02</span><h3>Clean</h3><p>40 Windows / 20 macOS / 17 Linux cleaning items. Read-only analysis first, then a sweep after you confirm.</p><span class="tag">junk · caches · stale builds</span></article>
+            <article class="feat-item"><span class="feat-num">03</span><h3>Uninstall</h3><p>Every installed app with measured sizes, quiet uninstall with timeout, leftover hunt and quarantine instead of deletion.</p><span class="tag">apps · startup · install catalog</span></article>
+            <article class="feat-item"><span class="feat-num">04</span><h3>Tweaks</h3><p>118 Windows tweaks plus presets, Debloat and a DNS benchmark. Undo restores the exact previous value.</p><span class="tag">privacy · gaming · performance</span></article>
+            <article class="feat-item"><span class="feat-num">05</span><h3>Doctor</h3><p>Hardware-aware health check with a score, findings, read-only security status and a repair toolbox.</p><span class="tag">health · security · repairs</span></article>
+            <article class="feat-item"><span class="feat-num">06</span><h3>Free up</h3><p>Quick Free Up in one key: disk junk plus reclaimable RAM. Memory view shows the top consumers.</p><span class="tag">disk + RAM</span></article>
+            <article class="feat-item"><span class="feat-num">07</span><h3>Backups</h3><p>Tweak journal, registry backups and quarantine. Put files back with one key; purge only when you are sure.</p><span class="tag">undo · restore</span></article>
+            <article class="feat-item"><span class="feat-num">08</span><h3>Tools</h3><p>Ten helpers: disk tree, duplicates, file locks, manifest, updates, boot time, history, network, sessions, disk health.</p><span class="tag">read-only by default</span></article>
+            <article class="feat-item"><span class="feat-num">09</span><h3>Settings</h3><p>Switches for boot intro, animations, confetti and mouse, the theme picker and all About views: overview, developer, credits, license.</p><span class="tag">themes · about · credits</span></article>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
   <section id="themes">
     <h2>Ten looks. One key.</h2>
-    <p class="sub">Pick a theme in Settings (tab 9) with Space or t, or from the command line. This page follows the same ten palettes — click one to try it.</p>
-    <div class="swatches" id="swatches" role="list"></div>
-    <pre class="cmd"><b>$</b> broom settings theme nord   <span style="color:var(--dim)"># slate, midnight, nord, gruvbox, solarized, dracula, matrix, amber, sunset, mono</span></pre>
+    <p class="sub">Pick a theme in Settings (tab 9) with Space or t, or from the command line. This page follows the same ten palettes — step through them here.</p>
+    <div class="deck">
+      <button class="deck-btn" type="button" id="tprev" aria-label="Previous theme">‹</button>
+      <div class="deck-name" aria-live="polite"><strong id="tname">Slate</strong><span class="deck-meta" id="tmeta">slate · 1/10</span></div>
+      <button class="deck-btn" type="button" id="tnext" aria-label="Next theme">›</button>
+    </div>
+    <div class="deck-strip" id="tstrip" aria-hidden="true"></div>
+    <div class="tlist" id="tlist" role="list" aria-label="Choose a theme"></div>
+    <div class="cline"><code>$ broom settings theme nord   # slate, midnight, nord, gruvbox, solarized, dracula, matrix, amber, sunset, mono</code></div>
   </section>
 
   <section id="download">
     <h2>Download</h2>
     <p class="sub">Every release is built by GitHub Actions from the tagged source, carries a SHA-256 checksum and a build provenance attestation.</p>
-    <div class="dl">
-      <a class="btn primary" href="https://github.com/philppplik/broom/releases/latest/download/broom-windows-x64.zip">Windows x64</a>
-      <a class="btn primary" href="https://github.com/philppplik/broom/releases/latest/download/broom-windows-arm64.zip">Windows ARM64</a>
-      <a class="btn" href="https://github.com/philppplik/broom/releases/latest/download/broom-macos-universal.dmg">macOS universal</a>
-      <a class="btn" href="https://github.com/philppplik/broom/releases/latest/download/broom-linux-x64.tar.gz">Linux x64</a>
-      <a class="btn" href="https://github.com/philppplik/broom/releases/latest/download/broom-linux-arm64.tar.gz">Linux ARM64</a>
-      <a class="btn" href="https://github.com/philppplik/broom/releases/latest">All files (.deb, .rpm, checksums) →</a>
+    <div class="os">
+      <div class="os-col">
+        <h3>Windows</h3>
+        <div class="os-links">
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-windows-x64.zip">Windows x64 (zip)</a>
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-windows-arm64.zip">Windows ARM64 (zip)</a>
+        </div>
+        <p class="sub">PowerShell — installs to <code>%LOCALAPPDATA%\Programs\Broom</code></p>
+        <div class="cline"><code id="cmd-win">irm https://raw.githubusercontent.com/philppplik/broom/main/scripts/install.ps1 | iex</code><button class="copy" type="button" data-copy="cmd-win">copy</button></div>
+      </div>
+      <div class="os-col">
+        <h3>macOS</h3>
+        <div class="os-links">
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-macos-universal.dmg">macOS universal (dmg)</a>
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-macos-universal.tar.gz">macOS universal (tar.gz)</a>
+        </div>
+        <p class="sub">Terminal — installs to <code>~/.local/bin</code></p>
+        <div class="cline"><code id="cmd-nix">curl -fsSL https://raw.githubusercontent.com/philppplik/broom/main/scripts/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-nix">copy</button></div>
+      </div>
+      <div class="os-col">
+        <h3>Linux</h3>
+        <div class="os-links">
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-linux-x64.tar.gz">Linux x64 (tar.gz)</a>
+          <a class="ln" href="https://github.com/philppplik/broom/releases/latest/download/broom-linux-arm64.tar.gz">Linux ARM64 (tar.gz)</a>
+        </div>
+        <p class="sub">Packages: <code>.deb</code> and <code>.rpm</code> for x64 and ARM64</p>
+        <div class="cline"><code id="cmd-lin">curl -fsSL https://raw.githubusercontent.com/philppplik/broom/main/scripts/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-lin">copy</button></div>
+      </div>
     </div>
-    <div class="cols" style="margin-top:12px">
-      <div><p class="sub">Windows (PowerShell) — installs to <code>%LOCALAPPDATA%\Programs\Broom</code></p><pre class="cmd" id="cmd-win">irm https://raw.githubusercontent.com/philppplik/broom/main/scripts/install.ps1 | iex <button class="copy" data-copy="cmd-win">copy</button></pre></div>
-      <div><p class="sub">macOS / Linux — installs to <code>~/.local/bin</code></p><pre class="cmd" id="cmd-nix">curl -fsSL https://raw.githubusercontent.com/philppplik/broom/main/scripts/install.sh | sh <button class="copy" data-copy="cmd-nix">copy</button></pre></div>
-    </div>
-    <p class="sub" style="margin-top:10px">Both installers verify the SHA-256 checksum before installing. From source: <code>cargo install --git https://github.com/philppplik/broom</code> (Rust 1.85+).</p>
+    <p class="sub">Both installers verify the SHA-256 checksum before installing. From source: <code>cargo install --git https://github.com/philppplik/broom</code> (Rust 1.85+).</p>
+    <p class="sub">All files: <a class="ln" href="https://github.com/philppplik/broom/releases/latest">release assets, .deb, .rpm, SHA-256 checksums and provenance</a></p>
   </section>
 
   <section id="cli">
     <h2>Start in the terminal</h2>
-    <div class="cols">
-      <div>
-        <pre class="cmd"><b>$</b> broom                    <span style="color:var(--dim)"># TUI with 3-second boot intro</span>
-<b>$</b> broom --no-intro         <span style="color:var(--dim)"># skip the intro</span>
-<b>$</b> broom --tab settings     <span style="color:var(--dim)"># open a tab directly</span>
-<b>$</b> broom --dry-run          <span style="color:var(--dim)"># change nothing, report everything</span>
-<b>$</b> broom settings theme amber</pre>
+    <div class="cmds">
+      <div class="cmdcol">
+        <p><b>$</b> broom <span># TUI with 3-second boot intro</span></p>
+        <p><b>$</b> broom --no-intro <span># skip the intro</span></p>
+        <p><b>$</b> broom --tab settings <span># open a tab directly</span></p>
+        <p><b>$</b> broom --dry-run <span># change nothing, report everything</span></p>
+        <p><b>$</b> broom settings theme amber</p>
       </div>
-      <div>
-        <pre class="cmd"><b>$</b> broom clean --tier quick       <span style="color:var(--dim)"># read-only analysis</span>
-<b>$</b> broom clean --tier deep --yes  <span style="color:var(--dim)"># actually clean</span>
-<b>$</b> broom freeup --yes            <span style="color:var(--dim)"># disk junk + RAM</span>
-<b>$</b> broom doctor --json           <span style="color:var(--dim)"># health score + security</span>
-<b>$</b> broom update --yes            <span style="color:var(--dim)"># verified self-update</span></pre>
+      <div class="cmdcol">
+        <p><b>$</b> broom clean --tier quick <span># read-only analysis</span></p>
+        <p><b>$</b> broom clean --tier deep --yes <span># actually clean</span></p>
+        <p><b>$</b> broom freeup --yes <span># disk junk + RAM</span></p>
+        <p><b>$</b> broom doctor --json <span># health score + security</span></p>
+        <p><b>$</b> broom update --yes <span># verified self-update</span></p>
       </div>
     </div>
-    <p class="sub">Every module also has a CLI command with <code>--json</code>: <code>uninstall</code>, <code>tweaks</code>, <code>install</code>, <code>outdated</code>, <code>tree</code>, <code>dupes</code>, <code>locks</code>, <code>manifest</code>, <code>boot</code>, <code>history</code>, <code>net</code>, <code>sessions</code>, <code>smart</code>, <code>report</code>, <code>backups</code>, <code>settings</code>, <code>game</code>.</p>
+    <p class="mods">Every module also has a CLI command with <code>--json</code>: <code>uninstall</code> · <code>tweaks</code> · <code>install</code> · <code>outdated</code> · <code>tree</code> · <code>dupes</code> · <code>locks</code> · <code>manifest</code> · <code>boot</code> · <code>history</code> · <code>net</code> · <code>sessions</code> · <code>smart</code> · <code>report</code> · <code>backups</code> · <code>settings</code>.</p>
   </section>
 
   <section id="safety">
     <h2>Safety net</h2>
     <p class="sub">Broom is aggressive about junk and conservative about everything else.</p>
-    <div class="safe">
-      <div><b>Analyze first.</b> Clean starts read-only. F2 turns every module into a simulation.</div>
-      <div><b>Restore point &amp; registry export.</b> Windows creates a restore point and saves every touched key as .reg first.</div>
-      <div><b>Exact undo.</b> Tweaks journal the real previous value, so undo puts back what you had.</div>
-      <div><b>Quarantine.</b> Leftovers are moved, not deleted. Put them back with one key.</div>
-      <div><b>Your files stay.</b> Documents, Downloads, Pictures, Music, Videos and cloud folders are blocked.</div>
-      <div><b>No telemetry.</b> No background network, no account, no ads. Network only when you start an action.</div>
-    </div>
+    <ol class="rules">
+      <li><span class="n">01</span><span><b>Analyze first.</b> Clean starts read-only. F2 turns every module into a simulation.</span></li>
+      <li><span class="n">02</span><span><b>Restore point &amp; registry export.</b> Windows creates a restore point and saves every touched key as .reg first.</span></li>
+      <li><span class="n">03</span><span><b>Exact undo.</b> Tweaks journal the real previous value, so undo puts back what you had.</span></li>
+      <li><span class="n">04</span><span><b>Quarantine.</b> Leftovers are moved, not deleted. Put them back with one key.</span></li>
+      <li><span class="n">05</span><span><b>Your files stay.</b> Documents, Downloads, Pictures, Music, Videos and cloud folders are blocked.</span></li>
+      <li><span class="n">06</span><span><b>No telemetry.</b> No background network, no account, no ads. Network only when you start an action.</span></li>
+    </ol>
   </section>
 
   <footer>
-    <div style="display:flex;gap:14px;align-items:flex-start">
-      <pre aria-hidden="true">    ||
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <pre aria-hidden="true">    ||
     ||        .
    /||\    :  '
   //||\\  ' `
  ///||\\\\ .::</pre>
-      <div><b style="color:var(--bright)">Broom</b> — MIT licensed, built by Philipp Paulik.<br>Provided as is, without warranty. It deletes things — that's the point.</div>
+        <div><b>Broom</b> — one terminal UI for a clean, fast, private PC. Open source, MIT licensed, built by Philipp Paulik.</div>
+      </div>
+      <div class="foot-col">
+        <b>Project</b>
+        <a href="https://github.com/philppplik/broom">GitHub</a>
+        <a href="https://github.com/philppplik/broom/releases/latest">Releases</a>
+        <a href="https://github.com/philppplik/broom/blob/main/CHANGELOG.md">Changelog</a>
+        <a href="https://github.com/philppplik/broom/blob/main/README.md">README</a>
+      </div>
+      <div class="foot-col">
+        <b>Docs &amp; legal</b>
+        <a href="https://github.com/philppplik/broom/blob/main/docs/ENGINEERING.md">Engineering notes</a>
+        <a href="https://github.com/philppplik/broom/blob/main/THIRD-PARTY-NOTICES.md">Third-party notices</a>
+        <a href="https://github.com/philppplik/broom/blob/main/LICENSE">MIT license</a>
+        <span>© 2026 Philipp Paulik</span>
+      </div>
     </div>
-    <div class="links">
-      <a href="https://github.com/philppplik/broom">GitHub · philppplik/broom</a>
-      <a href="https://github.com/philppplik/broom/releases/latest">Releases</a>
-      <a href="https://github.com/philppplik/broom/blob/main/CHANGELOG.md">Changelog</a>
-      <a href="https://github.com/philppplik/broom/blob/main/docs/ENGINEERING.md">Engineering notes</a>
-      <span>© 2026 Philipp Paulik · @philppplik</span>
+    <div class="foot-low">
+      <span>Provided as is, without warranty.</span>
+      <span>It deletes things — that's the point.</span>
     </div>
   </footer>
 </div>
@@ -280,47 +355,71 @@ footer a{color:var(--text)}
 (function () {
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // --- theme picker (same ten palettes as the TUI) --------------------------------
+  // --- theme deck (same ten palettes as the TUI) ------------------------------------
   var THEMES = [
-    ['slate', 'Slate', '#7ea8e8'], ['midnight', 'Midnight', '#5c8cdc'], ['nord', 'Nord', '#88c0d0'],
-    ['gruvbox', 'Gruvbox', '#83a598'], ['solarized', 'Solarized', '#268bd2'], ['dracula', 'Dracula', '#bd93f9'],
-    ['matrix', 'Matrix', '#39d353'], ['amber', 'Amber CRT', '#ffb000'], ['sunset', 'Sunset', '#f28cb1'], ['mono', 'Mono', '#e6e6e6']
+    ['slate', 'Slate'], ['midnight', 'Midnight'], ['nord', 'Nord'], ['gruvbox', 'Gruvbox'],
+    ['solarized', 'Solarized'], ['dracula', 'Dracula'], ['matrix', 'Matrix'],
+    ['amber', 'Amber CRT'], ['sunset', 'Sunset'], ['mono', 'Mono']
   ];
-  var box = document.getElementById('swatches');
   var theme = 'slate';
   try { var saved = localStorage.getItem('broom-theme'); if (saved && THEMES.some(function (t) { return t[0] === saved; })) theme = saved; } catch (e) {}
+  var tname = document.getElementById('tname'), tmeta = document.getElementById('tmeta');
+  var tstrip = document.getElementById('tstrip'), tlist = document.getElementById('tlist');
+  var stripVars = ['--bg', '--surface', '--border', '--dim', '--text', '--accent', '--accent2', '--ok', '--warn', '--bad'];
+  var tbuttons = [];
+  THEMES.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = t[1]; b.dataset.key = t[0];
+    b.addEventListener('click', function () { applyTheme(t[0]); });
+    tlist.appendChild(b); tbuttons.push(b);
+  });
   function applyTheme(key) {
     theme = key;
     document.documentElement.setAttribute('data-theme', key);
     try { localStorage.setItem('broom-theme', key); } catch (e) {}
-    Array.prototype.forEach.call(box.children, function (b) { b.classList.toggle('on', b.dataset.key === key); });
+    var idx = THEMES.findIndex(function (t) { return t[0] === key; });
+    var t = THEMES[idx];
+    tname.textContent = t[1];
+    tmeta.textContent = t[0] + ' · ' + (idx + 1) + '/' + THEMES.length;
+    tbuttons.forEach(function (b) { b.classList.toggle('on', b.dataset.key === key); });
+    var css = getComputedStyle(document.documentElement);
+    tstrip.innerHTML = '';
+    stripVars.forEach(function (v) {
+      var i = document.createElement('i');
+      i.style.background = css.getPropertyValue(v).trim();
+      tstrip.appendChild(i);
+    });
   }
-  THEMES.forEach(function (t) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'sw'; b.dataset.key = t[0];
-    b.innerHTML = '<i style="background:' + t[2] + '"></i>' + t[1] + '<code>' + t[0] + '</code>';
-    b.addEventListener('click', function () { applyTheme(t[0]); });
-    box.appendChild(b);
-  });
+  function stepTheme(d) {
+    var idx = THEMES.findIndex(function (t) { return t[0] === theme; });
+    applyTheme(THEMES[(idx + d + THEMES.length) % THEMES.length][0]);
+  }
+  document.getElementById('tprev').addEventListener('click', function () { stepTheme(-1); });
+  document.getElementById('tnext').addEventListener('click', function () { stepTheme(1); });
   applyTheme(theme);
 
-  // --- boot progress bar -----------------------------------------------------------
+  // --- hero boot bar: fills once from 0 to 100%, then stays full --------------------
   var fill = document.getElementById('barfill'), pct = document.getElementById('pct');
-  var cells = 24, bars = [];
+  var cells = 32, bars = [];
   for (var i = 0; i < cells; i++) { var el = document.createElement('i'); fill.appendChild(el); bars.push(el); }
-  var start = performance.now();
-  function progress(now) {
-    var t = reduced ? 1 : ((now - start) % 3000) / 3000;
+  var LOAD_MS = 2200, start = performance.now();
+  function paintBar(t) {
     var on = Math.round(t * cells);
-    for (var i = 0; i < cells; i++) bars[i].style.opacity = i < on ? '1' : '.3';
+    for (var i = 0; i < cells; i++) bars[i].classList.toggle('on', i < on);
     pct.textContent = Math.round(t * 100) + '%';
-    if (!reduced) requestAnimationFrame(progress);
   }
-  if (reduced) { for (var k = 0; k < cells; k++) bars[k].style.opacity = '1'; pct.textContent = '100%'; }
-  else requestAnimationFrame(progress);
+  if (reduced) { paintBar(1); }
+  else {
+    (function progress(now) {
+      var t = Math.min(1, (now - start) / LOAD_MS);
+      var eased = 1 - Math.pow(1 - t, 3);
+      paintBar(eased);
+      if (t < 1) requestAnimationFrame(progress);
+    })(start);
+  }
 
   // --- typewriter tagline ------------------------------------------------------------
-  var line = 'Clean · Free up · Uninstall · Tweak · Diagnose · Tools · Games';
+  var line = 'Clean · Free up · Uninstall · Tweak · Diagnose · Tools';
   var target = document.getElementById('typed');
   if (reduced) { target.textContent = line; }
   else {
@@ -330,6 +429,38 @@ footer a{color:var(--text)}
       var cur = document.createElement('span'); cur.className = 'cursor'; target.appendChild(cur);
       if (pos++ <= line.length) setTimeout(type, 55);
     })();
+  }
+
+  // --- scroll-guided carousel for "What's inside" -----------------------------------
+  var feat = document.getElementById('features');
+  var pin = feat.querySelector('.feat-pin');
+  var view = feat.querySelector('.feat-view');
+  var track = document.getElementById('featTrack');
+  var rail = document.getElementById('featbar');
+  var shift = 0, ticking = false;
+  function layoutCarousel() {
+    if (!document.documentElement.classList.contains('carousel')) return;
+    shift = Math.max(0, track.scrollWidth - view.clientWidth);
+    onCarouselScroll();
+  }
+  function onCarouselScroll() {
+    if (!document.documentElement.classList.contains('carousel')) return;
+    var total = feat.offsetHeight - window.innerHeight;
+    var p = total > 0 ? Math.min(1, Math.max(0, -feat.getBoundingClientRect().top / total)) : 0;
+    track.style.transform = 'translate3d(' + (-p * shift).toFixed(1) + 'px,0,0)';
+    rail.style.width = (p * 100).toFixed(1) + '%';
+  }
+  function requestCarousel() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () { ticking = false; onCarouselScroll(); });
+  }
+  if (!reduced) {
+    document.documentElement.classList.add('carousel');
+    window.addEventListener('scroll', requestCarousel, { passive: true });
+    window.addEventListener('resize', layoutCarousel);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutCarousel);
+    layoutCarousel();
   }
 
   // --- ASCII grain background --------------------------------------------------------
@@ -342,6 +473,7 @@ footer a{color:var(--text)}
     cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cols = Math.ceil(w / step); rows = Math.ceil(h / step);
+    if (reduced) grain();
   }
   function grain() {
     if (!ctx) return;
@@ -370,7 +502,8 @@ footer a{color:var(--text)}
   Array.prototype.forEach.call(document.querySelectorAll('.copy'), function (b) {
     b.addEventListener('click', function () {
       var el = document.getElementById(b.dataset.copy);
-      var text = el.childNodes[0].nodeValue.trim();
+      if (!el) return;
+      var text = el.textContent.trim();
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { b.textContent = 'copied'; setTimeout(function () { b.textContent = 'copy'; }, 1200); });
     });
   });

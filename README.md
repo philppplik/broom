@@ -1,12 +1,10 @@
 <div align="center">
 
-```
-    ____                                   ||
-   / __ )_________  ____  ____ ___         ||
-  / __  / ___/ __ \/ __ \/ __ `__ \       /||\
- / /_/ / /  / /_/ / /_/ / / / / / /      //||\\   .
-/_____/_/   \____/\____/_/ /_/ /_/      ///||\\\ .::
-```
+<table align="center"><tr><td align="left"><pre>    ____                                    ||
+   / __ )_________  ____  ____ ___          ||
+  / __  / ___/ __ \/ __ \/ __ `__ \        /||\
+ / /_/ / /  / /_/ / /_/ / / / / / /       //||\\   .
+/_____/_/   \____/\____/_/ /_/ /_/       ///||\\\ .::</pre></td></tr></table>
 
 ### Clean · Free up · Uninstall · Tweak · Diagnose · Tools — one terminal UI for Windows, macOS and Linux.
 
@@ -20,7 +18,7 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 ![Platforms](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-x64%20%7C%20ARM64-881798)
 ![Rust](https://img.shields.io/badge/built%20with-Rust%20%2B%20Ratatui-B7410E)
 
-[**Download**](#-download) · [Tour](#-a-quick-tour) · [Safety](#-safety-net) · [CLI](#-command-line) · [Developer](#-about-the-developer) · [Docs](#-documentation) · [FAQ](#-faq) · [Credits](#-credits)
+[**Download**](#-download) · [Tour](#-a-quick-tour) · [Safety](#-safety-net) · [CLI](#-command-line) · [Developer](#-about-the-developer) · [Docs](#-documentation) · [FAQ](#-faq) · [Credits](#-credits) · [**Website**](https://philppplik.github.io/broom/)
 
 <img src="docs/screenshots/home.svg" alt="Broom home screen" width="900">
 
@@ -386,7 +384,7 @@ src/
   doctor/      hardware facts, findings, repair actions per OS
   tui/         Ratatui app: tabs (incl. Free up and Settings), boot intro, 10 themes, jobs, modals, effects, headless snapshot/export
   game/        `broom game`: ten ASCII games and the terminal game hub
-  web/         onepager website in the TUI look (`index.html`, no external assets)
+  web/         onepager website in the TUI look (`index.html`, `.nojekyll`, no external assets, live on GitHub Pages)
   util/        safe file system, registry with backups, RAM helpers, system facts
 third_party/   embedded winutil data (MIT)
 packaging/     macOS app bundle + DMG builder
@@ -420,10 +418,19 @@ and game screens headless with `broom snapshot`.
 
 ## 🌐 Website
 
-[`web/index.html`](web/index.html) is a self-contained one-pager in the TUI look: ASCII logo, broom
-sweep and ASCII grain, a typewriter line, the ten themes as a live picker, the ten games, download
-links and the CLI quick start. Open it directly in a browser or serve it with `python -m http.server`
-inside `web/`. It loads no external fonts, scripts or images.
+**Live:** [philppplik.github.io/broom](https://philppplik.github.io/broom/) — deployed from `main` by
+`.github/workflows/pages.yml` whenever `web/` changes.
+
+[`web/index.html`](web/index.html) is a self-contained one-pager in the TUI look: ASCII logo (left
+aligned so the rows stay in column), animated broom sweep and ASCII grain, a typewriter line and a
+boot bar in the hero that fills once to 100%. Each section has its own layout: the nine tabs move
+through a scroll-guided horizontal carousel, the ten themes sit in a TUI-style deck with a palette
+strip and a plain text list, downloads are three typographic OS columns, the CLI is two plain
+command columns, safety is a numbered rule list and the footer is a balanced three-column grid.
+There is no card box around everything, no eyebrow labels and no stats strip. The page follows the
+same ten palettes as the app, has a minimal 6 px scrollbar and loads no external fonts, scripts or
+images. `broom game` is left out on purpose: the games stay a discovery inside the terminal.
+Open it directly in a browser or serve it with `python -m http.server` inside `web/`.
 
 ## 🤝 Contributing
 
