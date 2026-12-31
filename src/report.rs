@@ -108,24 +108,31 @@ pub fn redact(text: &str, home: &Path, host: &str) -> String {
     let mut out = text.to_string();
     let raw = home.to_string_lossy().to_string();
     if raw.len() > 2 {
-        // the written form first, then the other slash style
+        // both slash styles, ignoring ASCII case on every platform: redaction must not depend
+        // on whether the reported text came from a Windows, macOS or Linux path.
         for variant in [raw.clone(), raw.replace('\\', "/"), raw.replace('/', "\\")] {
             if variant.len() > 2 {
-                out = out.replace(&variant, "<home>");
-                if cfg!(any(windows, target_os = "macos")) {
-                    out = replace_ci(&out, &variant, "<home>");
-                }
+                out = replace_ci(&out, &variant, "<home>");
             }
         }
-        if let Some(user) = home.file_name().and_then(|n| n.to_str()).filter(|u| u.len() >= 3) {
-            out = out.replace(user, "<user>");
-        }
     }
+    // The host name goes first: it often contains the user name (ALICE-PC), and replacing the
+    // user name first would split the host name so it could no longer be removed.
     let host = host.trim();
     if host.len() >= 3 {
-        out = out.replace(host, "<host>");
-        if cfg!(any(windows, target_os = "macos")) {
-            out = replace_ci(&out, host, "<host>");
+        out = replace_ci(&out, host, "<host>");
+    }
+    if raw.len() > 2 {
+        // Derive the user folder name from either separator so a Windows-style path is also
+        // redacted when the report test or log line is read on Linux/macOS.
+        let user = home
+            .to_string_lossy()
+            .rsplit(['\\', '/'])
+            .find(|s| !s.is_empty() && *s != "." && *s != "..")
+            .filter(|u| u.len() >= 3)
+            .map(str::to_string);
+        if let Some(user) = user {
+            out = replace_ci(&out, &user, "<user>");
         }
     }
     out
@@ -302,13 +309,9 @@ mod tests {
         let home = PathBuf::from(r"C:\Users\alice");
         let text = r"c:\users\ALICE\AppData and C:/USERS/Alice/tmp";
         let out = redact(text, &home, "Alice-PC");
-        if cfg!(any(windows, target_os = "macos")) {
-            assert!(!out.to_ascii_lowercase().contains(r"c:\users\alice"), "path leaked: {out}");
-            assert!(!out.contains("Alice-PC"));
-            assert!(out.contains("<home>"));
-        } else {
-            assert!(out.contains("<home>"));
-        }
+        assert!(!out.to_ascii_lowercase().contains(r"c:\users\alice"), "path leaked: {out}");
+        assert!(!out.contains("Alice-PC"));
+        assert!(out.contains("<home>"));
     }
 
     #[test]

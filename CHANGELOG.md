@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.0.1] - 2026-12-31
+
+### Fixed
+- `broom report` redaction now works the same on Windows, macOS and Linux: home folder variants in both slash styles and the host name are matched case-insensitively, the user name is derived from either path separator, and the host name is removed before the user name so a host like `ALICE-PC` is not split. Fixes the report tests that failed on the Linux and macOS CI runners.
+
 ## [3.0.0] - 2026-12-31
 
 ### Added
@@ -134,7 +139,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.0.1...HEAD
+[3.0.1]: https://github.com/philppplik/broom/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/philppplik/broom/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/philppplik/broom/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/philppplik/broom/compare/v2.1.0...v2.2.0

@@ -5,7 +5,7 @@ technically**, **how they are tested**, and **how a release is prepared**. It is
 maintainers and reviewers. User documentation lives in [README.md](../README.md) and the other files
 in `docs/`.
 
-Last update: 2026-12-31 (branch `feat/tools-3`, Broom 3.0.0).
+Last update: 2026-12-31 (branch `main`, Broom 3.0.1).
 
 ---
 
@@ -806,7 +806,7 @@ detection of terminal reduced-motion settings - the user toggles animations/conf
 | About | author/project JSON fields, third-party + crate lists, every bio/credit line in text, MIT text equals `LICENSE` | all 5 CI runners |
 | Update | SHA-256 vectors and padding boundaries, version parse/compare, checksum lookup, asset matrix, tag validation, binary swap, Windows deferred-swap script | all 5 CI runners |
 | Update pipeline (offline integration) | local `file://` fake release: download, checksum, extraction, swap; checksum mismatch, failed/skipped attestation, missing checksum entry/asset, archive without binary, unsafe tag; old binary untouched on every failure | all 5 CI runners (needs curl, tar on Unix, PowerShell on Windows) |
-| Report | redaction (incl. case/slash variants), sanitize of data folder/logs/OS/findings/machine, markdown structure and escaping, JSON shape | all 5 CI runners |
+| Report | redaction (incl. case/slash variants on every platform, host before user), sanitize of data folder/logs/OS/findings/machine, markdown structure and escaping, JSON shape | all 5 CI runners |
 | Settings | defaults, toggles, boolean parsing, save/load round trip, missing/corrupt/partial file fallback | all 5 CI runners |
 | Effects | broom frame cycle, deterministic confetti, burst end, zero-size area | all 5 CI runners |
 | Doctor security | last-scan selection, `pkgutil` version/date, macOS firewall parser, ClamAV version/age, Linux firewall combinations, status rows for all three OS shapes | all 5 CI runners |
