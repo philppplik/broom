@@ -59,6 +59,7 @@ enum StartTab {
     Freeup,
     Backups,
     Tools,
+    About,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -524,6 +525,7 @@ fn tab_index(t: StartTab) -> usize {
         StartTab::Freeup => tui::TAB_FREEUP,
         StartTab::Backups => tui::TAB_BACKUPS,
         StartTab::Tools => tui::TAB_TOOLS,
+        StartTab::About => tui::TAB_ABOUT,
     }
 }
 

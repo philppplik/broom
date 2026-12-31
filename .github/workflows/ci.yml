@@ -140,14 +140,14 @@ jobs:
       - name: Smoke test - render every TUI tab headless
         run: |
           B=target/release/broom; [ -f "$B.exe" ] && B="$B.exe"
-          for t in home clean uninstall tweaks doctor freeup backups tools; do
+          for t in home clean uninstall tweaks doctor freeup backups tools about; do
             "$B" --dry-run --no-elevate snapshot --tab $t --width 140 --height 40 --wait 90 > "snap-$t.txt"
             grep -q "BROOM" "snap-$t.txt" || { echo "tab $t did not render"; cat "snap-$t.txt"; exit 1; }
           done
-          "$B" --dry-run --no-elevate snapshot --tab backups --keys Left --width 140 --height 50 --wait 90 > snap-about.txt
+          "$B" --dry-run --no-elevate snapshot --tab about --width 140 --height 50 --wait 90 > snap-about.txt
           grep -q "About the developer" snap-about.txt || { echo "About view did not render"; cat snap-about.txt; exit 1; }
           grep -q "About Broom" snap-about.txt || { echo "About Broom section missing"; cat snap-about.txt; exit 1; }
-          "$B" --dry-run --no-elevate snapshot --tab backups --keys Left,Left --width 140 --height 40 --wait 90 > snap-settings.txt
+          "$B" --dry-run --no-elevate snapshot --tab backups --keys Left --width 140 --height 40 --wait 90 > snap-settings.txt
           grep -q "animations" snap-settings.txt || { echo "Settings view did not render"; cat snap-settings.txt; exit 1; }
           "$B" --dry-run --no-elevate snapshot --tab uninstall --keys Right,Right --width 140 --height 40 --wait 90 > snap-install.txt
           grep -q "Install ·" snap-install.txt || { echo "Install view did not render"; cat snap-install.txt; exit 1; }

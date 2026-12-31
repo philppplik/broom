@@ -1046,6 +1046,22 @@ impl Tab for ToolsTab {
         }
     }
 
+    fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
+        let mut did = self.job.take().is_some();
+        self.tree.loading = false;
+        self.manifest.loading = false;
+        self.tree.pending = None;
+        self.dupes.pending.clear();
+        self.updates.pending = None;
+        self.session_pending = None;
+        self.restore_queue.clear();
+        if self.focus {
+            self.focus = false;
+            did = true;
+        }
+        did
+    }
+
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
         let nav_w = if area.width >= 96 { 24 } else { 20 };
         let [left, right] = Layout::horizontal([Constraint::Length(nav_w), Constraint::Min(24)]).areas(area);

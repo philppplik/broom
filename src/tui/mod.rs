@@ -1,5 +1,6 @@
 //! Terminal UI: tabs, background jobs, modals, mouse, help.
 
+mod about;
 mod backups;
 mod clean;
 mod doctor;
@@ -155,6 +156,10 @@ pub trait Tab {
     fn scroll(&mut self, _delta: i32) {}
     /// Sub-view switch (Left/Right) handled by the tab.
     fn sub(&mut self, _dir: i32, _ctx: &mut Ctx) {}
+    /// Double Esc: abort the running action. Returns true when something was aborted.
+    fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
+        false
+    }
     /// One-line purpose of the tab, shown in the status line when nothing else is active.
     fn description(&self) -> &'static str {
         ""
@@ -176,6 +181,7 @@ struct App {
     body: Rect,
     quit: bool,
     os_line: String,
+    last_esc: Option<Instant>,
 }
 
 pub const TAB_HOME: usize = 0;
@@ -186,6 +192,7 @@ pub const TAB_DOCTOR: usize = 4;
 pub const TAB_FREEUP: usize = 5;
 pub const TAB_BACKUPS: usize = 6;
 pub const TAB_TOOLS: usize = 7;
+pub const TAB_ABOUT: usize = 8;
 
 impl App {
     fn new(start_tab: usize) -> Self {
@@ -199,6 +206,7 @@ impl App {
                 Box::new(freeup::FreeUpTab::new()),
                 Box::new(backups::BackupsTab::new()),
                 Box::new(tools::ToolsTab::new()),
+                Box::new(about::AboutTab::new()),
             ],
             active: start_tab,
             ctx: Ctx {
@@ -214,6 +222,7 @@ impl App {
             tab_rects: vec![],
             body: Rect::default(),
             quit: false,
+            last_esc: None,
             os_line: format!("{} · {}", util::sys::os_pretty(), util::native_arch()),
         }
     }
@@ -368,8 +377,21 @@ impl App {
                 },
                 Modal::Help => {}
             }
+            self.last_esc = None;
             return None;
         }
+        // Double Esc aborts the running action of the active tab (or leaves the pane first).
+        if k.code == KeyCode::Esc && k.modifiers.is_empty() {
+            if self.last_esc.is_some_and(|t| t.elapsed() < Duration::from_millis(1200)) {
+                self.last_esc = None;
+                let a = self.active;
+                if self.tabs[a].cancel(&mut self.ctx) {
+                    self.ctx.toast("Action cancelled");
+                }
+                return None;
+            }
+        }
+        self.last_esc = if k.code == KeyCode::Esc { Some(Instant::now()) } else { None };
         let typing = self.tabs[self.active].typing();
         if !typing {
             match k.code {
@@ -395,7 +417,7 @@ impl App {
                     self.switch((self.active + self.tabs.len() - 1) % self.tabs.len());
                     return None;
                 }
-                KeyCode::Char(c @ '1'..='8') => {
+                KeyCode::Char(c @ '1'..='9') => {
                     self.switch(c as usize - '1' as usize);
                     return None;
                 }
@@ -677,7 +699,8 @@ fn draw_help(f: &mut Frame, tab_hints: &[(&str, &str)]) {
     l.push(Line::default());
     l.push(Line::from("Global").fg(ACCENT).bold());
     for (k, d) in [
-        ("1-8 / Tab", "switch tabs (or click them)"),
+        ("1-9 / Tab", "switch tabs (or click them)"),
+        ("Esc Esc", "cancel the running action"),
         ("← →", "switch views inside a tab / choose a tool"),
         ("↑ ↓ PgUp PgDn", "move (mouse wheel works too)"),
         ("F2", "toggle dry run - nothing is changed while on"),
@@ -695,8 +718,9 @@ fn draw_help(f: &mut Frame, tab_hints: &[(&str, &str)]) {
         ("4 Tweaks", "tweaks, presets, Debloat, DNS benchmark"),
         ("5 Doctor", "findings, repairs, hardware, security status"),
         ("6 Free up", "Quick Free Up and RAM trimming"),
-        ("7 Tools", "disk tree, duplicates, file locks, manifest, updates, boot, history, network, sessions, disk trend"),
-        ("8 Backups", "tweak journal, registry, quarantine, settings, About"),
+        ("7 Backups", "tweak journal, registry, quarantine, settings"),
+        ("8 Tools", "disk tree, duplicates, file locks, manifest, updates, boot, history, network, sessions, disk trend"),
+        ("9 About", "About Broom, the developer, third-party notices and licenses"),
     ] {
         l.push(Line::from(vec![Span::styled(format!("  {n:<12}"), Style::new().fg(ACCENT2)), Span::raw(d.to_string())]));
     }

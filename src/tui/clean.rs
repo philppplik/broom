@@ -216,6 +216,16 @@ impl Tab for CleanTab {
         }
     }
 
+    fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
+        if self.job.take().is_some() {
+            self.running_idx = None;
+            self.last_run = None;
+            true
+        } else {
+            false
+        }
+    }
+
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
         let [main, detail, progress] = Layout::vertical([Constraint::Min(6), Constraint::Length(5), Constraint::Length(1)]).areas(area);
         let budget = content_width(main);

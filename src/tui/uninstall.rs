@@ -518,6 +518,29 @@ impl Tab for UninstallTab {
         }
     }
 
+    fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
+        let mut did = self.job.take().is_some();
+        if self.review.take().is_some() {
+            did = true;
+        }
+        if !self.reviews_pending.is_empty() {
+            self.reviews_pending.clear();
+            did = true;
+        }
+        self.install_pending = None;
+        if self.search.active {
+            self.search.active = false;
+            self.refilter();
+            did = true;
+        }
+        if self.isearch.active {
+            self.isearch.active = false;
+            self.refilter_install();
+            did = true;
+        }
+        did
+    }
+
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
         let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
         let active = if self.review.is_some() { usize::MAX } else { self.view };

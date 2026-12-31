@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.0.2] - 2026-12-31
+
+### Added
+- **About tab (`9`)**: About Broom, the developer, third-party notices, direct Rust crate licenses and the MIT license moved out of Backups into their own tab. `o` opens the data folder; `broom --tab about` opens it directly.
+- **Double Esc cancels the running action**: press `Esc` twice within about a second to abort the active job or state of the current tab (clean, free up, uninstall, tweaks, doctor, tools). A single `Esc` still leaves the Tools pane, closes a dialog or clears a search.
+
+### Changed
+- Backups has four views now: Tweak journal, Registry backups, Quarantine and Settings. Keys `1`–`9` switch tabs; Home quick actions and the help overlay list all nine tabs.
+
 ## [3.0.1] - 2026-12-31
 
 ### Fixed
@@ -139,7 +148,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v3.0.1...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.0.2...HEAD
+[3.0.2]: https://github.com/philppplik/broom/compare/v3.0.1...v3.0.2
 [3.0.1]: https://github.com/philppplik/broom/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/philppplik/broom/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/philppplik/broom/compare/v2.2.0...v2.3.0

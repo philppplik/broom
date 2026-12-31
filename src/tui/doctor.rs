@@ -349,6 +349,11 @@ impl Tab for DoctorTab {
         }
     }
 
+    fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
+        self.pending = None;
+        self.job.take().is_some()
+    }
+
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
         let [tabs, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(4)]).areas(area);
         f.render_widget(Paragraph::new(subviews(&["Findings", "Repair", "Hardware", "Security"], self.view)), tabs);

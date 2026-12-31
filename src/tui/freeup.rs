@@ -168,6 +168,10 @@ impl FreeUpTab {
         })
     }
 
+    fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
+        self.job.take().is_some()
+    }
+
     fn render_quick(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
         let [top, main, detail, progress] =
             Layout::vertical([Constraint::Length(6), Constraint::Min(6), Constraint::Length(6), Constraint::Length(1)]).areas(area);

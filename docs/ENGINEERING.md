@@ -111,7 +111,7 @@ Each decision follows the same shape: context, decision, consequences, tests.
 
 **Decision.** Add `src/about.rs` with the author facts (name, handle, GitHub, education and work,
 approach, public repository count). Two outputs read the same constants: `broom about [--json]` and
-the "About the developer" block at the top of Backups -> About & credits. The README has a matching
+the "About the developer" block at the top of the About tab (key `9`, moved out of Backups in 3.0.2). The README has a matching
 section.
 
 **Consequences.** One source of truth in code; README repeats the text for GitHub readers. No
@@ -312,7 +312,7 @@ quiet terminals) and must never affect what Broom does to the system.
   developer facts, `CREDITS` (name, author, license, url, role = embedded/approach/inspired,
   what), `CRATES` (11 direct dependencies with licenses) and `MIT_TEXT` (full MIT license).
   `info()` adds `description`, `platform`, `third_party` and `crates` to the JSON; `text()` prints
-  the same sections. Backups -> About & credits now renders: logo + version line, **About Broom**
+  the same sections. The About tab (key `9`) renders: logo + version line, **About Broom**
   (description, version, license, source, platform, data/log paths), **About the developer**,
   **Third-party notices** grouped by role, **Direct Rust crates**, **License (MIT)** with the full
   text. The view is scrollable with Up/Down/j/k, PgUp/PgDn, Home/End and the mouse wheel; the

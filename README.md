@@ -37,8 +37,9 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 | 🗑️ | **Uninstall** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe with a **timeout** (never force-closes an uninstaller), a post-check, and the **vendor wizard** as fallback when the program is still installed. Then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager** and an **Install** view: winutil's MIT app catalogue with winget/Homebrew/flatpak/apt, preview per entry and network only after your confirmation. |
 | 🎛️ | **Tweaks** | 118 Windows tweaks (71 from winutil's catalog incl. 9 optional Windows features + 47 of Broom's own for privacy, gaming, performance, Explorer, services, network, power), presets, **Debloat** for preinstalled apps, a **DNS manager** that benchmarks resolvers from your PC. macOS and Linux tweaks too. **Undo restores the exact previous value** (80 of 118 tweaks; the rest use their undo script or are marked as one-way). |
 | 🩺 | **Doctor** | Knows your hardware (laptop vs. desktop, GPU vendor, SSD/HDD/NVMe, RAM speed vs. rating, battery wear, TPM, Secure Boot…) and checks ~40 things: blue screens, disk errors, driver problems, pending restarts, security gaps. A read-only **Security status** view shows Defender/AV state, signature age and last scan (Windows), Gatekeeper/XProtect (macOS) and firewall/ClamAV (Linux). Hardware-aware recommendations with one-key fixes, plus a **repair toolbox** (SFC, DISM, network & Windows Update reset, …). |
-| 🛟 | **Backups** | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge), settings for effects and mouse, and About & credits (About Broom, the developer, third-party notices and the MIT license). The same quarantine sets can be managed from a terminal with `broom backups`. |
+| 🛟 | **Backups** (`7`) | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge), and settings for effects and mouse. The same quarantine sets can be managed from a terminal with `broom backups`. |
 | 🧰 | **Tools** (`8`) | Ten helpers, read-only unless you confirm an action: **Disk tree** (biggest folders and files), **Duplicates** (same size and SHA-256), **File locks** (which process holds a path; Windows Restart Manager), **Manifest** (export and restore installed catalog apps), **Updates** (outdated apps from winget/brew/flatpak/apt), **Boot** time and autostart load, **History** (doctor score and disk trends), **Network** diagnosis with baseline diff, **Sessions** rollback for all changes of a Broom session, and **Disk trend** (SMART wear and health history). Each tool also has a CLI subcommand with `--json`. |
+| ℹ️ | **About** (`9`) | About Broom (version, platform, license, repository, data and log paths), the developer, third-party notices, direct Rust crate licenses and the full MIT license text. `o` opens the data folder. The same facts are in `broom about [--json]`. |
 
 ## 📸 A quick tour
 
@@ -130,7 +131,8 @@ broom --dry-run       nothing is changed, everything is reported
 
 | Keys | |
 |---|---|
-| `1`–`8`, `Tab`, mouse click | switch tabs (8 = Tools) |
+| `1`–`9`, `Tab`, mouse click | switch tabs (8 = Tools, 9 = About) |
+| `Esc` twice | cancel the running action of the current tab |
 | `←` `→` | switch views inside a tab (Programs ↔ Startup ↔ Install, Tweaks ↔ Debloat ↔ DNS, Findings ↔ Repair ↔ Hardware ↔ Security…) |
 | `↑` `↓` `PgUp` `PgDn`, mouse wheel | move |
 | `Space` | tick / untick |
@@ -357,7 +359,7 @@ docs/          reference docs, screenshots and engineering notes
 - **Education & work.** After his Abitur in 2024 he spent a year in social work at a primary school in Neunkirchen-Seelscheid. Since August 2025 he is doing an apprenticeship as *Mediengestalter Digital & Print* with a focus on crossmediale Gestaltung at YES Investmedia GmbH in Bonn, accompanied by the Heinrich-Hertz-Europakolleg.
 - **How he works.** He connects classic UI/UX and media design with software development and applied AI. On GitHub he maintains more than 60 public repositories, almost all under the MIT licence — most of them small, lean tools for gaps in everyday work that he wanted to close himself.
 
-The same text is in the program: `broom about` or Backups → About & credits, together with About Broom
+The same text is in the program: `broom about` or the About tab (key `9`), together with About Broom
 (version, platform, license, repository, data folder), the third-party notices, the direct crate
 licenses and the full MIT license text. Scroll the view with `↑` `↓` / `PgUp` `PgDn`; `broom about --json`
 exposes the same facts, including `third_party` and `crates`, for scripts.

@@ -11,7 +11,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
-const ACTIONS: [(&str, &str, usize); 7] = [
+const ACTIONS: [(&str, &str, usize); 8] = [
     ("Free up", "Quick Free Up: disk junk + RAM in one key, or trim memory only", super::TAB_FREEUP),
     ("Clean", "See how much junk can go - analysis is read-only", super::TAB_CLEAN),
     ("Uninstall", "Biggest programs first, with leftovers hunting", super::TAB_UNINSTALL),
@@ -19,6 +19,7 @@ const ACTIONS: [(&str, &str, usize); 7] = [
     ("Doctor", "Health check with fixes tailored to this hardware", super::TAB_DOCTOR),
     ("Tools", "Disk tree, duplicates, locks, manifest, updates, boot, history, network, sessions, disk trend", super::TAB_TOOLS),
     ("Backups", "Undo tweaks, restore registry backups and quarantined files", super::TAB_BACKUPS),
+    ("About", "About Broom, the developer, third-party credits and licenses", super::TAB_ABOUT),
 ];
 
 pub struct Home {
@@ -174,7 +175,7 @@ impl Tab for Home {
 
         let prefix = "  Standing on the shoulders of ";
         let names = "winutil · Bulk Crap Uninstaller · Prune · Optimizer · Sparkle · ReviOS · Slate · MangoDisk";
-        let suffix = "  (see About in Backups)";
+        let suffix = "  (see the About tab)";
         let names_w = content_width(area).saturating_sub(prefix.chars().count() + suffix.chars().count());
         let credits = if names_w >= 20 {
             Line::from(vec![
@@ -183,9 +184,13 @@ impl Tab for Home {
                 Span::styled(suffix, Style::new().fg(DIM)),
             ])
         } else {
-            Line::from(Span::styled(fit("  Credits: see About in Backups", content_width(area)), Style::new().fg(DIM)))
+            Line::from(Span::styled(fit("  Credits: see the About tab", content_width(area)), Style::new().fg(DIM)))
         };
         f.render_widget(Paragraph::new(vec![credits]), bottom);
+    }
+
+    fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
+        self.job.take().is_some()
     }
 
     fn key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> Cmd {

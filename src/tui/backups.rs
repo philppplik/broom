@@ -1,4 +1,4 @@
-//! Backups tab: undo tweaks, import registry backups, restore quarantine, settings, about & licenses.
+//! Backups tab: undo tweaks, import registry backups, restore quarantine and settings.
 
 use super::list::ListView;
 use super::theme::*;
@@ -9,14 +9,13 @@ use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Paragraph, Wrap};
+use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 #[cfg(windows)]
 use std::path::PathBuf;
 
-const VIEWS: [&str; 5] = ["Tweak journal", "Registry backups", "Quarantine", "Settings", "About & credits"];
+const VIEWS: [&str; 4] = ["Tweak journal", "Registry backups", "Quarantine", "Settings"];
 const VIEW_SETTINGS: usize = 3;
-const VIEW_ABOUT: usize = 4;
 
 pub struct BackupsTab {
     view: usize,
@@ -24,7 +23,6 @@ pub struct BackupsTab {
     regs: Vec<Set>,
     quarantine: Vec<Set>,
     lists: [ListView; 4],
-    about_scroll: u16,
     action: u32,
 }
 
@@ -35,7 +33,7 @@ const TAG_PURGE: u32 = 4;
 
 impl BackupsTab {
     pub fn new() -> Self {
-        BackupsTab { view: 0, journal: vec![], regs: vec![], quarantine: vec![], lists: Default::default(), about_scroll: 0, action: 0 }
+        BackupsTab { view: 0, journal: vec![], regs: vec![], quarantine: vec![], lists: Default::default(), action: 0 }
     }
 
     fn reload(&mut self) {
@@ -52,7 +50,7 @@ impl Tab for BackupsTab {
     }
 
     fn description(&self) -> &'static str {
-        "Tweak journal, registry backups, quarantine, settings and About. Left/Right switches view."
+        "Tweak journal, registry backups, quarantine and settings. Left/Right switches view."
     }
 
     fn activate(&mut self, _ctx: &mut Ctx) {
@@ -124,70 +122,7 @@ impl Tab for BackupsTab {
                 let t = format!("Settings · saved to {path} · Space toggles");
                 self.lists[VIEW_SETTINGS].render(f, body, focused_block(&t), rows);
             }
-            _ => {
-                let mut l = logo_lines();
-                l.push(
-                    Line::from(format!("{} {} · {} · {}", crate::about::NAME, util::VERSION, crate::about::LICENSE, crate::about::REPO))
-                        .fg(ACCENT2),
-                );
-                l.push(Line::default());
-                l.push(Line::from("About Broom").bold());
-                l.push(Line::from(format!("  {}", crate::about::DESCRIPTION)).fg(TEXT));
-                l.push(
-                    Line::from(format!("  Version {} · {} · Source: {}", util::VERSION, crate::about::LICENSE, crate::about::REPO))
-                        .fg(TEXT),
-                );
-                l.push(Line::from(format!("  Platform: {} · {}", util::sys::os_pretty(), util::native_arch())).fg(TEXT));
-                l.push(Line::from("  No telemetry, no background network, every change backed up.").fg(DIM));
-                l.push(Line::from(format!("  Data folder: {}   (o opens it)", util::data_dir().display())).fg(DIM));
-                l.push(Line::from(format!("  This session's log: {}", util::log_path().display())).fg(DIM));
-                l.push(Line::default());
-                l.push(Line::from("About the developer").bold());
-                l.push(Line::from(format!("  {} · {} · {}", crate::about::AUTHOR, crate::about::HANDLE, crate::about::GITHUB)).fg(ACCENT2));
-                l.push(Line::from("  Education & work").fg(ACCENT));
-                for s in crate::about::EDUCATION {
-                    l.push(Line::from(format!("    · {s}")).fg(TEXT));
-                }
-                l.push(Line::from("  How I work").fg(ACCENT));
-                for s in crate::about::APPROACH {
-                    l.push(Line::from(format!("    · {s}")).fg(TEXT));
-                }
-                l.push(Line::default());
-                l.push(Line::from("Third-party notices").bold());
-                for role in crate::about::ROLES {
-                    l.push(Line::from(format!("  {}", crate::about::role_title(role))).fg(ACCENT));
-                    for c in crate::about::CREDITS.iter().filter(|c| c.role == role) {
-                        l.push(Line::from(vec![
-                            Span::styled(format!("    {}  ", c.name), Style::new().fg(ACCENT2).bold()),
-                            Span::styled(format!("by {} · {}", c.author, c.license), Style::new().fg(DIM)),
-                        ]));
-                        l.push(Line::from(format!("      {}", c.url)).fg(TEXT));
-                        l.push(Line::from(format!("      {}", c.what)).fg(DIM));
-                    }
-                }
-                l.push(Line::default());
-                l.push(Line::from("Direct Rust crates").bold());
-                let crates: Vec<String> = crate::about::CRATES.iter().map(|(n, lic)| format!("{n} ({lic})")).collect();
-                l.push(Line::from(format!("  {}", crates.join(", "))).fg(TEXT));
-                l.push(Line::default());
-                l.push(Line::from(format!("License ({})", crate::about::LICENSE)).bold());
-                for line in crate::about::MIT_TEXT.lines() {
-                    l.push(Line::from(format!("  {line}")).fg(DIM));
-                }
-                let inner_w = body.width.saturating_sub(4).max(1) as usize;
-                let total: usize = l.iter().map(|line| line.width().div_ceil(inner_w).max(1)).sum();
-                let para = Paragraph::new(l).style(Style::new().fg(TEXT)).wrap(Wrap { trim: false });
-                let max_scroll = total.saturating_sub(body.height as usize) as u16;
-                if self.about_scroll > max_scroll {
-                    self.about_scroll = max_scroll;
-                }
-                let title = if max_scroll > 0 {
-                    format!("About & credits · ↑↓ scroll {}/{max_scroll}", self.about_scroll)
-                } else {
-                    "About & credits".to_string()
-                };
-                f.render_widget(para.scroll((self.about_scroll, 0)).block(focused_block(&title)), body);
-            }
+            _ => {}
         }
     }
 
@@ -196,7 +131,7 @@ impl Tab for BackupsTab {
     }
 
     fn key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> Cmd {
-        if self.view < VIEW_ABOUT && self.lists[self.view].nav(&k) {
+        if self.lists[self.view].nav(&k) {
             return Cmd::None;
         }
         match (self.view, k.code) {
@@ -214,13 +149,6 @@ impl Tab for BackupsTab {
                     ctx.toast(format!("{key} = {}", if on { "on" } else { "off" }));
                 }
             }
-            (VIEW_ABOUT, KeyCode::Char('o')) => util::open_in_file_manager(&util::data_dir()),
-            (VIEW_ABOUT, KeyCode::Up | KeyCode::Char('k')) => self.about_scroll = self.about_scroll.saturating_sub(1),
-            (VIEW_ABOUT, KeyCode::Down | KeyCode::Char('j')) => self.about_scroll = self.about_scroll.saturating_add(1),
-            (VIEW_ABOUT, KeyCode::PageUp) => self.about_scroll = self.about_scroll.saturating_sub(10),
-            (VIEW_ABOUT, KeyCode::PageDown) => self.about_scroll = self.about_scroll.saturating_add(10),
-            (VIEW_ABOUT, KeyCode::Home | KeyCode::Char('g')) => self.about_scroll = 0,
-            (VIEW_ABOUT, KeyCode::End | KeyCode::Char('G')) => self.about_scroll = u16::MAX,
             (1, KeyCode::Char('o')) | (2, KeyCode::Char('o')) => {
                 if let Some(b) = (if self.view == 1 { &self.regs } else { &self.quarantine }).get(self.lists[self.view].sel) {
                     util::open_in_file_manager(&b.path);
@@ -333,19 +261,11 @@ impl Tab for BackupsTab {
     }
 
     fn click(&mut self, _c: u16, row: u16) {
-        if self.view < VIEW_ABOUT {
-            self.lists[self.view].click(row);
-        }
+        self.lists[self.view].click(row);
     }
 
     fn scroll(&mut self, d: i32) {
-        if self.view < VIEW_ABOUT {
-            self.lists[self.view].scroll(d);
-        } else if d < 0 {
-            self.about_scroll = self.about_scroll.saturating_sub((-d) as u16);
-        } else {
-            self.about_scroll = self.about_scroll.saturating_add(d as u16);
-        }
+        self.lists[self.view].scroll(d);
     }
 
     fn hints(&self) -> Vec<(&'static str, &'static str)> {
@@ -353,8 +273,7 @@ impl Tab for BackupsTab {
             0 => vec![("Enter", "undo"), ("r", "reload")],
             1 => vec![("Enter", "import"), ("o", "open folder")],
             2 => vec![("Enter", "restore"), ("d", "delete"), ("o", "open folder")],
-            VIEW_SETTINGS => vec![("Space", "toggle"), ("r", "reload")],
-            _ => vec![("↑↓", "scroll"), ("o", "open data folder")],
+            _ => vec![("Space", "toggle"), ("r", "reload")],
         }
     }
 }
