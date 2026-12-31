@@ -68,7 +68,25 @@ impl SupportReport {
     /// Remove the home folder, user folder name and computer name from every text field,
     /// including the data folder path and the log tail.
     pub fn sanitize(&mut self, home: &Path, host: &str) {
-        let r = |t: &str| redact(t, home, host);
+        // A custom data folder (BROOM_DATA_DIR, or ProgramData on Windows) can live outside the
+        // home folder, where the home-based redaction would not catch it. Replace it explicitly.
+        let data = self.environment.data_dir.clone();
+        let mut data_variants: Vec<String> = Vec::new();
+        if data.len() > 2 {
+            for v in [data.clone(), data.replace('\\', "/"), data.replace('/', "\\")] {
+                if v.len() > 2 && !data_variants.iter().any(|x| x.eq_ignore_ascii_case(&v)) {
+                    data_variants.push(v);
+                }
+            }
+            data_variants.sort_by(|a, b| b.len().cmp(&a.len()));
+        }
+        let r = |t: &str| {
+            let mut s = redact(t, home, host);
+            for v in &data_variants {
+                s = replace_ci(&s, v, "<data>");
+            }
+            s
+        };
         self.environment.os = r(&self.environment.os);
         self.environment.data_dir = r(&self.environment.data_dir);
         self.machine.os = r(&self.machine.os);
@@ -337,6 +355,25 @@ mod tests {
         assert!(r.environment.data_dir.starts_with("<home>"), "data folder not redacted: {}", r.environment.data_dir);
         assert!(r.log_tail[0].contains("<home>"), "log not redacted: {}", r.log_tail[0]);
         assert!(md.contains("Data folder: `<home>"), "markdown data folder not redacted:\n{md}");
+    }
+
+    #[test]
+    fn sanitize_redacts_custom_data_folder_outside_home() {
+        let home = if cfg!(windows) { PathBuf::from(r"C:\Users\alice") } else { PathBuf::from("/home/alice") };
+        let data_dir = if cfg!(windows) { r"D:\BroomData\secret-profile".to_string() } else { "/srv/broom-data/secret-profile".to_string() };
+        let mut r = sample();
+        r.environment.data_dir = data_dir.clone();
+        r.findings = vec![FindingLine { severity: "WARNING".into(), area: "Storage".into(), title: format!("cache in {data_dir}/cache") }];
+        r.log_tail = vec![format!("[12:00:00] wrote {data_dir}/Logs/broom.log")];
+        r.sanitize(&home, "HOST");
+        let json = serde_json::to_string(&r).unwrap();
+        let md = render_markdown(&r);
+        for out in [&json, &md] {
+            assert!(!out.contains("secret-profile") && !out.contains(&data_dir), "custom data folder leaked: {out}");
+            assert!(out.contains("<data>"), "data marker missing: {out}");
+        }
+        assert_eq!(r.environment.data_dir, "<data>");
+        assert!(r.log_tail[0].contains("<data>/Logs/broom.log"), "log data path not redacted: {}", r.log_tail[0]);
     }
 
     #[test]

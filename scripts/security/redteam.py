@@ -223,7 +223,7 @@ try:
         stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(now + delta))
         write(
             logs / f"broom-{stamp}.log",
-            f"[12:00:00] secret log {TOKEN} home={HOME} host={socket.gethostname()} <img src=x onerror=alert(5)>\n",
+            f"[12:00:00] secret log home={HOME} data={DATA} host={socket.gethostname()} <img src=x onerror=alert(5)>\n",
         )
 
     snap = {
@@ -252,7 +252,7 @@ try:
         rc, out, err = run(args)
         outputs[label] = out
         check(f"report_{label}_no_panic", no_panic(rc, out, err), err[:300])
-        check(f"report_{label}_no_secret_token", TOKEN not in out, "home/data secret token leaked")
+        check(f"report_{label}_no_secret_token", TOKEN not in out, "home/data folder secret leaked")
         check(f"report_{label}_no_hostname", socket.gethostname() not in out, "hostname leaked")
         check(f"report_{label}_no_raw_script", "<script>alert(" not in out, "unescaped script tag in report")
 
