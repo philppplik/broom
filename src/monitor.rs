@@ -110,7 +110,7 @@ fn cpu_percent() -> f32 {
 #[cfg(not(windows))]
 fn cpu_percent() -> f32 {
     use sysinfo::{CpuRefreshKind, RefreshKind, System};
-    let mut sys = System::new_with_specifics(RefreshKind::nothing().with_cpu(CpuRefreshKind::everything()));
+    let Ok(mut sys) = System::new_with_specifics(RefreshKind::nothing().with_cpu(CpuRefreshKind::everything())) else { return 0.0 };
     sys.refresh_cpu_usage();
     std::thread::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL);
     sys.refresh_cpu_usage();

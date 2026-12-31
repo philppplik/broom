@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-31
+
+### Fixed
+- **Linux and macOS build of the live monitor**: `sysinfo` 0.40 returns a `Result` from `System::new_with_specifics`; `monitor::cpu_percent` now handles it instead of calling methods on the `Result`. This blocked the v3.3.0 release workflow on Linux; Windows was not affected.
+
 ## [3.3.0] - 2026-12-31
 
 ### Added
@@ -204,7 +209,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v3.3.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.3.1...HEAD
+[3.3.1]: https://github.com/philppplik/broom/compare/v3.3.0...v3.3.1
 [3.3.0]: https://github.com/philppplik/broom/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/philppplik/broom/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/philppplik/broom/compare/v3.0.2...v3.1.0
