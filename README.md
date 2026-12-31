@@ -125,7 +125,7 @@ Use `sudo broom` for system-wide items (package caches, journal, system logs); w
 
 ```
 broom                 open the TUI
-broom --tab doctor    open a specific tab
+broom --tab doctor    open a specific tab (home, clean, uninstall, tweaks, doctor, freeup, backups, tools, about)
 broom --dry-run       nothing is changed, everything is reported
 ```
 
@@ -301,7 +301,7 @@ Yes — Broom is developed on a Windows 11 ARM64 laptop and ships native ARM64 b
 
 <details><summary><b>Does it phone home?</b></summary>
 
-No. There is no telemetry and no background traffic. Network use only happens when you start it: the DNS benchmark (queries to the providers listed), `broom update` (release metadata, and with `--yes` the release files), `broom install APP --yes` (or a confirmed install in the TUI: winget/brew/flatpak/apt download the chosen package), and the package downloads Windows/winget make when you reinstall a removed Store app. `broom install` without an app or `--yes` is fully offline.
+No. There is no telemetry and no background traffic. Network use only happens when you start it: the DNS benchmark (queries to the providers listed), `broom update` (release metadata, and with `--yes` the release files), `broom install APP --yes` (or a confirmed install in the TUI: winget/brew/flatpak/apt download the chosen package), `broom outdated` / Tools → Updates (asks the package managers for newer versions, and only downloads when you confirm an update or pass `--yes`), `broom manifest restore --yes` (installs the listed apps), and the package downloads Windows/winget make when you reinstall a removed Store app. `broom install` without an app or `--yes` is fully offline; the other Tools (disk tree, duplicates, file locks, boot, history, network, sessions, disk trend) make no network connections.
 </details>
 
 <details><summary><b>Where did the PowerShell version go?</b></summary>
@@ -316,7 +316,7 @@ src/
   clean/       cleaning catalog per OS + shared browser/app/developer items
   quick.rs     Quick Free Up: Quick-tier clean + RAM release
   install.rs   app catalogue (winutil applications.json) and install plans for winget/brew/flatpak/apt
-  about.rs     developer facts (`broom about`, About view)
+  about.rs     developer facts (`broom about`, About tab)
   backups.rs   quarantine and backup folders (Backups tab + `broom backups`)
   report.rs    redacted support report (`broom report`)
   settings.rs  TUI preferences: effects and mouse (`broom settings`, Backups -> Settings)
@@ -359,7 +359,7 @@ docs/          reference docs, screenshots and engineering notes
 - **Education & work.** After his Abitur in 2024 he spent a year in social work at a primary school in Neunkirchen-Seelscheid. Since August 2025 he is doing an apprenticeship as *Mediengestalter Digital & Print* with a focus on crossmediale Gestaltung at YES Investmedia GmbH in Bonn, accompanied by the Heinrich-Hertz-Europakolleg.
 - **How he works.** He connects classic UI/UX and media design with software development and applied AI. On GitHub he maintains more than 60 public repositories, almost all under the MIT licence — most of them small, lean tools for gaps in everyday work that he wanted to close himself.
 
-The same text is in the program: `broom about` or the About tab (key `9`), together with About Broom
+The same text is in the program: `broom about`, `broom --tab about` or the About tab (key `9`), together with About Broom
 (version, platform, license, repository, data folder), the third-party notices, the direct crate
 licenses and the full MIT license text. Scroll the view with `↑` `↓` / `PgUp` `PgDn`; `broom about --json`
 exposes the same facts, including `third_party` and `crates`, for scripts.
