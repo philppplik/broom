@@ -8,7 +8,7 @@
 /_____/_/   \____/\____/_/ /_/ /_/      ///||\\\ .::
 ```
 
-### Clean · Free up · Uninstall · Tweak · Diagnose — one terminal UI for Windows, macOS and Linux.
+### Clean · Free up · Uninstall · Tweak · Diagnose · Tools — one terminal UI for Windows, macOS and Linux.
 
 Every change backed up. Undo that restores your exact previous settings. No telemetry, no ads, no account.
 
@@ -38,6 +38,7 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 | 🎛️ | **Tweaks** | 118 Windows tweaks (71 from winutil's catalog incl. 9 optional Windows features + 47 of Broom's own for privacy, gaming, performance, Explorer, services, network, power), presets, **Debloat** for preinstalled apps, a **DNS manager** that benchmarks resolvers from your PC. macOS and Linux tweaks too. **Undo restores the exact previous value** (80 of 118 tweaks; the rest use their undo script or are marked as one-way). |
 | 🩺 | **Doctor** | Knows your hardware (laptop vs. desktop, GPU vendor, SSD/HDD/NVMe, RAM speed vs. rating, battery wear, TPM, Secure Boot…) and checks ~40 things: blue screens, disk errors, driver problems, pending restarts, security gaps. A read-only **Security status** view shows Defender/AV state, signature age and last scan (Windows), Gatekeeper/XProtect (macOS) and firewall/ClamAV (Linux). Hardware-aware recommendations with one-key fixes, plus a **repair toolbox** (SFC, DISM, network & Windows Update reset, …). |
 | 🛟 | **Backups** | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge), settings for effects and mouse, and About & credits (About Broom, the developer, third-party notices and the MIT license). The same quarantine sets can be managed from a terminal with `broom backups`. |
+| 🧰 | **Tools** (`8`) | Ten helpers, read-only unless you confirm an action: **Disk tree** (biggest folders and files), **Duplicates** (same size and SHA-256), **File locks** (which process holds a path; Windows Restart Manager), **Manifest** (export and restore installed catalog apps), **Updates** (outdated apps from winget/brew/flatpak/apt), **Boot** time and autostart load, **History** (doctor score and disk trends), **Network** diagnosis with baseline diff, **Sessions** rollback for all changes of a Broom session, and **Disk trend** (SMART wear and health history). Each tool also has a CLI subcommand with `--json`. |
 
 ## 📸 A quick tour
 
@@ -129,7 +130,7 @@ broom --dry-run       nothing is changed, everything is reported
 
 | Keys | |
 |---|---|
-| `1`–`7`, `Tab`, mouse click | switch tabs |
+| `1`–`8`, `Tab`, mouse click | switch tabs (8 = Tools) |
 | `←` `→` | switch views inside a tab (Programs ↔ Startup ↔ Install, Tweaks ↔ Debloat ↔ DNS, Findings ↔ Repair ↔ Hardware ↔ Security…) |
 | `↑` `↓` `PgUp` `PgDn`, mouse wheel | move |
 | `Space` | tick / untick |
@@ -137,6 +138,15 @@ broom --dry-run       nothing is changed, everything is reported
 | `/` | search (Uninstall, Tweaks) |
 | `F2` | **dry-run mode** for everything |
 | `?` | help · `q` quit |
+
+### Tools tab
+
+The Tools tab is a small workbench: the left list holds the ten tools, the right side shows the
+selected tool. `↑` `↓` picks a tool, `Enter` opens it, `Esc` goes back to the list. Each tool shows
+its own keys in the footer hint and status line. Read-only tools measure and explain; destructive
+steps (move duplicate/disk-tree items to quarantine, restore a manifest, run an update, roll back a
+session) always show a confirmation first and respect dry run (`F2` / `--dry-run`). Details and
+platform limits are in [docs/TOOLS.md](docs/TOOLS.md).
 
 <img src="docs/screenshots/help.svg" alt="Help overlay" width="700">
 
@@ -164,7 +174,9 @@ Broom is aggressive about junk and conservative about everything else.
 | **Restore point** | Created before cleaning and before applying tweaks (Windows, as admin; the 1-per-24h limit is lifted for that call). |
 | **Registry export** | Every key Broom changes or deletes is exported to `.reg` first — re-import from the Backups tab. |
 | **Exact undo** | Registry, service and settings tweaks journal the *actual* previous value (or "didn't exist"), so undo restores precisely what you had. Script-based tweaks use their undo script; the few one-way actions are flagged red before you confirm. |
-| **Quarantine** | Uninstall leftovers are moved, not deleted. Restore with one key; purge when you're sure. |
+| **Quarantine** | Uninstall leftovers are moved, not deleted. Restore with one key; purge when you're sure. Files you pick yourself in Tools → Disk tree or Duplicates can be restored into personal folders, but never into protected roots. |
+| **Session rollback** | Every change is bundled into a session (`data_dir/Sessions`). `broom sessions rollback <id>` previews first and restores tweaks, registry backups and quarantine sets together. |
+| **Read-only tools** | Disk tree, Duplicates, File locks, Boot, Network and Disk trend only read data. Manifest restore, Update radar and session rollback show the exact action and ask first; `--yes` is needed in the CLI. |
 | **No link following** | Deletion never traverses junctions, symlinks or cloud placeholders (OneDrive "files on demand"). [Tested in CI](src/util/fs.rs). |
 | **Protected places** | Documents, Downloads, Pictures, Music, Videos, OneDrive/iCloud/Dropbox and system roots are hard-blocked. Downloads is excluded even from Windows' own Disk Cleanup. |
 | **Conservative "missing" test** | A registry entry is orphaned only if the drive exists, the parent folder is readable, and no `System32`↔`SysWOW64`/`SysArm32` or `Program Files`↔`(x86)`/`(Arm)` variant exists. |
@@ -211,6 +223,22 @@ broom backups restore <set>           # put a set back in its original place
 broom backups purge <set> --yes       # delete a set for good (without --yes: report only)
 broom tweaks export --out my-profile.json   # export applied tweaks (or name ids)
 broom tweaks import my-profile.json   # preview; add --apply to apply known tweaks
+broom tree src --top 10               # disk tree: biggest folders and files (read-only, --json)
+broom dupes src --min-mb 1            # duplicate files by size + SHA-256 (read-only, --json)
+broom locks Cargo.toml                # which process holds a path? (read-only, --json)
+broom manifest export                 # save installed catalog apps to data_dir/manifest.json
+broom manifest restore                # preview a restore; add --yes to install
+broom outdated                        # outdated apps from winget/brew/flatpak/apt (--json)
+broom outdated firefox --yes          # run the shown update command
+broom boot                            # boot times and autostart load (read-only, --json)
+broom history --record                # save a doctor snapshot for trends
+broom history                         # snapshots and trend (--json)
+broom net                             # network diagnosis and connections per process (--json)
+broom net --save-baseline             # save a baseline for before/after diffs
+broom sessions list                   # Broom sessions (--json)
+broom sessions rollback <id>          # preview; add --yes to roll back the whole session
+broom smart                           # disk health trend (read-only, --json)
+broom smart --record                  # append current values to the SMART history
 ```
 
 ## ❓ FAQ
@@ -291,6 +319,17 @@ src/
   report.rs    redacted support report (`broom report`)
   settings.rs  TUI preferences: effects and mouse (`broom settings`, Backups -> Settings)
   update.rs    update check + verified self-update (`broom update`)
+  tree.rs      disk tree: folder sizes, largest files, quarantine pick
+  dupes.rs     duplicate finder (size + SHA-256), quarantine extras
+  hash.rs      pure streaming SHA-256 (FIPS test vectors)
+  locks.rs     file lock finder (Windows Restart Manager, lsof/fuser parsers)
+  manifest.rs  app manifest export, restore preview and restore
+  updates.rs   update radar parsers + plans for winget/brew/flatpak/apt
+  boot.rs      boot time and autostart analysis per OS
+  history.rs   doctor snapshots, diffs and trend summaries
+  netdiag.rs   network diagnosis, baseline save/load/compare
+  smart.rs     disk health metrics (smartctl / Windows counters) and trends
+  session.rs   session bundle + rollback for tweaks, registry backups, quarantine
   uninstall/   programs, leftovers, quarantine, startup manager
   tweaks/      tweak engine + journal, catalogs, winutil interpreter, debloat, DNS, portable profiles
   doctor/      hardware facts, findings, repair actions per OS
@@ -309,6 +348,7 @@ docs/          reference docs, screenshots and engineering notes
 - [docs/CLEAN.md](docs/CLEAN.md) — cleaning items, tiers and risks
 - [docs/TWEAKS.md](docs/TWEAKS.md) — tweak catalog and undo classes
 - [docs/DOCTOR.md](docs/DOCTOR.md) — health checks, read-only security status and repair actions
+- [docs/TOOLS.md](docs/TOOLS.md) — the ten Tools, their CLI commands, data files and platform limits
 
 ## 👤 About the developer
 

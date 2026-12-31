@@ -449,6 +449,10 @@ impl Tab for UninstallTab {
         "Uninstall"
     }
 
+    fn description(&self) -> &'static str {
+        "Programs, startup manager and install catalog. Left/Right switches view."
+    }
+
     fn activate(&mut self, _ctx: &mut Ctx) {
         if !self.loaded && self.job.is_none() {
             self.load();

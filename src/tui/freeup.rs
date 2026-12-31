@@ -351,6 +351,10 @@ impl Tab for FreeUpTab {
         "Free up"
     }
 
+    fn description(&self) -> &'static str {
+        "Quick Free Up: disk junk + RAM in one key; the Memory view trims cached RAM only."
+    }
+
     fn activate(&mut self, _ctx: &mut Ctx) {
         if !self.loaded {
             self.loaded = true;

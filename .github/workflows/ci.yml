@@ -90,6 +90,19 @@ jobs:
           ID=$("$PYTHON" -c "import json;print(json.load(open('tweaks.json'))[0]['id'])")
           "$B" --no-elevate tweaks export "$ID" > profile.json
           "$B" --no-elevate tweaks import profile.json > import.txt
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate tree src --top 3 --json > tree.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate dupes src --min-mb 0 --json > dupes.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate locks README.md --json > locks.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate manifest export --json > manifest_export.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate manifest list --json > manifest.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate manifest restore --json > manifest_restore.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate outdated --json > outdated.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate boot --json > boot.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate history --record --json > history_record.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate history --json > history.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate net --json > net.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate sessions list --json > sessions.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate smart --json > smart.json
           "$PYTHON" - <<'PY'
           import json
           c = json.load(open("clean.json")); assert c["dry_run"] and c["items"], "clean"
@@ -108,13 +121,26 @@ jobs:
           s2 = json.load(open("settings_set.json")); assert s2["ok"] and s2["settings"]["confetti"] is False, "settings set"
           p = json.load(open("profile.json")); assert p["kind"] == "broom-tweak-profile" and p["tweaks"], "tweaks export"
           assert p["tweaks"][0]["id"] in open("import.txt").read(), "tweaks import preview"
-          print("clean items:", len(c["items"]), "| tweaks ok | uninstall ok | doctor score:", d["score"], "| about/report/backups/profile/settings ok")
+          t = json.load(open("tree.json")); assert t["entries"], "tree"
+          du = json.load(open("dupes.json")); assert "groups" in du and "wasted" in du, "dupes"
+          lk = json.load(open("locks.json")); assert lk and "holders" in lk[0] and "path" in lk[0], "locks"
+          me = json.load(open("manifest_export.json")); assert me["manifest"]["kind"] == "broom-manifest" and "apps" in me["manifest"], "manifest export"
+          ml = json.load(open("manifest.json")); assert ml["kind"] == "broom-manifest" and ml["apps"] == me["manifest"]["apps"], "manifest list"
+          mr = json.load(open("manifest_restore.json")); assert isinstance(mr, list), "manifest restore preview"
+          ou = json.load(open("outdated.json")); assert "source" in ou and isinstance(ou["items"], list), "outdated"
+          bo = json.load(open("boot.json")); assert "samples" in bo and "notes" in bo, "boot"
+          hr = json.load(open("history_record.json")); assert "score" in hr and "findings" in hr, "history record"
+          hi = json.load(open("history.json")); assert hi["snapshots"] and "trend" in hi, "history"
+          ne = json.load(open("net.json")); assert "checks" in ne and "connections" in ne, "net"
+          ss = json.load(open("sessions.json")); assert isinstance(ss, list), "sessions"
+          sm = json.load(open("smart.json")); assert "disks" in sm and "trends" in sm, "smart"
+          print("clean items:", len(c["items"]), "| tweaks ok | uninstall ok | doctor score:", d["score"], "| about/report/backups/profile/settings/tools ok")
           PY
           rm -rf .smoke-data
       - name: Smoke test - render every TUI tab headless
         run: |
           B=target/release/broom; [ -f "$B.exe" ] && B="$B.exe"
-          for t in home clean uninstall tweaks doctor freeup backups; do
+          for t in home clean uninstall tweaks doctor freeup backups tools; do
             "$B" --dry-run --no-elevate snapshot --tab $t --width 140 --height 40 --wait 90 > "snap-$t.txt"
             grep -q "BROOM" "snap-$t.txt" || { echo "tab $t did not render"; cat "snap-$t.txt"; exit 1; }
           done
@@ -127,6 +153,8 @@ jobs:
           grep -q "Install ·" snap-install.txt || { echo "Install view did not render"; cat snap-install.txt; exit 1; }
           "$B" --dry-run --no-elevate snapshot --tab doctor --keys Right,Right,Right --width 140 --height 40 --wait 90 > snap-security.txt
           grep -q "Security status" snap-security.txt || { echo "Security view did not render"; cat snap-security.txt; exit 1; }
+          "$B" --dry-run --no-elevate snapshot --tab tools --keys Down,Down,Down --width 140 --height 40 --wait 20 > snap-tools-manifest.txt
+          grep -q "Manifest ·" snap-tools-manifest.txt || { echo "Tools manifest view did not render"; cat snap-tools-manifest.txt; exit 1; }
           cat snap-doctor.txt
 
   legacy:

@@ -6,16 +6,27 @@
 
 mod about;
 mod backups;
+mod boot;
 mod clean;
 mod doctor;
+mod dupes;
+mod hash;
+mod history;
 mod install;
+mod locks;
+mod manifest;
+mod netdiag;
 mod quick;
 mod report;
+mod session;
 mod settings;
+mod smart;
+mod tree;
 mod tui;
 mod tweaks;
 mod uninstall;
 mod update;
+mod updates;
 mod util;
 
 use clap::{Parser, Subcommand, ValueEnum};
@@ -47,6 +58,7 @@ enum StartTab {
     Doctor,
     Freeup,
     Backups,
+    Tools,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -173,6 +185,131 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Disk tree: biggest folders and files below a path (read-only)
+    Tree {
+        /// Folder to inspect (default: home folder)
+        path: Option<std::path::PathBuf>,
+        /// How many entries to show
+        #[arg(long, default_value_t = 40)]
+        top: usize,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Duplicate finder: identical files by size and SHA-256 (read-only)
+    Dupes {
+        /// Folders to scan (default: home folder)
+        paths: Vec<std::path::PathBuf>,
+        /// Only consider files of at least this size in MiB
+        #[arg(long, default_value_t = 1)]
+        min_mb: u64,
+        #[arg(long)]
+        json: bool,
+    },
+    /// File lock finder: which process keeps a path open? (read-only)
+    Locks {
+        paths: Vec<std::path::PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Export installed apps as a manifest, or restore one after a preview
+    Manifest {
+        #[command(subcommand)]
+        action: ManifestCmd,
+    },
+    /// Update radar: outdated apps from winget / brew / flatpak / apt
+    Outdated {
+        /// App id or name to preview / update
+        app: Option<String>,
+        /// Run the shown update command (needs internet)
+        #[arg(long)]
+        yes: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Boot time analysis and autostart load (read-only)
+    Boot {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Doctor history: save a health snapshot (--record) and show trends
+    History {
+        /// Run a doctor scan and store a snapshot
+        #[arg(long)]
+        record: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Network diagnosis: gateway, DNS, internet and open connections per process
+    Net {
+        /// Save the result as a baseline for before/after comparisons
+        #[arg(long)]
+        save_baseline: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Session rollback: list, show or roll back all changes of a Broom session
+    Sessions {
+        #[command(subcommand)]
+        action: SessionCmd,
+    },
+    /// Disk health trend: SMART wear, temperature and errors (read-only)
+    Smart {
+        /// Append the current values to the SMART history
+        #[arg(long)]
+        record: bool,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum ManifestCmd {
+    /// Write a manifest of the installed catalog apps
+    Export {
+        /// Write to this file instead of the data folder
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show the latest manifest
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Preview or restore a manifest on this PC
+    Restore {
+        /// Manifest file (default: the latest export)
+        file: Option<std::path::PathBuf>,
+        /// Run the shown install commands (needs internet)
+        #[arg(long)]
+        yes: bool,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum SessionCmd {
+    /// List Broom sessions
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show one session (all changes recorded in it)
+    Show {
+        id: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Roll back a whole session (preview without --yes)
+    Rollback {
+        id: String,
+        #[arg(long)]
+        yes: bool,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -238,6 +375,20 @@ fn main() {
             | Some(Command::Report { .. })
             | Some(Command::Settings { .. })
             | Some(Command::Install { yes: false, .. })
+            | Some(Command::Tree { .. })
+            | Some(Command::Dupes { .. })
+            | Some(Command::Locks { .. })
+            | Some(Command::Boot { .. })
+            | Some(Command::History { .. })
+            | Some(Command::Net { .. })
+            | Some(Command::Smart { .. })
+            | Some(Command::Outdated { yes: false, .. })
+            | Some(Command::Manifest { action: ManifestCmd::Export { .. } })
+            | Some(Command::Manifest { action: ManifestCmd::List { .. } })
+            | Some(Command::Manifest { action: ManifestCmd::Restore { yes: false, .. } })
+            | Some(Command::Sessions { action: SessionCmd::List { .. } })
+            | Some(Command::Sessions { action: SessionCmd::Show { .. } })
+            | Some(Command::Sessions { action: SessionCmd::Rollback { yes: false, .. } })
             | Some(Command::Update { yes: false, .. })
             | Some(Command::Backups { action: BackupCmd::List { .. } })
             | Some(Command::Tweaks { action: None })
@@ -348,6 +499,16 @@ fn main() {
         Some(Command::Backups { action }) => cmd_backups(action),
         Some(Command::Settings { key, value, json }) => cmd_settings(key, value, json),
         Some(Command::Install { app, yes, json }) => cmd_install(app, yes, json),
+        Some(Command::Tree { path, top, json }) => cmd_tree(path, top, json),
+        Some(Command::Dupes { paths, min_mb, json }) => cmd_dupes(paths, min_mb, json),
+        Some(Command::Locks { paths, json }) => cmd_locks(paths, json),
+        Some(Command::Manifest { action }) => cmd_manifest(action),
+        Some(Command::Outdated { app, yes, json }) => cmd_outdated(app, yes, json),
+        Some(Command::Boot { json }) => cmd_boot(json),
+        Some(Command::History { record, json }) => cmd_history(record, json),
+        Some(Command::Net { save_baseline, json }) => cmd_net(save_baseline, json),
+        Some(Command::Sessions { action }) => cmd_sessions(action),
+        Some(Command::Smart { record, json }) => cmd_smart(record, json),
     };
     util::log("=== exit");
     std::process::exit(code);
@@ -362,6 +523,7 @@ fn tab_index(t: StartTab) -> usize {
         StartTab::Doctor => tui::TAB_DOCTOR,
         StartTab::Freeup => tui::TAB_FREEUP,
         StartTab::Backups => tui::TAB_BACKUPS,
+        StartTab::Tools => tui::TAB_TOOLS,
     }
 }
 
@@ -900,6 +1062,638 @@ fn cmd_install(app: Option<String>, yes: bool, json: bool) -> i32 {
             }
             1
         }
+    }
+}
+
+fn outdated_json(o: &updates::Outdated) -> serde_json::Value {
+    serde_json::json!({
+        "name": o.name,
+        "id": o.id,
+        "manager": o.manager,
+        "installed": o.installed,
+        "available": o.available,
+    })
+}
+
+fn restore_item_json(it: &manifest::RestoreItem) -> serde_json::Value {
+    serde_json::json!({
+        "key": it.app.key,
+        "name": it.app.name,
+        "installed_as": it.app.installed_as,
+        "status": it.status,
+        "manager": it.plan.as_ref().map(|p| p.manager),
+        "command": it.plan.as_ref().map(|p| p.display()),
+        "needs_admin": it.plan.as_ref().map(|p| p.needs_admin),
+        "reason": it.reason,
+    })
+}
+
+fn cmd_tree(path: Option<std::path::PathBuf>, top: usize, json: bool) -> i32 {
+    let root = path.unwrap_or_else(util::home);
+    if !root.exists() {
+        eprintln!("not found: {}", root.display());
+        return 2;
+    }
+    let entries = tree::children(&root, top.max(1));
+    let files = tree::largest_files(&root, 10);
+    if json {
+        let v = serde_json::json!({"path": root, "entries": entries, "largest_files": files});
+        println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        return 0;
+    }
+    println!("Disk tree: {}\n", root.display());
+    for e in &entries {
+        println!("{:>10}  {:<5} {}", util::fmt_size(e.bytes), if e.is_dir { "dir" } else { "file" }, e.name);
+    }
+    if entries.is_empty() {
+        println!("(no readable entries)");
+    }
+    if !files.is_empty() {
+        println!("\nBiggest files below this path:");
+        for f in &files {
+            println!("{:>10}  {}", util::fmt_size(f.bytes), f.path.display());
+        }
+    }
+    println!("\nRead-only. In the TUI (Tools -> Disk tree) q moves a selected item to quarantine.");
+    0
+}
+
+fn cmd_dupes(paths: Vec<std::path::PathBuf>, min_mb: u64, json: bool) -> i32 {
+    let roots = if paths.is_empty() { dupes::default_roots() } else { paths };
+    for r in &roots {
+        if !r.exists() {
+            eprintln!("not found: {}", r.display());
+            return 2;
+        }
+    }
+    let groups = dupes::find_duplicates(&roots, min_mb.saturating_mul(1 << 20));
+    let wasted: u64 = groups.iter().map(|g| g.wasted()).sum();
+    if json {
+        let g: Vec<serde_json::Value> =
+            groups.iter().map(|x| serde_json::json!({"size": x.size, "hash": x.hash, "wasted": x.wasted(), "files": x.files})).collect();
+        println!("{}", serde_json::to_string_pretty(&serde_json::json!({"groups": g, "wasted": wasted})).unwrap_or_default());
+        return 0;
+    }
+    if groups.is_empty() {
+        println!("no duplicate files found");
+        return 0;
+    }
+    for g in &groups {
+        println!(
+            "{} each ({} copy/copies, {} reclaimable) · sha256 {}…",
+            util::fmt_size(g.size),
+            g.files.len(),
+            util::fmt_size(g.wasted()),
+            &g.hash[..12.min(g.hash.len())]
+        );
+        for (i, f) in g.files.iter().enumerate() {
+            println!("  {} {}", if i == 0 { "keep " } else { "extra" }, f.display());
+        }
+    }
+    println!(
+        "\n{} group(s), {} reclaimable. Read-only: in the TUI (Tools -> Duplicates) extras go to quarantine.",
+        groups.len(),
+        util::fmt_size(wasted)
+    );
+    0
+}
+
+fn cmd_locks(paths: Vec<std::path::PathBuf>, json: bool) -> i32 {
+    if paths.is_empty() {
+        eprintln!("give one or more paths: broom locks <path>...");
+        return 2;
+    }
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let results: Vec<(std::path::PathBuf, Vec<locks::LockHolder>)> = paths
+        .into_iter()
+        .map(|p| {
+            let abs = if p.is_absolute() { p } else { cwd.join(p) };
+            let h = locks::who_locks(&abs);
+            (abs, h)
+        })
+        .collect();
+    if json {
+        let v: Vec<serde_json::Value> =
+            results.iter().map(|(p, h)| serde_json::json!({"path": p, "holders": h, "hint": locks::explain(p, h)})).collect();
+        println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        return 0;
+    }
+    for (p, h) in &results {
+        println!("{}", p.display());
+        if h.is_empty() {
+            println!("  not locked");
+        }
+        for x in h {
+            println!("  {:<9} {:<28} pid {}", x.kind, x.name, x.pid.map(|p| p.to_string()).unwrap_or_else(|| "-".into()));
+        }
+        if let Some(hint) = locks::explain(p, h) {
+            println!("  {hint}");
+        }
+    }
+    0
+}
+
+fn cmd_manifest(action: ManifestCmd) -> i32 {
+    match action {
+        ManifestCmd::Export { out, json } => {
+            let m = manifest::export();
+            let target = out.unwrap_or_else(manifest::default_path);
+            if let Err(e) = manifest::save(&m, &target) {
+                eprintln!("{e}");
+                return 1;
+            }
+            if json {
+                println!("{}", serde_json::to_string_pretty(&serde_json::json!({"path": target, "manifest": m})).unwrap_or_default());
+            } else {
+                println!("Exported {} catalog app(s) to {}", m.apps.len(), target.display());
+                println!("Preview a restore on another PC with `broom manifest restore <file>`; add --yes to install.");
+            }
+            0
+        }
+        ManifestCmd::List { json } => {
+            let p = manifest::default_path();
+            let m = match manifest::load(&p) {
+                Ok(m) => m,
+                Err(e) => {
+                    eprintln!("no manifest yet ({e}) - run `broom manifest export` first");
+                    return 2;
+                }
+            };
+            if json {
+                println!("{}", serde_json::to_string_pretty(&m).unwrap_or_default());
+            } else {
+                println!("Manifest from {} on {} · {} app(s)", m.exported_at, m.platform, m.apps.len());
+                for a in &m.apps {
+                    println!("{:<16} {:<28} {}", a.key, util::ellipsize(&a.name, 27), a.installed_as);
+                }
+            }
+            0
+        }
+        ManifestCmd::Restore { file, yes, json } => {
+            let path = file.unwrap_or_else(manifest::default_path);
+            let m = match manifest::load(&path) {
+                Ok(m) => m,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
+                }
+            };
+            let items = manifest::restore_preview(&m);
+            if !yes {
+                if json {
+                    let v: Vec<serde_json::Value> = items.iter().map(restore_item_json).collect();
+                    println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+                } else {
+                    for it in &items {
+                        match (&it.plan, it.status) {
+                            (Some(p), _) => println!(
+                                "{:<12} {:<28} {}  {}",
+                                it.status,
+                                util::ellipsize(&it.app.name, 27),
+                                p.manager,
+                                util::ellipsize(&p.display(), 80)
+                            ),
+                            (None, _) => println!("{:<12} {:<28} {}", it.status, util::ellipsize(&it.app.name, 27), it.reason),
+                        }
+                    }
+                    println!(
+                        "\n{} app(s): {} installable, {} already installed, {} unavailable",
+                        items.len(),
+                        items.iter().filter(|i| i.actionable()).count(),
+                        items.iter().filter(|i| i.status == "already installed").count(),
+                        items.iter().filter(|i| i.status == "unavailable").count()
+                    );
+                    println!("(preview only - add --yes to run the shown install commands)");
+                }
+                return 0;
+            }
+            let todo: Vec<&manifest::RestoreItem> = items.iter().filter(|i| i.actionable()).collect();
+            let mut ok = 0usize;
+            let mut failed: Vec<String> = Vec::new();
+            for it in &todo {
+                let plan = it.plan.as_ref().unwrap();
+                if !json {
+                    println!("Installing {} via {}...", it.app.name, plan.manager);
+                }
+                match install::run(plan) {
+                    Ok(_) => ok += 1,
+                    Err(e) => failed.push(format!("{}: {e}", it.app.name)),
+                }
+            }
+            if json {
+                let v = serde_json::json!({"ok": failed.is_empty(), "dry_run": bfs::dry(), "installed": ok, "failed": failed, "total": todo.len()});
+                println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            } else if failed.is_empty() {
+                println!("Done: {ok} app(s) installed or already handled");
+            } else {
+                eprintln!("Installed {ok}; failed: {}", failed.join(" / "));
+            }
+            if failed.is_empty() {
+                0
+            } else {
+                1
+            }
+        }
+    }
+}
+
+fn cmd_outdated(app: Option<String>, yes: bool, json: bool) -> i32 {
+    let radar = updates::scan();
+    let Some(q) = app else {
+        if json {
+            println!("{}", serde_json::to_string_pretty(&radar).unwrap_or_default());
+        } else {
+            for o in &radar.items {
+                println!(
+                    "{:<8} {:<28} {:<26} {} -> {}",
+                    o.manager,
+                    util::ellipsize(&o.name, 27),
+                    util::ellipsize(&o.id, 25),
+                    if o.installed.is_empty() { "?" } else { &o.installed },
+                    o.available
+                );
+            }
+            for n in &radar.notes {
+                println!("note: {n}");
+            }
+            println!("\n{} outdated app(s) · source: {}", radar.items.len(), radar.source);
+            println!("Preview one with `broom outdated ID`; add --yes to update it.");
+        }
+        return 0;
+    };
+    let Some(o) = updates::find(&radar, &q) else {
+        if json {
+            println!("{}", serde_json::json!({"ok": false, "error": format!("'{q}' is not listed as outdated")}));
+        } else {
+            eprintln!("'{q}' is not listed as outdated - run `broom outdated` to see the list");
+        }
+        return 2;
+    };
+    let offers = install::offered();
+    let avail = |name: &str| offers.iter().any(|x| x.plan.as_ref().is_some_and(|p| p.manager == name));
+    let plan = match updates::plan_for(o, install::platform(), &avail) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("{e}");
+            return 2;
+        }
+    };
+    if !yes {
+        if json {
+            let mut v = outdated_json(o);
+            v["command"] = serde_json::json!(plan.display());
+            v["needs_admin"] = serde_json::json!(plan.needs_admin);
+            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        } else {
+            println!("{} ({}) · {} -> {}", o.name, o.id, if o.installed.is_empty() { "?" } else { &o.installed }, o.available);
+            println!("Manager: {}", plan.manager);
+            println!("Command: {}", plan.display());
+            println!("{}", plan.note);
+            println!("\nPreview only - no network yet. Add --yes to run this command.");
+        }
+        return 0;
+    }
+    match install::run(&plan) {
+        Ok(msg) => {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::json!({"ok": true, "dry_run": bfs::dry(), "app": o.id, "command": plan.display(), "result": msg})
+                );
+            } else {
+                println!("{msg}");
+            }
+            0
+        }
+        Err(e) => {
+            if json {
+                println!("{}", serde_json::json!({"ok": false, "app": o.id, "error": e}));
+            } else {
+                eprintln!("Update failed: {e}");
+            }
+            1
+        }
+    }
+}
+
+fn cmd_boot(json: bool) -> i32 {
+    let r = boot::analyze();
+    if json {
+        println!("{}", serde_json::to_string_pretty(&r).unwrap_or_default());
+        return 0;
+    }
+    println!("Boot time ({}) · startup: {} of {} enabled\n", r.source, r.startup_enabled, r.startup_total);
+    for s in &r.samples {
+        println!("{:<17} {:>6.1}s  {} {}", s.when, s.seconds, "█".repeat(((s.seconds / 60.0) * 20.0).clamp(1.0, 20.0) as usize), s.detail);
+    }
+    if let (Some(last), Some(avg)) = (r.last_secs, r.average_secs) {
+        println!("Last {last:.1}s · average {avg:.1}s");
+    }
+    if !r.slowest.is_empty() {
+        println!("\nSlowest boot units:");
+        for s in &r.slowest {
+            println!("{:>8.2}s  {}", s.seconds, s.unit);
+        }
+    }
+    for n in &r.notes {
+        println!("note: {n}");
+    }
+    0
+}
+
+fn cmd_history(record: bool, json: bool) -> i32 {
+    if record {
+        return match history::record() {
+            Ok(s) => {
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&s).unwrap_or_default());
+                } else {
+                    println!(
+                        "Snapshot saved: health {} / 100 · {} critical, {} warning(s), {} advice",
+                        s.score, s.critical, s.warning, s.advice
+                    );
+                    println!("Data folder: {}", util::sub_dir("History").join(format!("doctor-{}.json", s.time_unix)).display());
+                }
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                1
+            }
+        };
+    }
+    let snaps = history::list();
+    let now = chrono::Local::now().timestamp();
+    let trend = history::trend_for(&snaps, 7, now);
+    if json {
+        println!("{}", serde_json::to_string_pretty(&serde_json::json!({"snapshots": snaps, "trend": trend})).unwrap_or_default());
+        return 0;
+    }
+    if snaps.is_empty() {
+        println!("no snapshots yet - run `broom history --record` to save the first one");
+        return 0;
+    }
+    for s in &snaps {
+        let free: u64 = s.disks.iter().filter(|d| d.total > 1 << 30).map(|d| d.free).sum();
+        println!(
+            "{}  score {:>3}  · {} critical, {} warning(s), {} advice  · {} free",
+            s.time,
+            s.score,
+            s.critical,
+            s.warning,
+            s.advice,
+            util::fmt_size(free)
+        );
+    }
+    if let Some(t) = &trend {
+        println!("\nTrend: {}", t.summary());
+        for w in &t.new_warnings {
+            println!("+ {w}");
+        }
+        for w in &t.resolved_warnings {
+            println!("- {w}");
+        }
+    } else {
+        println!("\nSave another snapshot later to see the trend.");
+    }
+    0
+}
+
+fn cmd_net(save_baseline: bool, json: bool) -> i32 {
+    let r = netdiag::diagnose();
+    let mut saved = false;
+    if save_baseline {
+        match netdiag::save_baseline(&r) {
+            Ok(_) => saved = true,
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        }
+    }
+    if json {
+        let mut v = serde_json::to_value(&r).unwrap_or_default();
+        v["baseline_saved"] = serde_json::json!(saved);
+        println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        return 0;
+    }
+    println!("Network diagnosis · {}\n", r.time);
+    for c in &r.checks {
+        let tag = match c.ok {
+            Some(true) => "ok",
+            Some(false) => "!!",
+            None => "--",
+        };
+        println!("[{tag:<2}] {:<18} {}", c.name, c.detail);
+    }
+    for n in &r.notes {
+        println!("note: {n}");
+    }
+    let mut counts: std::collections::BTreeMap<String, (usize, usize)> = std::collections::BTreeMap::new();
+    for c in &r.connections {
+        let key = if c.process.is_empty() {
+            if let Some(p) = c.pid {
+                format!("pid {p}")
+            } else {
+                "unknown".into()
+            }
+        } else {
+            c.process.clone()
+        };
+        let e = counts.entry(key).or_default();
+        e.0 += 1;
+        if c.state.eq_ignore_ascii_case("listen") {
+            e.1 += 1;
+        }
+    }
+    let mut list: Vec<(String, (usize, usize))> = counts.into_iter().collect();
+    list.sort_by(|a, b| b.1 .0.cmp(&a.1 .0).then(a.0.cmp(&b.0)));
+    println!("\n{} open socket(s) in {} process(es):", r.connections.len(), list.len());
+    for (name, (all, listening)) in list.iter().take(15) {
+        println!("  {:<28} {:>3} total  {:>3} listening", util::ellipsize(name, 27), all, listening);
+    }
+    if !r.baseline_diff.is_empty() {
+        println!("\nSince the saved baseline:");
+        for d in &r.baseline_diff {
+            println!("  {d}");
+        }
+    }
+    if saved {
+        println!("\nBaseline saved - run `broom net` again after a repair to compare.");
+    }
+    0
+}
+
+fn cmd_sessions(action: SessionCmd) -> i32 {
+    match action {
+        SessionCmd::List { json } => {
+            let v = session::list();
+            if json {
+                println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            } else if v.is_empty() {
+                println!("no sessions recorded yet");
+            } else {
+                for s in &v {
+                    let state = if s.rolled_back_at.is_some() { "rolled back" } else { "open" };
+                    println!(
+                        "{}  {:<11} {} tweak(s), {} registry set(s), {} quarantine set(s)",
+                        s.id,
+                        state,
+                        s.tweaks.len(),
+                        s.registry_sets.len(),
+                        s.quarantine_sets.len()
+                    );
+                }
+            }
+            0
+        }
+        SessionCmd::Show { id, json } => {
+            let list = session::list();
+            match session::resolve(&list, &id) {
+                Err(e) => {
+                    eprintln!("{e}");
+                    2
+                }
+                Ok(s) => {
+                    if json {
+                        println!("{}", serde_json::to_string_pretty(s).unwrap_or_default());
+                    } else {
+                        println!("Session {} · started {}", s.id, s.started);
+                        if let Some(t) = &s.rolled_back_at {
+                            println!("Rolled back at {t}");
+                        }
+                        for t in &s.tweaks {
+                            println!("  tweak            {}  ({})", t.name, t.id);
+                        }
+                        for r in &s.registry_sets {
+                            println!("  registry backup  {r}");
+                        }
+                        for q in &s.quarantine_sets {
+                            println!("  quarantine       {q}");
+                        }
+                        if s.is_empty() {
+                            println!("  (no rollbackable change)");
+                        }
+                    }
+                    0
+                }
+            }
+        }
+        SessionCmd::Rollback { id, yes, json } => {
+            let list = session::list();
+            let s = match session::resolve(&list, &id) {
+                Ok(s) => s.clone(),
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
+                }
+            };
+            if !yes {
+                let rep = match session::rollback(&s.id, true) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        return 2;
+                    }
+                };
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
+                } else {
+                    println!("Would roll back session {} ({} step(s)):", s.id, rep.steps.len());
+                    for st in &rep.steps {
+                        println!("  [{}] {} - {}", st.kind, st.label, st.detail);
+                    }
+                    println!("\nPreview only - add --yes to roll back.");
+                }
+                return 0;
+            }
+            match session::rollback(&s.id, bfs::dry()) {
+                Ok(rep) => {
+                    if json {
+                        println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
+                    } else {
+                        for st in &rep.steps {
+                            println!("  [{}] {}: {}", st.kind, if st.ok { "ok" } else { "FAILED" }, st.label);
+                        }
+                        if rep.ok {
+                            println!("Session {} rolled back.", rep.id);
+                        } else {
+                            eprintln!("Rollback partial - check the failed steps above.");
+                        }
+                    }
+                    if rep.ok {
+                        0
+                    } else {
+                        1
+                    }
+                }
+                Err(e) => {
+                    eprintln!("{e}");
+                    1
+                }
+            }
+        }
+    }
+}
+
+fn cmd_smart(record: bool, json: bool) -> i32 {
+    if record {
+        let snap = match smart::record_now() {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        };
+        let hist = smart::load_history();
+        let trends = smart::build_trends(&hist, &snap.disks);
+        if json {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({"snapshot": snap, "trends": trends, "samples": hist.len()}))
+                    .unwrap_or_default()
+            );
+        } else {
+            println!("SMART sample stored ({} drive(s), {} sample(s) in history)", snap.disks.len(), hist.len());
+            print_smart(&snap.disks, &trends);
+        }
+        return 0;
+    }
+    let disks = smart::collect();
+    let hist = smart::load_history();
+    let trends = smart::build_trends(&hist, &disks);
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({"disks": disks, "trends": trends, "samples": hist.len()})).unwrap_or_default()
+        );
+    } else {
+        print_smart(&disks, &trends);
+        println!("\n{} stored sample(s). Add --record to append the current values.", hist.len());
+    }
+    0
+}
+
+fn print_smart(disks: &[smart::DiskMetrics], trends: &[smart::DiskTrend]) {
+    for (i, t) in trends.iter().enumerate() {
+        let d = disks.get(i);
+        println!(
+            "{}! {} · {} · {} · wear {} · temp {} · realloc {} · power-on {} h",
+            if t.warnings.is_empty() { " " } else { "!" },
+            t.model,
+            d.map(|x| x.media.as_str()).unwrap_or(""),
+            d.map(|x| x.health.as_str()).unwrap_or(""),
+            t.wear_last.map(|w| format!("{w}%")).unwrap_or_else(|| "-".into()),
+            t.temp_c.map(|c| format!("{c} °C")).unwrap_or_else(|| "-".into()),
+            d.and_then(|x| x.reallocated).map(|r| r.to_string()).unwrap_or_else(|| "-".into()),
+            d.and_then(|x| x.power_on_hours).map(|r| r.to_string()).unwrap_or_else(|| "-".into()),
+        );
+        for w in &t.warnings {
+            println!("    warning: {w}");
+        }
+    }
+    if trends.is_empty() {
+        println!("no disk metrics available");
     }
 }
 

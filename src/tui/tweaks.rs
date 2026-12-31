@@ -346,6 +346,10 @@ impl Tab for TweaksTab {
         "Tweaks"
     }
 
+    fn description(&self) -> &'static str {
+        "Tweaks, presets, Debloat and DNS. Every change is journaled and reversible."
+    }
+
     fn activate(&mut self, ctx: &mut Ctx) {
         if !self.loaded {
             self.loaded = true;

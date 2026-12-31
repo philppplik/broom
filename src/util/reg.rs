@@ -164,6 +164,7 @@ static BACKUP: Mutex<Option<(PathBuf, HashSet<String>, usize)>> = Mutex::new(Non
 pub fn new_backup_set() -> PathBuf {
     let dir = super::sub_dir("Backups").join(super::now_stamp());
     *BACKUP.lock().unwrap() = Some((dir.clone(), HashSet::new(), 0));
+    crate::session::note_registry(&dir);
     dir
 }
 
@@ -185,7 +186,10 @@ pub fn backup(path: &str) {
     let _ = std::fs::create_dir_all(&*dir);
     *n += 1;
     let file = dir.join(format!("{:04}.reg", *n));
-    let _ = super::run_status("reg.exe", &["export", &name, &file.to_string_lossy(), "/y"]);
+    let ok = super::run_status("reg.exe", &["export", &name, &file.to_string_lossy(), "/y"]).0 == 0;
+    if ok {
+        crate::session::note_registry(dir);
+    }
 }
 
 pub fn set(path: &str, name: &str, v: &Val) -> anyhow::Result<()> {

@@ -5,7 +5,7 @@ technically**, **how they are tested**, and **how a release is prepared**. It is
 maintainers and reviewers. User documentation lives in [README.md](../README.md) and the other files
 in `docs/`.
 
-Last update: 2026-12-31 (branch `fix/hunt`, after Broom 2.2.0).
+Last update: 2026-12-31 (branch `feat/tools-3`, Broom 3.0.0).
 
 ---
 
@@ -469,6 +469,67 @@ wizard because the old uninstaller may still be running.
 wizard string, protected, timeout, wizard mode) and real child processes: fast exit status, timeout
 without kill (child still alive after the timeout, then reaped), and captured-output timeout.
 
+### D16 - Ten read-only Tools with a workbench tab
+
+**Context.** After 2.x the TUI had five tabs, and diagnostics (disk usage, duplicates, locks, health
+trends, network state) lived in separate CLI commands or not at all. Users asked for them in one
+place without turning Broom into a system monitor.
+
+**Decision.** Ten focused modules (`tree`, `dupes`, `hash`, `locks`, `manifest`, `updates`, `boot`,
+`history`, `netdiag`, `smart`) each expose pure parsers/calculators with unit tests and one thin
+collector. Every tool is a CLI subcommand with `--json` and a pane in a new **Tools** tab (`8`): a
+left tool list with descriptions and a right pane, focus model list ↔ pane (`Enter` opens, `Esc`
+returns). Analysis is read-only; actions (quarantine a pick, restore a manifest, run an update,
+roll back a session) use the shared confirmation dialog and `--yes` in the CLI; dry run blocks
+them. `hash.rs` provides streaming SHA-256 (FIPS vectors) so duplicate detection adds no crate.
+Windows file locks use native Restart Manager via `windows-sys` feature `Win32_System_RestartManager`
+(no new dependency); Unix paths parse `lsof`/`fuser`.
+
+**Tests.** Parsers and rules for every tool: FIPS SHA-256 vectors and block boundaries, tree sizes
+and largest entries, duplicate grouping/min size/single files, lsof/fuser parsing, manifest name
+matching and restore statuses, winget/brew/flatpak/apt output parsing and plan matrices, boot
+parsers for systemd/Windows JSON/boottime, history diff/trend/baseline, network parsers (ss,
+lsof, Windows connections, ping, DNS, resolv.conf, scutil, netcfg) and baseline compare, SMART
+parsers (NVMe, ATA, Windows JSON, scan list) and degradation warnings, session resolve/rollback
+with real journal, registry and quarantine hooks.
+
+### D17 - Sessions bundle all changes; explicit quarantine picks may restore into personal folders
+
+**Context.** Quarantine restore deliberately rejects personal folders (Documents, Desktop, …) to
+protect cleanup leftovers. Files the user explicitly picks in Disk tree or Duplicates are different
+- the user chose them and may want them back. Also, tweaks, registry backups and quarantine sets
+were restorable one by one but not as one timeline.
+
+**Decision.** `session.rs` records tweaks, registry backup set names and quarantine set names in
+`data_dir/Sessions/<id>.json`. Hooks in the tweak engine (`apply`/`undo`), registry backup
+(`new_backup_set`/`backup`) and quarantine call `note_*`; the file is created lazily on the first
+change, so read-only commands write nothing. Sessions are reset at TUI start and grouped per CLI
+run. `rollback(id, dry)` undoes tweaks newest first, re-imports `.reg` backups and restores
+quarantine sets; dry run toggles the thread dry flag for quarantine restore and never touches files
+or registry. `QuarantineEntry` gains `explicit: bool`; `quarantine_any` marks user picks, and
+restore accepts those into personal folders but still rejects protected roots, outside paths and
+tampered manifests. Normal cleanup quarantine keeps the strict guard.
+
+**Tests.** Session tests cover lazy creation, hook de-duplication, list/resolve (exact and prefix)
+and a full rollback with a tweak journal entry and a quarantined file, including a dry-run preview
+that changes nothing. `util::fs::tests` cover that explicit items restore into personal folders but
+not into protected roots, plus the existing tamper and symlink guards.
+
+### D18 - TUI redesign: adaptive chrome, focus model, clearer confirmations
+
+**Context.** The 2.x UI worked but had seven fixed-width tabs, footer hints that could overflow,
+and a confirm modal without a clear danger level or key legend.
+
+**Decision.** Tabs are data-driven with `Tab::description()`; the tab bar is adaptive (all names
+when they fit, compact numbers plus the active name on narrow terminals). The status bar shows the
+active tab description when idle; the footer clips hints cleanly. The confirm modal has a danger
+banner, a button row and an explicit `Enter`/`Y` · `Esc`/`N` hint. The help overlay lists keys
+`1`–`8` and a tab overview. Home quick actions list all eight tabs. The Tools tab uses the list ↔
+pane focus model with per-tool hints.
+
+**Tests.** `tui` snapshots (CI and local) render all tabs at 140×40, narrow layouts, the Tools pane
+switching and the About/Settings/Install/Security views; `cargo check` covers all targets.
+
 ---
 
 ## 3. Technical reference
@@ -498,6 +559,21 @@ without kill (child still alive after the timeout, then reaped), and captured-ou
 | `.github/workflows/release.yml` | Build provenance attestation for release files; notes mention verification. |
 | `.github/workflows/ci.yml` | Offline smoke tests for the new commands and the About snapshot. |
 | `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` | User and maintainer documentation. |
+| `src/hash.rs` | Pure streaming SHA-256 (no crate), file hashing, FIPS 180-4 vectors. |
+| `src/tree.rs` | Disk tree: `children`, `largest_files`, `quarantine` for picked items; no link following. |
+| `src/dupes.rs` | Duplicate groups by size + SHA-256, `quarantine_extras`, default roots. |
+| `src/locks.rs` | File lock finder: Windows Restart Manager FFI, Unix `lsof`/`fuser` parsers, hints. |
+| `src/manifest.rs` | Manifest export/list/restore preview/restore, catalog name matching, `manifest.json`. |
+| `src/updates.rs` | Update radar parsers for winget/brew/flatpak/apt, scan, exact plans. |
+| `src/boot.rs` | Boot time analysis: Windows events JSON, systemd-analyze/blame, macOS boottime. |
+| `src/history.rs` | Doctor snapshots under `History/`, diffs, baselines, trend summaries. |
+| `src/netdiag.rs` | Network checks, connections per process, baseline save/load/compare, parsers. |
+| `src/smart.rs` | SMART metrics (smartctl / Windows counters), fallback doctor facts, trends, warnings. |
+| `src/session.rs` | Session file, lazy hooks, resolve, rollback (tweaks, registry, quarantine) with dry run. |
+| `src/tui/tools.rs` | Tools workbench (list + pane per tool, async jobs, confirmations, sessions rollback). |
+| `src/util/fs.rs` | `quarantine_any`, `explicit` flag, `is_protected_root`, restore guards, session hook. |
+| `src/util/reg.rs`, `src/tweaks/mod.rs` | Session hooks on registry backup and tweak apply/undo. |
+| `docs/TOOLS.md` | User reference for the ten tools, commands, data files and limits. |
 
 ### 3.2 CLI reference (new commands)
 
@@ -515,6 +591,19 @@ broom install [--json]               list the embedded catalogue for this platfo
 broom install APP [--json]           preview one entry: description, manager, exact command (offline)
 broom install APP --yes [--json]     run the shown install command (needs internet; dry-run aware)
 broom doctor                         now also prints the read-only security status rows
+broom tree [PATH] [--top N] [--json]              read-only
+broom dupes [PATHS...] [--min-mb N] [--json]      read-only
+broom locks PATH... [--json]                      read-only
+broom manifest export [--out FILE] [--json]       writes manifest.json or FILE
+broom manifest list [--json]                      read-only
+broom manifest restore [FILE] [--yes] [--json]    preview without --yes; installs only actionable apps
+broom outdated [APP] [--yes] [--json]             read-only without APP/--yes; runs the exact update command
+broom boot [--json]                               read-only
+broom history [--record] [--json]                 --record runs a doctor scan and saves a snapshot
+broom net [--save-baseline] [--json]              read-only; probes gateway/DNS/TCP; baseline write only with flag
+broom sessions list|show ID [--json]              read-only
+broom sessions rollback ID [--yes] [--json]       preview without --yes (dry-run aware)
+broom smart [--record] [--json]                   read-only; --record appends a sample
 ```
 
 Exit codes: `0` success; `1` runtime failure (network, checksum, write error); `2` usage or
@@ -614,6 +703,15 @@ fills `antivirus`, `realtime`, `signature_age_days`, `signature_updated`, `last_
 `xprotect_updated`, `firewall`, `firewall_active`; Linux fills `firewall`, `firewall_active`,
 `clamav`, `clamav_db_age_days`. Fields the OS does not expose are `null`.
 
+**Tool data files** (all under `data_dir`):
+
+- `manifest.json`: `{ kind: "broom-manifest", format: 1, broom, exported_at, platform, apps: [{ key, name, installed_as }] }`. `broom manifest export --json` returns `{ path, manifest }`; restore preview returns a list of `{ key, name, installed_as, status, manager, command, needs_admin, reason }`.
+- `network-baseline.json`: `{ time, gateway, dns, checks, connections }` written by `broom net --save-baseline`; newer runs add `baseline_diff`.
+- `smart-history.json`: `{ samples: [{ time, time_unix, disks: [DiskMetrics] }] }`; `DiskMetrics` has `model`, `media`, `health`, `wear_pct`, `temp_c`, `reallocated`, `media_errors`, `power_on_hours`, `read_errors`, `write_errors` (all optional except model/media/health).
+- `History/doctor-<unix>.json`: history `Snapshot { time, time_unix, score, critical, warning, advice, ok, disks, findings }`; `broom history --json` returns `{ snapshots, trend }`.
+- `Sessions/<id>.json`: `{ id, started, started_unix, tweaks: [{ id, name }], registry_sets: [name], quarantine_sets: [name], rolled_back_at }`. IDs are `YYYYMMDD-HHMMSS` (with `-N` suffix on collisions).
+- `Quarantine/<set>/manifest.json`: existing format plus optional `explicit: true` on user-picked entries.
+
 ### 3.5 Safety and security properties
 
 - `broom update` never runs in the background. It is the only command that downloads a binary, and
@@ -645,6 +743,17 @@ fills `antivirus`, `realtime`, `signature_age_days`, `signature_updated`, `last_
   when a silent attempt left the program installed.
 - The Doctor security status only queries local OS tools/APIs. It does not start scans, change
   protection settings or download definitions.
+- Tool actions need a confirmed dialog or `--yes` (manifest restore, update commands, session
+  rollback); dry run blocks them. Disk tree, Duplicates, File locks, Boot, Network and Disk trend are
+  read-only. `broom net` is the only tool that sends network probes by itself (ping, DNS, one TCP
+  dial); `broom outdated` only queries local package managers.
+- Quarantine from Disk tree and Duplicates is link-safe and marked `explicit`. Restore accepts
+  explicit picks in personal folders but still rejects protected roots, paths outside the quarantine
+  folder and manifests with mismatched hashes/sizes. Normal uninstall leftovers keep the strict
+  personal-folder guard.
+- Session rollback never deletes a backup set (it restores it), respects dry run in every step and
+  reports each step's result. Session, history and manifest files are written under `data_dir` only.
+- Session ids and set names are validated (`[A-Za-z0-9_-]`, max 64 chars) before they become paths.
 
 ### 3.6 Limits and known gaps
 
@@ -680,6 +789,14 @@ detection of terminal reduced-motion settings - the user toggles animations/conf
   uninstall command. The timeout paths are tested with generic child processes; a real hung vendor
   uninstaller was not produced on the dev machine yet.
 
+- History and SMART history grow with one file per snapshot / sample and have no automatic pruning; delete files manually if needed (documented in TOOLS.md).
+- Network diagnosis relies on OS commands (`ping`, `nslookup`, `ss`/`lsof`, PowerShell); restricted or offline networks show `ok: false` or notes, not errors.
+- File lock results on Windows come from Restart Manager (user-mode holders); Unix parsing depends on `lsof`/`fuser` formats. A real third-party lock was not reproduced on every OS in CI.
+- Boot duration samples are empty on macOS (no history) and on Windows machines without boot tracing; Linux has one sample from `systemd-analyze`.
+- SMART values are `null` when the drive/driver/tool does not expose them; the fallback uses Doctor disk facts only. No real failing drive was tested.
+- Manifest restore covers catalog apps only; session rollback covers changes recorded through Broom's hooks (tweaks, registry backup sets, quarantine sets), not manual changes.
+- Tools tab snapshot tests on CI wait a bounded time for background analysis; slow home folders show partial results by design.
+
 ---
 
 ## 4. Test strategy
@@ -700,7 +817,17 @@ detection of terminal reduced-motion settings - the user toggles animations/conf
 | Undo safety | failed undo keeps journal, successful undo removes it, retry after fix | all 5 CI runners |
 | Sysctl helper | exact-key replacement, append behaviour | all 5 CI runners (helper compiled under `cfg(test)`) |
 | CLI | `clap` definition debug assert | all 5 CI runners |
-| Smoke | `about`, `report`, `backups list`, `settings` (read + write in temp data dir), `install` catalogue + preview, `doctor --json` security block, `tweaks export/import` headless; About, Settings, Install and Security snapshots | CI smoke step on every OS |
+| Tools: tree/dupes/hash | SHA-256 FIPS vectors + block boundaries, file hashing, tree children and largest files, absolute paths, quarantine of picks; duplicate grouping, min size, single files, quarantine extras | all 5 CI runners |
+| Tools: locks | lsof and fuser parsers, Windows explanation hints | all 5 CI runners |
+| Tools: manifest | catalog name matching, build from installed, save/load/export round trip, restore preview statuses and plans | all 5 CI runners |
+| Tools: update radar | winget table (header-aligned columns), brew JSON, flatpak and apt outputs, find by id/name, per-manager plan matrix | all 5 CI runners |
+| Tools: boot | systemd-analyze durations, blame list, Windows boot JSON, `kern.boottime` | all 5 CI runners |
+| Tools: history | snapshot from report, record/list round trip, diff, baseline index, trend summary | all 5 CI runners (temp data dir) |
+| Tools: network | ss, lsof connections, Windows connections JSON, ping ms, DNS lookup, resolv.conf, macOS/Windows gateway+DNS parsers, baseline compare | all 5 CI runners (parsers); smoke runs `net --json` |
+| Tools: disk trend | NVMe/ATA smartctl JSON, scan list, Windows counter JSON, evaluate degradation warnings, record/load history | all 5 CI runners (temp data dir) |
+| Tools: sessions | lazy creation, hook de-dup, list/resolve/prefix ambiguity, rollback with tweak journal + quarantine, dry-run preview changes nothing | all 5 CI runners |
+| Quarantine explicit picks | restore into personal folder allowed, protected roots rejected, tamper and link guards still active | all 5 CI runners |
+| Smoke | `about`, `report`, `backups list`, `settings` (read + write in temp data dir), `install` catalogue + preview, `doctor --json` security block, `tweaks export/import` headless; all ten Tools commands with JSON shape checks in `.smoke-data`; About, Settings, Install, Security snapshots, Tools tab loop and Tools manifest pane snapshot | CI smoke step on every OS |
 | Update check | no automated live call (kept offline by design); manual check documented below | manual |
 
 The live update check was also run manually on Windows 11 ARM64 against v2.2.0 during development
@@ -755,6 +882,10 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md), section *Releases*. Changes in this b
   section 4 (including the Windows after-exit swap) and note the result in the release PR.
 - Settings/effects changes must stay deterministic functions of the TUI tick so snapshots remain
   stable; new credits, crates or licenses belong in `src/about.rs` and `THIRD-PARTY-NOTICES.md`.
+- Changes in this branch add ten Tools modules with pure parsers, the Tools tab, session hooks and
+explicit quarantine restore; CI smoke tests every new command and the Tools pane. Keep new Tools
+read-only unless an action is confirmed or `--yes` is given, and document data files in section 3.4
+and `docs/TOOLS.md`.
 
 ---
 

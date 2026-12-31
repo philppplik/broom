@@ -11,12 +11,13 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
-const ACTIONS: [(&str, &str, usize); 6] = [
+const ACTIONS: [(&str, &str, usize); 7] = [
     ("Free up", "Quick Free Up: disk junk + RAM in one key, or trim memory only", super::TAB_FREEUP),
     ("Clean", "See how much junk can go - analysis is read-only", super::TAB_CLEAN),
     ("Uninstall", "Biggest programs first, with leftovers hunting", super::TAB_UNINSTALL),
-    ("Doctor", "Health check with fixes tailored to this hardware", super::TAB_DOCTOR),
     ("Tweaks", "Privacy, performance and gaming tweaks - all reversible", super::TAB_TWEAKS),
+    ("Doctor", "Health check with fixes tailored to this hardware", super::TAB_DOCTOR),
+    ("Tools", "Disk tree, duplicates, locks, manifest, updates, boot, history, network, sessions, disk trend", super::TAB_TOOLS),
     ("Backups", "Undo tweaks, restore registry backups and quarantined files", super::TAB_BACKUPS),
 ];
 
@@ -34,6 +35,10 @@ impl Home {
 impl Tab for Home {
     fn title(&self) -> &'static str {
         "Home"
+    }
+
+    fn description(&self) -> &'static str {
+        "Dashboard with system facts and quick actions. ? shows all keys; F2 toggles dry run."
     }
 
     fn activate(&mut self, ctx: &mut Ctx) {
@@ -68,7 +73,7 @@ impl Tab for Home {
             sp.extend(line.spans);
             l.push(Line::from(sp));
         }
-        let tag = "Clean · Uninstall · Tweak · Diagnose";
+        let tag = "Clean · Free up · Uninstall · Tweak · Diagnose · Tools";
         let sub = "   - every change backed up, one-way actions clearly marked";
         let mut tagline = vec![Span::raw("  "), Span::styled(tag, Style::new().fg(ACCENT2).bold())];
         let sub_w = avail.saturating_sub(Line::from(tag).width());

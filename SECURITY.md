@@ -6,8 +6,8 @@ Broom runs with administrator rights, so security reports are taken seriously.
 
 | Version | Supported |
 |---|---|
-| 2.3.x (latest release) | ✅ |
-| 2.2.x and older | ❌ |
+| 3.0.x (latest release) | ✅ |
+| 2.3.x and older | ❌ |
 
 Only the latest release receives fixes.
 
@@ -46,6 +46,12 @@ You'll get a reply within 7 days. Fixes for confirmed issues are released as soo
 - Uninstall never force-closes an uninstaller process: on timeout Broom stops waiting and reports
   that the uninstaller may still be open. The vendor wizard fallback only starts a registered
   uninstall string after the user confirms it.
+- Tools: Disk tree, Duplicates, File locks, Boot, Network and Disk trend only read data. Manifest
+  restore, update radar commands and session rollback show the exact action and require a
+  confirmation in the TUI or `--yes` in the CLI; dry run blocks them. Quarantine from Disk tree and
+  Duplicates is link-safe, and restoring an explicit pick still rejects protected roots, paths
+  outside the quarantine folder and tampered manifests. Session rollback restores backups and
+  never deletes a backup set.
 
 ## What counts
 

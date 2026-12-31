@@ -9,6 +9,7 @@ mod fx;
 mod home;
 mod list;
 pub mod theme;
+mod tools;
 mod tweaks;
 mod uninstall;
 
@@ -154,6 +155,10 @@ pub trait Tab {
     fn scroll(&mut self, _delta: i32) {}
     /// Sub-view switch (Left/Right) handled by the tab.
     fn sub(&mut self, _dir: i32, _ctx: &mut Ctx) {}
+    /// One-line purpose of the tab, shown in the status line when nothing else is active.
+    fn description(&self) -> &'static str {
+        ""
+    }
 }
 
 enum Modal {
@@ -180,6 +185,7 @@ pub const TAB_TWEAKS: usize = 3;
 pub const TAB_DOCTOR: usize = 4;
 pub const TAB_FREEUP: usize = 5;
 pub const TAB_BACKUPS: usize = 6;
+pub const TAB_TOOLS: usize = 7;
 
 impl App {
     fn new(start_tab: usize) -> Self {
@@ -192,6 +198,7 @@ impl App {
                 Box::new(doctor::DoctorTab::new()),
                 Box::new(freeup::FreeUpTab::new()),
                 Box::new(backups::BackupsTab::new()),
+                Box::new(tools::ToolsTab::new()),
             ],
             active: start_tab,
             ctx: Ctx {
@@ -274,6 +281,7 @@ pub fn run(start_tab: usize) -> anyhow::Result<()> {
     if mouse {
         let _ = crossterm::execute!(std::io::stdout(), EnableMouseCapture);
     }
+    crate::session::begin();
     let mut app = App::new(start_tab);
     app.tabs[app.active].activate(&mut app.ctx);
     let res = (|| -> anyhow::Result<()> {
@@ -387,7 +395,7 @@ impl App {
                     self.switch((self.active + self.tabs.len() - 1) % self.tabs.len());
                     return None;
                 }
-                KeyCode::Char(c @ '1'..='7') => {
+                KeyCode::Char(c @ '1'..='8') => {
                     self.switch(c as usize - '1' as usize);
                     return None;
                 }
@@ -459,7 +467,7 @@ impl App {
         self.draw_status(f, status);
         let mut h = self.tabs[a].hints();
         h.extend_from_slice(&[("Tab", "tabs"), ("F2", "dry run"), ("?", "help"), ("q", "quit")]);
-        f.render_widget(Paragraph::new(hints(&h)), footer);
+        draw_footer(f, footer, &h);
         if let Some(start) = self.ctx.confetti {
             let age = self.ctx.tick.saturating_sub(start);
             if age < fx::CONFETTI_TICKS {
@@ -528,22 +536,33 @@ impl App {
         self.tab_rects.clear();
         let bar = Style::new().bg(SURFACE);
         f.render_widget(Block::new().style(bar), area);
+        // Full labels when they fit; otherwise compact numbers plus the active tab's name.
+        let full_w: usize = self.tabs.iter().enumerate().map(|(i, t)| format!(" {} {} ", i + 1, t.title()).len()).sum::<usize>() + 1;
+        let compact = (area.width as usize) < full_w;
         let mut x = area.x + 1;
         let mut spans = vec![Span::styled(" ", bar)];
         for (i, t) in self.tabs.iter().enumerate() {
             let num = format!(" {} ", i + 1);
             let name = format!("{} ", t.title());
-            let w = (num.chars().count() + name.chars().count()) as u16;
+            let show_name = !compact || i == self.active;
+            let text = if show_name { format!("{num}{name}") } else { num.clone() };
+            let w = text_width(&text) as u16;
             self.tab_rects.push(Rect::new(x, area.y, w, 1));
             x += w;
             if i == self.active {
-                spans.push(Span::styled(format!("{num}{name}"), Style::new().fg(INK).bg(ACCENT).add_modifier(Modifier::BOLD)));
+                spans.push(Span::styled(text, Style::new().fg(INK).bg(ACCENT).add_modifier(Modifier::BOLD)));
             } else if self.tabs[i].busy(0).is_some() {
-                spans.push(Span::styled(num, Style::new().fg(ACCENT).bg(SURFACE)));
-                spans.push(Span::styled(name, Style::new().fg(ACCENT).bg(SURFACE).add_modifier(Modifier::BOLD)));
-            } else {
+                if show_name {
+                    spans.push(Span::styled(num, Style::new().fg(ACCENT).bg(SURFACE)));
+                    spans.push(Span::styled(name, Style::new().fg(ACCENT).bg(SURFACE).add_modifier(Modifier::BOLD)));
+                } else {
+                    spans.push(Span::styled(text, Style::new().fg(ACCENT).bg(SURFACE).add_modifier(Modifier::BOLD)));
+                }
+            } else if show_name {
                 spans.push(Span::styled(num, Style::new().fg(DIM).bg(SURFACE)));
                 spans.push(Span::styled(name, Style::new().fg(TEXT).bg(SURFACE)));
+            } else {
+                spans.push(Span::styled(text, Style::new().fg(DIM).bg(SURFACE)));
             }
         }
         f.render_widget(Paragraph::new(Line::from(spans)), area);
@@ -571,23 +590,69 @@ impl App {
                 Line::default()
             }
         } else {
-            Line::default()
+            let d = self.tabs[a].description();
+            if d.is_empty() {
+                Line::default()
+            } else {
+                let w = area.width.saturating_sub(2) as usize;
+                Line::from(Span::styled(format!(" {}", clip(d, w)), Style::new().fg(DIM)))
+            }
         };
         f.render_widget(Paragraph::new(line), area);
     }
 }
 
+/// Footer that never overflows: hints are added while they fit; `? help` and `q quit`
+/// are reserved at the end when there is room.
+fn draw_footer(f: &mut Frame, area: Rect, pairs: &[(&str, &str)]) {
+    let total = area.width as usize;
+    let tail: Vec<(&str, &str)> = pairs.iter().rev().take(2).rev().copied().collect();
+    let tail_w: usize = tail.iter().map(|(k, l)| text_width(k) + 1 + 1 + text_width(l) + 2).sum();
+    let mut spans: Vec<Span<'static>> = vec![Span::raw(" ")];
+    let mut used = 1usize;
+    let head = &pairs[..pairs.len().saturating_sub(tail.len())];
+    let budget = total.saturating_sub(tail_w);
+    for (k, l) in head {
+        let w = text_width(k) + 1 + 1 + text_width(l) + 2;
+        if used + w > budget {
+            break;
+        }
+        spans.push(key(k));
+        spans.push(Span::styled(format!(" {l}"), Style::new().fg(TEXT)));
+        spans.push(Span::raw("  "));
+        used += w;
+    }
+    for (k, l) in tail {
+        let w = text_width(k) + 1 + 1 + text_width(l);
+        if used + w + 2 > total {
+            break;
+        }
+        spans.push(key(k));
+        spans.push(Span::styled(format!(" {l}"), Style::new().fg(TEXT)));
+        spans.push(Span::raw(" "));
+        used += w + 1;
+    }
+    f.render_widget(Paragraph::new(Line::from(spans)), area);
+}
+
 fn draw_confirm(f: &mut Frame, c: &Confirm) {
-    let h = (c.body.len() as u16 + 6).min(f.area().height.saturating_sub(2));
-    let area = centered(f.area(), 76, h);
+    let w = 78.min(f.area().width.saturating_sub(4)).max(30);
+    let h = (c.body.len() as u16 + if c.danger { 8 } else { 6 }).min(f.area().height.saturating_sub(2));
+    let area = centered(f.area(), w, h);
     f.render_widget(Clear, area);
-    let mut lines = c.body.clone();
+    let mut lines = Vec::new();
+    if c.danger {
+        lines.push(Line::from(" ! This action is hard to undo".to_string()).fg(BAD).add_modifier(Modifier::BOLD));
+        lines.push(Line::default());
+    }
+    lines.extend(c.body.clone());
     lines.push(Line::default());
     lines.push(Line::from(vec![
         Span::styled(format!(" Y  {} ", c.yes), Style::new().fg(INK).bg(if c.danger { BAD } else { OK }).add_modifier(Modifier::BOLD)),
         Span::raw("   "),
         Span::styled(" N  Cancel ", Style::new().fg(TEXT).bg(SURFACE)),
     ]));
+    lines.push(Line::from(" Enter/Y confirm · Esc/N cancel".to_string()).fg(DIM));
     let block = if c.danger { block(&c.title).border_style(Style::new().fg(BAD)) } else { focused_block(&c.title) };
     f.render_widget(Paragraph::new(lines).style(Style::new().fg(TEXT)).wrap(Wrap { trim: false }).block(block), area);
 }
@@ -606,14 +671,14 @@ fn draw_info(f: &mut Frame, title: &str, lines: &[Line<'static>], scroll: u16) {
 }
 
 fn draw_help(f: &mut Frame, tab_hints: &[(&str, &str)]) {
-    let area = centered(f.area(), 72, 26);
+    let area = centered(f.area(), 78, 34);
     f.render_widget(Clear, area);
     let mut l: Vec<Line> = theme::logo_lines();
     l.push(Line::default());
     l.push(Line::from("Global").fg(ACCENT).bold());
     for (k, d) in [
-        ("1-7 / Tab", "switch tabs (or click them)"),
-        ("← →", "switch views inside a tab"),
+        ("1-8 / Tab", "switch tabs (or click them)"),
+        ("← →", "switch views inside a tab / choose a tool"),
         ("↑ ↓ PgUp PgDn", "move (mouse wheel works too)"),
         ("F2", "toggle dry run - nothing is changed while on"),
         ("?", "this help"),
@@ -622,9 +687,23 @@ fn draw_help(f: &mut Frame, tab_hints: &[(&str, &str)]) {
         l.push(Line::from(vec![Span::styled(format!("  {k:<16}"), Style::new().fg(ACCENT2)), Span::raw(d.to_string())]));
     }
     l.push(Line::default());
+    l.push(Line::from("Tabs").fg(ACCENT).bold());
+    for (n, d) in [
+        ("1 Home", "dashboard, system facts and quick actions"),
+        ("2 Clean", "analyze junk and sweep after confirmation"),
+        ("3 Uninstall", "programs, startup manager, install catalog"),
+        ("4 Tweaks", "tweaks, presets, Debloat, DNS benchmark"),
+        ("5 Doctor", "findings, repairs, hardware, security status"),
+        ("6 Free up", "Quick Free Up and RAM trimming"),
+        ("7 Tools", "disk tree, duplicates, file locks, manifest, updates, boot, history, network, sessions, disk trend"),
+        ("8 Backups", "tweak journal, registry, quarantine, settings, About"),
+    ] {
+        l.push(Line::from(vec![Span::styled(format!("  {n:<12}"), Style::new().fg(ACCENT2)), Span::raw(d.to_string())]));
+    }
+    l.push(Line::default());
     l.push(Line::from("This tab").fg(ACCENT).bold());
     for (k, d) in tab_hints {
         l.push(Line::from(vec![Span::styled(format!("  {k:<16}"), Style::new().fg(ACCENT2)), Span::raw(d.to_string())]));
     }
-    f.render_widget(Paragraph::new(l).style(Style::new().fg(TEXT)).block(focused_block("Help")), area);
+    f.render_widget(Paragraph::new(l).style(Style::new().fg(TEXT)).wrap(Wrap { trim: false }).block(focused_block("Help")), area);
 }

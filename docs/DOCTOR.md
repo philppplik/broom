@@ -69,6 +69,15 @@ off or real-time protection off are marked as warnings in the status list. The e
 findings in the Findings view stay unchanged and are the place where fixes (for example disable
 SMBv1) are offered.
 
+## History and disk trend
+
+`broom history --record` stores a doctor snapshot (score, counts, disk free space, findings) under
+`data_dir/History/` and `broom history` shows the trend and new or resolved warnings. Tools → History
+shows the same data in the TUI. Tools → Disk trend (`broom smart [--record]`) stores SMART wear,
+temperature, reallocated sectors, media errors and power-on hours in `data_dir/smart-history.json`
+and warns on real changes (wear +3 points or more, rising reallocation/media errors, 65 °C or more,
+failed health). Details: [TOOLS.md](TOOLS.md).
+
 ## Repair toolbox (Windows)
 
 SFC · DISM RestoreHealth · online chkdsk · network stack reset · Windows Update reset · icon/thumbnail cache rebuild ·

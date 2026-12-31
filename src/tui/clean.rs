@@ -176,6 +176,10 @@ impl Tab for CleanTab {
         "Clean"
     }
 
+    fn description(&self) -> &'static str {
+        "Analyze first (read-only), then clean the ticked items after confirmation. F2 = dry run."
+    }
+
     fn activate(&mut self, ctx: &mut Ctx) {
         if !self.analyzed_once {
             self.analyzed_once = true;

@@ -314,6 +314,10 @@ impl Tab for DoctorTab {
         "Doctor"
     }
 
+    fn description(&self) -> &'static str {
+        "Findings with one-key fixes, repair toolbox, hardware facts and the read-only security status."
+    }
+
     fn activate(&mut self, _ctx: &mut Ctx) {
         if !self.scanned {
             self.scanned = true;

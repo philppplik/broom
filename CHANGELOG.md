@@ -3,6 +3,32 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] - 2026-12-31
+
+### Added
+- **Tools tab (`8`)** — a workbench with ten read-only helpers, each also available as a CLI subcommand with `--json`:
+  - **Disk tree** (`broom tree [PATH] [--top N]`): biggest folders and files below a path, measured without following links. The TUI moves into folders (`Enter`), goes up (`Backspace`) and can move the selected item to quarantine (`q`, after confirmation).
+  - **Duplicates** (`broom dupes [PATHS] [--min-mb N]`): files grouped by size and SHA-256 with a streaming pure-Rust SHA-256; extras can be marked and moved to quarantine in the TUI.
+  - **File locks** (`broom locks PATH...`): which process keeps a path open. Windows uses the native Restart Manager, Linux/macOS use `lsof`/`fuser`; a hint names the likely fix.
+  - **Manifest** (`broom manifest export|list|restore [--yes]`): exports installed catalog apps to `data_dir/manifest.json`, previews a restore on another PC and only runs install commands after confirmation or `--yes`.
+  - **Update radar** (`broom outdated [APP] [--yes]`): outdated apps from winget / brew / flatpak / apt; shows the exact update command and asks before running it.
+  - **Boot time** (`broom boot`): recent boot durations (Windows Diagnostics-Performance events, Linux `systemd-analyze`, macOS kernel boot time), slowest boot units and autostart load.
+  - **History** (`broom history [--record]`): doctor snapshots stored under `data_dir/History/`, score and disk trends, new and resolved warnings; the TUI shows the trend between snapshots.
+  - **Network** (`broom net [--save-baseline]`): gateway, gateway ping, DNS servers, DNS lookup, TCP internet check and open connections per process, with an optional saved baseline and before/after diff.
+  - **Sessions** (`broom sessions list|show|rollback [--yes]`): every Broom session bundles its tweaks, registry backups and quarantine sets; rollback previews first and restores all of them together. CLI and TUI changes are recorded.
+  - **Disk trend** (`broom smart [--record]`): SMART wear, temperature, reallocated sectors, media errors and power-on hours from `smartctl -j` (Linux/macOS) or `Get-StorageReliabilityCounter` (Windows), with a stored history and degradation warnings.
+- **TUI redesign**: clear focus model (list ↔ pane, `Esc` returns), new Tools tab with tool list and detail pane, adaptive tab bar (compact numbers plus active name on narrow terminals), footer hints clipped cleanly, a short description of every tab in the status bar, a redesigned confirmation dialog (danger banner, button row, `Enter`/`Y` · `Esc`/`N`), an updated help overlay (keys `1`–`8`, tab overview) and tab descriptions everywhere.
+- **Explicit quarantine restore**: files the user picks themselves (Tools → Disk tree / Duplicates) can be restored into personal folders, never into protected roots; normal cleanup leftovers keep the strict guard.
+- **Session tracking** hooks in the tweak engine, registry backups and quarantine, with `data_dir/Sessions/<id>.json`.
+- Engineering doc decisions D16–D18, data formats, CLI reference, safety properties and test rows; new [docs/TOOLS.md](docs/TOOLS.md).
+- CI smoke tests for all ten new commands and their JSON shapes, plus Tools tab rendering and tool switching.
+
+### Changed
+- `Cargo.toml` version `3.0.0`; native Windows Restart Manager bindings via the existing `windows-sys` crate (feature `Win32_System_RestartManager`, no new dependency).
+- Keys `1`–`8` switch tabs (Tools is tab 8); Home quick actions list all eight tabs.
+- `broom history --record`, `broom smart --record` store data under `BROOM_DATA_DIR` when set.
+- README documents the Tools tab, new keys, safety rules and CLI examples; SECURITY lists 3.0.x as supported.
+
 ## [2.3.0] - 2026-12-31
 
 ### Added
@@ -108,7 +134,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/philppplik/broom/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/philppplik/broom/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/philppplik/broom/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/philppplik/broom/compare/v2.0.0...v2.1.0

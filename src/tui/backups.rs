@@ -51,6 +51,10 @@ impl Tab for BackupsTab {
         "Backups"
     }
 
+    fn description(&self) -> &'static str {
+        "Tweak journal, registry backups, quarantine, settings and About. Left/Right switches view."
+    }
+
     fn activate(&mut self, _ctx: &mut Ctx) {
         self.reload();
     }

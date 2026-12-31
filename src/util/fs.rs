@@ -468,11 +468,23 @@ pub fn tree_is_empty(dir: &Path) -> bool {
 // Leftovers found after an uninstall are moved here instead of being deleted,
 // so a bad match can be put back. (Idea credit: Prune by jimman0I, MIT.)
 
+/// Is `p` itself a protected root (home, drive root, system folder)? Files *inside* a
+/// personal folder are not protected roots - the user may pick them explicitly in the tree.
+pub fn is_protected_root(p: &Path) -> bool {
+    let n = norm(p);
+    n.len() < 4 || protected_roots().iter().any(|r| norm(r) == n)
+}
+
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
 pub struct QuarantineEntry {
     pub original: PathBuf,
     pub stored: PathBuf,
     pub bytes: u64,
+    /// True when the user picked this item explicitly in the disk tree / duplicate finder.
+    /// Such items may live in Documents or Downloads, so restore allows them (but never a
+    /// protected root itself).
+    #[serde(default)]
+    pub explicit: bool,
 }
 
 pub fn quarantine_dir(label: &str) -> PathBuf {
@@ -482,13 +494,33 @@ pub fn quarantine_dir(label: &str) -> PathBuf {
 
 /// Move a file or folder into quarantine. Falls back to delete-by-copy across volumes.
 pub fn quarantine(path: &Path, qdir: &Path) -> Option<QuarantineEntry> {
+    quarantine_impl(path, qdir, false)
+}
+
+/// Move an item the user selected explicitly (disk tree, duplicates) into quarantine.
+/// Allows personal folders, but refuses links, relative paths and protected roots.
+pub fn quarantine_any(path: &Path, qdir: &Path) -> Option<QuarantineEntry> {
+    if !path.is_absolute() {
+        return None;
+    }
+    quarantine_impl(path, qdir, true)
+}
+
+fn quarantine_impl(path: &Path, qdir: &Path, explicit: bool) -> Option<QuarantineEntry> {
     let md = fs::symlink_metadata(path).ok()?;
-    if is_link(&md) || !is_safe(path) {
+    if is_link(&md) {
+        return None;
+    }
+    if explicit {
+        if is_protected_root(path) || path.file_name().is_none() {
+            return None;
+        }
+    } else if !is_safe(path) {
         return None;
     }
     let bytes = if md.is_dir() { size_of(path) } else { md.len() };
     if dry() {
-        return Some(QuarantineEntry { original: path.into(), stored: PathBuf::new(), bytes });
+        return Some(QuarantineEntry { original: path.into(), stored: PathBuf::new(), bytes, explicit });
     }
     fs::create_dir_all(qdir).ok()?;
     let n = fs::read_dir(qdir).map(|r| r.count()).unwrap_or(0);
@@ -501,11 +533,12 @@ pub fn quarantine(path: &Path, qdir: &Path) -> Option<QuarantineEntry> {
             fs::remove_file(path).ok()?;
         }
     }
-    let e = QuarantineEntry { original: path.into(), stored, bytes };
+    let e = QuarantineEntry { original: path.into(), stored, bytes, explicit };
     let manifest = qdir.join("manifest.json");
     let mut list: Vec<QuarantineEntry> = fs::read_to_string(&manifest).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
     list.push(e.clone());
     let _ = fs::write(&manifest, serde_json::to_string_pretty(&list).unwrap_or_default());
+    crate::session::note_quarantine(qdir);
     Some(e)
 }
 
@@ -521,8 +554,21 @@ pub fn restore_quarantine(qdir: &Path) -> usize {
     let manifest = qdir.join("manifest.json");
     let list: Vec<QuarantineEntry> = fs::read_to_string(&manifest).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
     // The manifest lives in a machine-wide folder: only trust entries that stay inside this
-    // quarantine folder and restore to a safe, absolute original location.
-    let valid = |e: &QuarantineEntry| quarantine_entry_ok(qdir, &e.stored) && e.original.is_absolute() && is_safe(&e.original);
+    // quarantine folder and restore to a safe, absolute original location. Explicitly picked
+    // user items may restore into personal folders, but never onto a protected root.
+    let valid = |e: &QuarantineEntry| {
+        if !quarantine_entry_ok(qdir, &e.stored) || !e.original.is_absolute() {
+            return false;
+        }
+        if e.original.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+            return false;
+        }
+        if e.explicit {
+            !is_protected_root(&e.original) && e.original.file_name().is_some()
+        } else {
+            is_safe(&e.original)
+        }
+    };
     if dry() {
         return list.iter().filter(|e| valid(e) && e.stored.exists()).count();
     }
@@ -648,11 +694,12 @@ mod tests {
         fs::create_dir_all(&qdir).unwrap();
         fs::write(qdir.join("0001-file.txt"), b"x").unwrap();
         let entries = vec![
-            QuarantineEntry { original: base.join("ok.txt"), stored: qdir.join("../outside.txt"), bytes: 1 },
+            QuarantineEntry { original: base.join("ok.txt"), stored: qdir.join("../outside.txt"), bytes: 1, explicit: false },
             QuarantineEntry {
                 original: super::super::home().join("Documents").join("secret.txt"),
                 stored: qdir.join("0001-file.txt"),
                 bytes: 1,
+                explicit: false,
             },
         ];
         fs::write(qdir.join("manifest.json"), serde_json::to_string(&entries).unwrap()).unwrap();
@@ -669,6 +716,28 @@ mod tests {
         fs::write(qdir.join("0000-leftover.bin"), b"precious").unwrap();
         assert_eq!(restore_quarantine(&qdir), 0);
         assert!(qdir.join("0000-leftover.bin").exists(), "files without a manifest must stay for manual recovery");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn explicit_user_items_may_restore_into_personal_folders_but_not_roots() {
+        let base = std::env::temp_dir().join(format!("broom-q-explicit-{}", std::process::id()));
+        let qdir = base.join("q");
+        fs::create_dir_all(&qdir).unwrap();
+        let original = base.join("Documents").join("note.txt");
+        fs::write(qdir.join("0001-note.txt"), b"data").unwrap();
+        let e = QuarantineEntry { original: original.clone(), stored: qdir.join("0001-note.txt"), bytes: 4, explicit: true };
+        fs::write(qdir.join("manifest.json"), serde_json::to_string(&[e]).unwrap()).unwrap();
+        assert_eq!(restore_quarantine(&qdir), 1);
+        assert_eq!(fs::read(&original).unwrap(), b"data");
+        // explicit entries still never restore onto a protected root
+        let q2 = base.join("q2");
+        fs::create_dir_all(&q2).unwrap();
+        fs::write(q2.join("0001-home"), b"x").unwrap();
+        let bad = QuarantineEntry { original: super::super::home(), stored: q2.join("0001-home"), bytes: 1, explicit: true };
+        fs::write(q2.join("manifest.json"), serde_json::to_string(&[bad]).unwrap()).unwrap();
+        assert_eq!(restore_quarantine(&q2), 0);
+        assert!(q2.join("0001-home").exists());
         let _ = fs::remove_dir_all(&base);
     }
 

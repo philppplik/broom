@@ -435,6 +435,7 @@ pub fn apply(t: &Tweak) -> Result<(), String> {
             });
             save_journal(&j);
         }
+        crate::session::note_tweak(&t.id, &t.name);
     }
     if errors.is_empty() {
         Ok(())
@@ -470,6 +471,7 @@ pub fn undo(t: &Tweak) -> Result<(), String> {
             if !bfs::dry() {
                 save_journal(&j);
             }
+            crate::session::forget_tweak(&t.id);
         }
         Ok(())
     } else {
@@ -495,6 +497,7 @@ pub fn undo_journal_entry(id: &str) -> Result<(), String> {
         if !bfs::dry() {
             save_journal(&j);
         }
+        crate::session::forget_tweak(id);
         Ok(())
     } else {
         Err(errors.join("; "))
