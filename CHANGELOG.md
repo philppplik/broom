@@ -5,8 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-31
+
 ### Added
+- **Boot optimization advice (`broom boot`, Tools → Boot)**: every autostart entry is now classified (script, chat, game launcher, cloud sync, media, browser, vendor updater, security, other) with a short hint and its source (registry, startup folder, launchd, XDG autostart, systemd user). The report adds ranked suggestions: broken entries pointing at missing files, logon scripts, optional apps at logon, many enabled entries (8+ and 15+), a last boot slower than the average, boot time rising over several samples, boots over 30 seconds, and concrete hints for slow systemd units (`NetworkManager-wait-online`, `snapd`, CUPS, Bluetooth, ModemManager, package maintenance, container runtimes, databases, any unit over five seconds). Each suggestion includes the action or exact command. `--json` gains `startup` and `suggestions`.
+- **Twelve Tools**: the Tools tab now also has **Treemap** (`broom treemap [PATH] [--width N] [--height N] [--json]`) and **Plans** (preview and run Broom Plans). The Tools tab loads each tool lazily in its own background job, so one slow tool never blocks another.
+- **Broom Plan** (`broom plan list|show NAME|run NAME [--yes] [--json]`): JSON care plans bundle a clean tier, tweaks, Quick Free Up and a doctor check. Built-ins `weekly-care` and `disk-rescue`; own plans live in `data_dir/Plans/`. Running previews every step first and needs `--yes` or a confirmation in the TUI.
+- **Protected paths and clean rules** (`broom rules list|protect|unprotect|age|no-age`, `data_dir/rules.json`): clean never touches protected paths or anything below them, and min-age rules only clean files older than N days. Editable in Settings → Rules.
+- **Scheduled care** (`broom schedule status|install|remove|run`): optional read-only weekly or daily analysis (Windows Task Scheduler, systemd timers, launchd or cron) that writes a report file and deletes nothing.
+- **Profiles** (`broom profile list|show|apply KEY [--yes]|export|import FILE`): built-in Gaming, Work and Laptop profiles plus portable profiles that carry settings, theme and rules to another PC. Editable in Settings → Profiles.
+- **Live monitor** (`broom monitor [--interval-ms N] [--once] [--json]`): read-only live view of CPU, RAM, disks, network throughput, top processes, battery and SMART values.
+- **Command palette and Explain**: `Ctrl+P` or `:` opens a single field for tabs, tools, tweaks, themes and actions; `i` or `?` explains the selected item (purpose, risk, source, undo).
+- **HTML report card**: `broom report --html [--theme NAME]` writes a self-contained report in the TUI look; `broom settings report-theme NAME` stores the default theme. Also `broom version [--json]` prints version, OS, architecture and data folder.
+- **Activity timeline**: Backups → Timeline (and `broom timeline`) lists sessions, plans, tweaks, backups, quarantine and doctor snapshots with rollback hints.
+- **Clean rules hook**: every clean run now consults protected paths and min-age rules before deleting anything.
 - **Live website on GitHub Pages**: `.github/workflows/pages.yml` publishes `web/` to <https://philppplik.github.io/broom/> on every push to `main` that touches the site. It uses the official Pages actions, runs in the `github-pages` environment and needs no server or secrets.
+- **Broom signet, app icon and favicons** in `web/assets/`: `logo.svg` (broom mark, transparent), `app-icon.svg` / `favicon.svg` (rounded tile), `favicon.ico` (16/32/48/64), PNGs from 16 to 512 px, `apple-touch-icon.png` and `site.webmanifest`. Linked from the website and the design-system docs page.
+- **Broom design system**: `web/assets/ds.css` defines color, spacing (4 px scale), type, radius, shadow and motion tokens as CSS custom properties with the ten Broom palettes; `web/assets/components.css` ships twelve components (Button, Card, Input, Modal, Toast, Navbar, Comparison table, Tabs, Badge, Toggle, Progress, Accordion); `web/tailwind.config.js` maps the same tokens to Tailwind utilities.
+- **Design-system docs page** at `web/design.html`: every token live (color swatches, spacing bars, type specimens) and all twelve components as working examples with a ten-theme switcher, snippets and interactive modal, toast and tabs demos.
+- **Comparison table on the website**: new **Compare** section with Broom against IObit Advanced SystemCare Pro, CCleaner Professional, AVG TuneUp and Wise Care 365 Pro — price per year, free tier, licence, platforms, native ARM64 build and a feature checklist with yes / partial / no marks, plus a note that prices are approximate December 2026 list prices.
 
 ### Changed
 - **Website redesign**: the page no longer puts every section in boxes. "What's inside" is a scroll-guided horizontal carousel (plain grid without JS or with reduced motion), themes sit in a TUI-style deck with a big name, palette strip and text list, downloads are three typographic OS columns, the CLI is two plain command columns, safety is a numbered rule list and the footer is a balanced three-column grid with a legal line.
@@ -187,7 +204,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/philppplik/broom/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/philppplik/broom/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/philppplik/broom/compare/v3.0.2...v3.1.0
 [3.0.2]: https://github.com/philppplik/broom/compare/v3.0.1...v3.0.2

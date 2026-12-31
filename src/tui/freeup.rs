@@ -12,6 +12,10 @@ use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
+use std::time::{Duration, Instant};
+
+/// Cached analysis results are reused on tab switches for this long.
+const REFRESH_AFTER: Duration = Duration::from_secs(60);
 
 enum Ev {
     Item(usize, Outcome),
@@ -31,7 +35,7 @@ pub struct FreeUpTab {
     list: ListView,
     plist: ListView,
     job: Option<Job<Ev>>,
-    loaded: bool,
+    loaded_at: Option<Instant>,
     restore_point: Option<bool>,
 }
 
@@ -52,17 +56,17 @@ impl FreeUpTab {
             list: ListView::default(),
             plist: ListView::default(),
             job: None,
-            loaded: false,
+            loaded_at: None,
             restore_point: None,
         }
     }
 
-    /// Read-only analysis of the quick items and current memory use.
+    /// Read-only analysis of the quick items and current memory use. Cached values stay
+    /// visible while the background job refreshes them.
     fn plan(&mut self) {
         if self.job.is_some() {
             return;
         }
-        self.res.fill(None);
         self.restore_point = None;
         self.job = Some(Job::spawn("Analyzing Quick Free Up (read-only)", |r| {
             bfs::set_thread_dry(true);
@@ -169,7 +173,13 @@ impl FreeUpTab {
     }
 
     fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
-        self.job.take().is_some()
+        match self.job.take() {
+            Some(mut j) => {
+                j.cancel();
+                true
+            }
+            None => false,
+        }
     }
 
     fn render_quick(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
@@ -360,10 +370,33 @@ impl Tab for FreeUpTab {
     }
 
     fn activate(&mut self, _ctx: &mut Ctx) {
-        if !self.loaded {
-            self.loaded = true;
+        if self.job.is_some() {
+            return;
+        }
+        let stale = self.loaded_at.map(|t| t.elapsed() >= REFRESH_AFTER).unwrap_or(true);
+        if stale {
             self.plan();
         }
+    }
+
+    fn explain(&self) -> Option<crate::explain::Explain> {
+        if self.view != 0 {
+            return None;
+        }
+        let it = self.items.get(self.list.sel)?;
+        let mut what = format!("{} ({})", it.desc, it.category);
+        if let Some(Some(o)) = self.res.get(self.list.sel) {
+            what.push_str(&format!(" Currently about {} in {} file(s).", util::fmt_size(o.bytes), o.files));
+        }
+        Some(crate::explain::Explain {
+            title: it.name.to_string(),
+            what,
+            risk: format!("{} · {} tier", it.risk.label(), clean::TIERS[(it.tier as usize).saturating_sub(1).min(2)]),
+            source: "Quick Free Up analysis".into(),
+            undo: "Disk junk is deleted after confirmation; RAM trimming only releases cached pages (the OS reclaims them on demand)."
+                .into(),
+            doc: "https://github.com/philppplik/broom#free-up".into(),
+        })
     }
 
     fn busy(&self, tick: usize) -> Option<String> {
@@ -381,8 +414,15 @@ impl Tab for FreeUpTab {
                         *slot = Some(o);
                     }
                 }
-                Ev::MemInfo(m) => self.mem_info = Some(m),
-                Ev::PlanDone => {}
+                Ev::MemInfo(m) => {
+                    self.mem_info = Some(m);
+                    if self.loaded_at.is_none() {
+                        self.loaded_at = Some(Instant::now());
+                    }
+                }
+                Ev::PlanDone => {
+                    self.loaded_at = Some(Instant::now());
+                }
                 Ev::QuickDone(rep) => {
                     for (i, it) in rep.items.iter().enumerate() {
                         if let Some(slot) = self.res.get_mut(i) {

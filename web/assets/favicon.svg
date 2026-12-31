@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Broom app icon">
+  <rect x="4" y="4" width="120" height="120" rx="27" fill="#0e1018"/>
+  <rect x="4" y="4" width="120" height="120" rx="27" fill="none" stroke="#3a4058" stroke-width="2.5"/>
+  <circle cx="104" cy="26" r="40" fill="#7ea8e8" opacity="0.10"/>
+  <g transform="translate(64 64) scale(.82) translate(-64 -64)">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M103 19 L65 73" stroke="#7ea8e8" stroke-width="9"/>
+      <path d="M103 19 L96 28" stroke="#e0b278" stroke-width="9"/>
+      <path d="M50.5 66.5 L77.5 85.5 L66.7 114.6 L43.3 107 L26.7 86.4 Z" fill="#e0b278" stroke="none"/>
+      <path d="M57.3 71 L33 94 M64 76.3 L50 106 M70.7 81.6 L60 111" stroke="#0e1018" stroke-width="3"/>
+      <path d="M50.5 66.5 L77.5 85.5" stroke="#7ea8e8" stroke-width="11"/>
+    </g>
+    <circle cx="34" cy="38" r="3.2" fill="#e0b278"/>
+    <circle cx="24" cy="56" r="2.2" fill="#7ea8e8"/>
+    <circle cx="46" cy="26" r="2" fill="#e2e8fa"/>
+  </g>
+</svg>

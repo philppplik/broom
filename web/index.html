@@ -5,8 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Broom — clean, free up, uninstall, tweak and diagnose your PC from one terminal UI</title>
 <meta name="description" content="Broom is a free, open-source terminal UI for Windows, macOS and Linux: clean junk, free up RAM, uninstall apps, apply reversible tweaks, diagnose your PC and pick from ten themes.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="assets/site.webmanifest">
+<link rel="stylesheet" href="assets/ds.css">
+<link rel="stylesheet" href="assets/components.css">
 <style>
 :root{--bg:#07080d;--panel:#0e1018;--accent:#7ea8e8;--accent2:#e0b278;--dim:#707892;--border:#3a4058;--ok:#96c88c;--warn:#e2b878;--bad:#e8828c;--text:#aab2cd;--bright:#e2e8fa;--ink:#141620;--surface:#1c2030;--select:#2c3452;--source:#b292d6;--logo-low:#5c74aa}
+/* Design-system components on this page follow the active Broom palette */
+:root{--ds-bg:var(--bg);--ds-panel:var(--panel);--ds-surface:var(--surface);--ds-select:var(--select);--ds-border:var(--border);--ds-dim:var(--dim);--ds-text:var(--text);--ds-bright:var(--bright);--ds-ink:var(--ink);--ds-accent:var(--accent);--ds-accent-2:var(--accent2);--ds-ok:var(--ok);--ds-warn:var(--warn);--ds-bad:var(--bad);--ds-source:var(--source);--ds-logo-low:var(--logo-low)}
+.brandmark{width:18px;height:18px;vertical-align:-3px;margin-right:5px}
 html[data-theme="midnight"]{--accent:#5c8cdc;--accent2:#bec8e6;--dim:#606880;--border:#283048;--ok:#78beaa;--warn:#dcaa6e;--bad:#e66e82;--text:#a0acc8;--bright:#d7e1f5;--ink:#0c0e18;--surface:#141828;--select:#242e4c;--source:#9682cd;--logo-low:#486096}
 html[data-theme="nord"]{--accent:#88c0d0;--accent2:#ebcb8b;--dim:#6e7a93;--border:#3b4252;--ok:#a3be8c;--warn:#ebcb8b;--bad:#bf616a;--text:#d8dee9;--bright:#eceff4;--ink:#2e3440;--surface:#2e3440;--select:#434c5e;--source:#b48ead;--logo-low:#5e81ac}
 html[data-theme="gruvbox"]{--accent:#83a598;--accent2:#fabd2f;--dim:#928374;--border:#504945;--ok:#b8bb26;--warn:#fabd2f;--bad:#fb4934;--text:#d5c4a1;--bright:#fbf1c7;--ink:#282828;--surface:#3c3836;--select:#504945;--source:#d3869b;--logo-low:#458588}
@@ -74,8 +83,8 @@ h2 code{color:var(--accent)}
 .feat-rail{display:none;height:2px;background:var(--surface);margin-top:16px;position:relative}
 .feat-rail i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);display:block}
 .feat-track{display:flex;flex-wrap:wrap;gap:0}
-.feat-item{flex:0 0 33.333%;padding:18px 26px 18px 0;min-width:0}
-.feat-num{display:block;font-size:clamp(56px,7vw,96px);line-height:.95;font-weight:700;color:var(--border);letter-spacing:-4px;margin-bottom:-2px}
+.feat-item{flex:0 0 33.333%;padding:34px 26px 18px 0;min-width:0}
+.feat-num{display:block;font-size:clamp(56px,7vw,96px);line-height:.95;font-weight:700;color:var(--border);letter-spacing:-4px;margin:0 0 -2px}
 .feat-item h3{font-size:clamp(18px,1.8vw,22px);color:var(--bright);margin:6px 0 8px}
 .feat-item p{margin:0 0 10px;font-size:14px;color:var(--text);max-width:46ch}
 .feat-item .tag{font-size:12px;color:var(--dim)}
@@ -86,8 +95,8 @@ html.carousel .feat-pin .wrap{width:100%}
 html.carousel .feat-rail{display:block}
 html.carousel .feat-view{overflow:hidden;padding-bottom:38px}
 html.carousel .feat-track{flex-wrap:nowrap;gap:0;will-change:transform}
-html.carousel .feat-item{flex:0 0 min(500px,78vw);padding:0 48px 0 28px;border-left:1px solid var(--border)}
-html.carousel .feat-item:nth-child(3n+2){flex-basis:min(580px,84vw);transform:translateY(30px)}
+html.carousel .feat-item{flex:0 0 min(500px,78vw);padding:34px 48px 0 28px;border-left:1px solid var(--border)}
+html.carousel .feat-item:nth-child(3n+2){flex-basis:min(580px,84vw)}
 html.carousel .feat-item:nth-child(3n){flex-basis:min(440px,74vw)}
 /* themes: a TUI-style deck instead of a card grid */
 .deck{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:24px 0;margin-top:6px}
@@ -165,7 +174,7 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
 <canvas id="grain" aria-hidden="true"></canvas>
 <div class="wrap">
   <div class="top">
-    <span class="brand">BROOM</span><span class="ver" id="ver">v3.2.0</span>
+    <span class="brand"><img class="brandmark" src="assets/logo.svg" alt="" width="18" height="18">BROOM</span><span class="ver" id="ver">v3.2.0</span>
     <span class="sep">·</span><span>Windows</span><span class="sep">·</span><span>macOS</span><span class="sep">·</span><span>Linux</span>
     <span class="meta"><span>MIT</span><span class="sep">·</span><span>no telemetry</span><span class="sep">·</span><span>terminal UI</span></span>
   </div>
@@ -173,10 +182,11 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
     <a href="#home" class="on"><b>1</b>Home</a>
     <a href="#features"><b>2</b>Features</a>
     <a href="#themes"><b>3</b>Themes</a>
-    <a href="#download"><b>4</b>Download</a>
-    <a href="#cli"><b>5</b>CLI</a>
-    <a href="#safety"><b>6</b>Safety</a>
-    <a href="https://github.com/philppplik/broom"><b>7</b>GitHub</a>
+    <a href="#compare"><b>4</b>Compare</a>
+    <a href="#download"><b>5</b>Download</a>
+    <a href="#cli"><b>6</b>CLI</a>
+    <a href="#safety"><b>7</b>Safety</a>
+    <a href="https://github.com/philppplik/broom"><b>8</b>GitHub</a>
   </nav>
 
   <header class="hero" id="home">
@@ -247,6 +257,51 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
     <div class="deck-strip" id="tstrip" aria-hidden="true"></div>
     <div class="tlist" id="tlist" role="list" aria-label="Choose a theme"></div>
     <div class="cline"><code>$ broom settings theme nord   # slate, midnight, nord, gruvbox, solarized, dracula, matrix, amber, sunset, mono</code></div>
+  </section>
+
+  <section id="compare">
+    <h2>Free forever. Paid everywhere else.</h2>
+    <p class="sub">Broom against four paid Windows cleaners: features, price and platform support side by side. Prices are approximate yearly list prices from vendor sites (December 2026) &mdash; vendors run frequent discounts.</p>
+    <div class="ds-compare">
+      <table class="ds-compare__table">
+        <thead>
+          <tr>
+            <th scope="col">Feature</th>
+            <th scope="col" class="ds-compare__col--broom"><span class="ds-compare__plan">Broom<small>free &middot; MIT</small></span></th>
+            <th scope="col"><span class="ds-compare__plan">IObit ASC Pro<small>Advanced SystemCare</small></span></th>
+            <th scope="col"><span class="ds-compare__plan">CCleaner Pro<small>Professional</small></span></th>
+            <th scope="col"><span class="ds-compare__plan">AVG TuneUp<small>Ultimate</small></span></th>
+            <th scope="col"><span class="ds-compare__plan">Wise 365<small>Wise Care 365 Pro</small></span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="ds-compare__group"><th colspan="6" scope="colgroup">Price &amp; licence</th></tr>
+          <tr><th scope="row">Price per year</th><td class="ds-compare__col--broom"><span class="ds-compare__price">&euro;0<small>free forever</small></span></td><td><span class="ds-compare__price">&asymp; &euro;30<small>subscription</small></span></td><td><span class="ds-compare__price">&asymp; &euro;40<small>subscription</small></span></td><td><span class="ds-compare__price">&asymp; &euro;45<small>subscription</small></span></td><td><span class="ds-compare__price">&asymp; &euro;30<small>subscription</small></span></td></tr>
+          <tr><th scope="row">Usable free version</th><td class="ds-compare__col--broom">Full, no limits</td><td>Yes, with ads for upgrades</td><td>Yes, limited features</td><td>Trial only</td><td>Yes, limited features</td></tr>
+          <tr><th scope="row">Open source (MIT)</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td></tr>
+          <tr><th scope="row">Platforms</th><td class="ds-compare__col--broom">Windows &middot; macOS &middot; Linux</td><td>Windows</td><td>Windows &middot; macOS</td><td>Windows</td><td>Windows</td></tr>
+          <tr><th scope="row">Native ARM64 build</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not listed">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not listed">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not listed">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not listed">&ndash;</span></td></tr>
+          <tr><th scope="row">No ads or upsell prompts</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td></tr>
+          <tr class="ds-compare__group"><th colspan="6" scope="colgroup">Functions</th></tr>
+          <tr><th scope="row">Junk &amp; cache cleaning</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td></tr>
+          <tr><th scope="row">Uninstall apps</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td></tr>
+          <tr><th scope="row">Leftovers go to restorable quarantine</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td></tr>
+          <tr><th scope="row">Reversible tweaks with exact undo</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td></tr>
+          <tr><th scope="row">Startup manager</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td></tr>
+          <tr><th scope="row">Health check / doctor score</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td></tr>
+          <tr><th scope="row">Live system monitor</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td></tr>
+          <tr><th scope="row">RAM free up</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td></tr>
+          <tr><th scope="row">Duplicate finder</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td></tr>
+          <tr><th scope="row">Disk usage treemap</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td></tr>
+          <tr><th scope="row">Scheduled care (opt-in, analyze only)</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td><td><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td></tr>
+          <tr><th scope="row">Protected paths &amp; min-age rules</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">&asymp;</span></td></tr>
+          <tr><th scope="row">Broom Plan playbooks</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td></tr>
+          <tr><th scope="row">CLI &amp; automation</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td></tr>
+          <tr><th scope="row">Offline / redacted reports</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">&#10003;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">&ndash;</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="ds-compare__note">&asymp; = partial or only in a higher tier. &ndash; = not included in the standard suite. Prices and features are listed as of December 2026; vendors change tiers and offers often. Broom is MIT licensed &mdash; read the code and build it yourself.</p>
   </section>
 
   <section id="download">
@@ -339,6 +394,7 @@ footer{border-top:1px solid var(--border);margin-top:56px;padding:26px 0 34px;co
       <div class="foot-col">
         <b>Docs &amp; legal</b>
         <a href="https://github.com/philppplik/broom/blob/main/docs/ENGINEERING.md">Engineering notes</a>
+        <a href="design.html">Design system</a>
         <a href="https://github.com/philppplik/broom/blob/main/THIRD-PARTY-NOTICES.md">Third-party notices</a>
         <a href="https://github.com/philppplik/broom/blob/main/LICENSE">MIT license</a>
         <span>© 2026 Philipp Paulik</span>

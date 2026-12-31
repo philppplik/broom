@@ -24,7 +24,9 @@ use ratatui::style::{Color, Modifier, Style, Stylize};
 use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
 use ratatui::Frame;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use theme::*;
 
@@ -37,14 +39,21 @@ pub enum Msg<T> {
 }
 
 #[derive(Clone)]
-pub struct Reporter<T>(Sender<Msg<T>>);
+pub struct Reporter<T> {
+    tx: Sender<Msg<T>>,
+    cancel: Arc<AtomicBool>,
+}
 
 impl<T> Reporter<T> {
     pub fn progress(&self, done: usize, total: usize, label: impl Into<String>) {
-        let _ = self.0.send(Msg::Progress(done, total, label.into()));
+        let _ = self.tx.send(Msg::Progress(done, total, label.into()));
     }
     pub fn send(&self, t: T) {
-        let _ = self.0.send(Msg::Data(t));
+        let _ = self.tx.send(Msg::Data(t));
+    }
+    /// True once the tab cancelled this job: long scans should stop early.
+    pub fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
     }
 }
 
@@ -55,17 +64,31 @@ pub struct Job<T> {
     pub label: String,
     pub started: Instant,
     finished: bool,
+    cancel: Arc<AtomicBool>,
 }
 
 impl<T: Send + 'static> Job<T> {
     pub fn spawn(label: &str, f: impl FnOnce(Reporter<T>) + Send + 'static) -> Self {
         let (tx, rx) = channel();
-        let rep = Reporter(tx.clone());
+        let cancel = Arc::new(AtomicBool::new(false));
+        let rep = Reporter { tx: tx.clone(), cancel: cancel.clone() };
         std::thread::spawn(move || {
             f(rep);
             let _ = tx.send(Msg::Finished);
         });
-        Job { rx, done: 0, total: 0, label: label.into(), started: Instant::now(), finished: false }
+        Job { rx, done: 0, total: 0, label: label.into(), started: Instant::now(), finished: false, cancel }
+    }
+
+    /// Ask the worker to stop and drop all pending messages.
+    pub fn cancel(&mut self) {
+        self.cancel.store(true, Ordering::Relaxed);
+        self.finished = true;
+        while self.rx.try_recv().is_ok() {}
+    }
+
+    /// Cancellation token of this job (for child scans that want to stop early).
+    pub fn cancel_flag(&self) -> Arc<AtomicBool> {
+        self.cancel.clone()
     }
 
     /// Drain pending messages; returns the data items received.
@@ -166,11 +189,22 @@ pub trait Tab {
     fn description(&self) -> &'static str {
         ""
     }
+    /// Explain mode (`i` / `?`): metadata about the selected item, if this tab has one.
+    fn explain(&self) -> Option<crate::explain::Explain> {
+        None
+    }
+    /// Command palette dispatch for this tab (e.g. `open 3` on Tools, `view 1` on Settings,
+    /// `find <tweak-id>` on Tweaks, `view timeline` on Backups).
+    fn command(&mut self, _cmd: &str, _ctx: &mut Ctx) -> Cmd {
+        Cmd::None
+    }
 }
 
 enum Modal {
     Confirm(usize, Confirm),
     Info(String, Vec<Line<'static>>, u16),
+    Explain(String, Vec<Line<'static>>, u16),
+    Palette { query: String, sel: usize },
     Help,
 }
 
@@ -184,6 +218,7 @@ struct App {
     quit: bool,
     os_line: String,
     last_esc: Option<Instant>,
+    palette_all: Vec<crate::palette::Entry>,
 }
 
 pub const TAB_HOME: usize = 0;
@@ -221,6 +256,7 @@ impl App {
             body: Rect::default(),
             quit: false,
             last_esc: None,
+            palette_all: Vec::new(),
             os_line: format!("{} · {}", util::sys::os_pretty(), util::native_arch()),
         }
     }
@@ -384,8 +420,62 @@ impl App {
                     _ => self.modal = Some(Modal::Info(t, l, scroll)),
                 },
                 Modal::Help => {}
+                Modal::Explain(t, l, scroll) => match k.code {
+                    KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') | KeyCode::Char('i') | KeyCode::Char('?') => {}
+                    KeyCode::Down | KeyCode::Char('j') => self.modal = Some(Modal::Explain(t, l, scroll.saturating_add(1))),
+                    KeyCode::Up | KeyCode::Char('k') => self.modal = Some(Modal::Explain(t, l, scroll.saturating_sub(1))),
+                    KeyCode::PageDown => self.modal = Some(Modal::Explain(t, l, scroll.saturating_add(10))),
+                    KeyCode::PageUp => self.modal = Some(Modal::Explain(t, l, scroll.saturating_sub(10))),
+                    _ => self.modal = Some(Modal::Explain(t, l, scroll)),
+                },
+                Modal::Palette { query, sel } => {
+                    let filtered: Vec<crate::palette::Entry> =
+                        crate::palette::search(&self.palette_all, &query, 60).into_iter().cloned().collect();
+                    match k.code {
+                        KeyCode::Esc => {}
+                        KeyCode::Enter => {
+                            if let Some(e) = filtered.get(sel) {
+                                let action = e.action.clone();
+                                if let Some(fg) = self.run_palette_action(&action) {
+                                    self.last_esc = None;
+                                    return Some(fg);
+                                }
+                            }
+                        }
+                        KeyCode::Up => {
+                            self.modal = Some(Modal::Palette { query, sel: sel.saturating_sub(1) });
+                        }
+                        KeyCode::Down => {
+                            let max = filtered.len().saturating_sub(1);
+                            self.modal = Some(Modal::Palette { query, sel: (sel + 1).min(max) });
+                        }
+                        KeyCode::PageUp => {
+                            self.modal = Some(Modal::Palette { query, sel: sel.saturating_sub(10) });
+                        }
+                        KeyCode::PageDown => {
+                            let max = filtered.len().saturating_sub(1);
+                            self.modal = Some(Modal::Palette { query, sel: (sel + 10).min(max) });
+                        }
+                        KeyCode::Backspace => {
+                            let mut q = query;
+                            q.pop();
+                            self.modal = Some(Modal::Palette { query: q, sel: 0 });
+                        }
+                        KeyCode::Char(c) if !k.modifiers.contains(KeyModifiers::CONTROL) && !k.modifiers.contains(KeyModifiers::ALT) => {
+                            let mut q = query;
+                            q.push(c);
+                            self.modal = Some(Modal::Palette { query: q, sel: 0 });
+                        }
+                        _ => self.modal = Some(Modal::Palette { query, sel }),
+                    }
+                }
             }
             self.last_esc = None;
+            return None;
+        }
+        // Command palette opens with Ctrl+P anywhere (except while typing in a search box).
+        if k.code == KeyCode::Char('p') && k.modifiers.contains(KeyModifiers::CONTROL) && !self.tabs[self.active].typing() {
+            self.open_palette();
             return None;
         }
         // Double Esc aborts the running action of the active tab (or leaves the pane first).
@@ -407,9 +497,26 @@ impl App {
                     self.quit = true;
                     return None;
                 }
-                KeyCode::Char('?') | KeyCode::F(1) => {
+                KeyCode::Char(':') => {
+                    self.open_palette();
+                    return None;
+                }
+                KeyCode::Char('?') => {
+                    if !self.explain_selected() {
+                        self.modal = Some(Modal::Help);
+                    }
+                    return None;
+                }
+                KeyCode::F(1) => {
                     self.modal = Some(Modal::Help);
                     return None;
+                }
+                KeyCode::Char('i') => {
+                    let a = self.active;
+                    if self.tabs[a].explain().is_some() {
+                        self.explain_selected();
+                        return None;
+                    }
                 }
                 KeyCode::F(2) => {
                     let d = !bfs::dry();
@@ -496,7 +603,7 @@ impl App {
         self.tabs[a].render(f, self.body, &self.ctx);
         self.draw_status(f, status);
         let mut h = self.tabs[a].hints();
-        h.extend_from_slice(&[("Tab", "tabs"), ("F2", "dry run"), ("?", "help"), ("q", "quit")]);
+        h.extend_from_slice(&[("Tab", "tabs"), ("Ctrl+P", "palette"), ("F2", "dry run"), ("?", "help"), ("q", "quit")]);
         draw_footer(f, footer, &h);
         if let Some(start) = self.ctx.confetti {
             let age = self.ctx.tick.saturating_sub(start);
@@ -507,11 +614,171 @@ impl App {
         match &self.modal {
             Some(Modal::Confirm(_, c)) => draw_confirm(f, c),
             Some(Modal::Info(t, l, s)) => draw_info(f, t, l, *s),
+            Some(Modal::Explain(t, l, s)) => draw_info(f, t, l, *s),
+            Some(Modal::Palette { query, sel }) => self.draw_palette(f, query, *sel),
             Some(Modal::Help) => draw_help(f, &self.tabs[a].hints()),
             None => {}
         }
         // Last step of every frame: swap base palette colors for the active theme.
         f.render_widget(theme::ThemePaint, f.area());
+    }
+
+    fn open_palette(&mut self) {
+        if !self.ctx.settings.palette {
+            self.ctx.toast("Command palette is off (broom settings palette on)");
+            return;
+        }
+        self.palette_all = crate::palette::catalog();
+        self.modal = Some(Modal::Palette { query: String::new(), sel: 0 });
+    }
+
+    /// Show the Explain modal for the active tab's selection. Returns false when there is none.
+    fn explain_selected(&mut self) -> bool {
+        let a = self.active;
+        let Some(e) = self.tabs[a].explain() else {
+            self.ctx.toast("Nothing selected to explain");
+            return false;
+        };
+        let mut lines =
+            vec![Line::from(Span::styled(e.title.clone(), Style::new().fg(ACCENT).add_modifier(Modifier::BOLD))), Line::default()];
+        for l in e.lines() {
+            lines.push(Line::from(l));
+        }
+        self.modal = Some(Modal::Explain("Explain".into(), lines, 0));
+        true
+    }
+
+    fn run_palette_action(&mut self, action: &str) -> Option<(Vec<String>, u32)> {
+        if let Some(n) = action.strip_prefix("tab:") {
+            if let Ok(i) = n.parse::<usize>() {
+                self.switch(i);
+            }
+        } else if let Some(n) = action.strip_prefix("tool:") {
+            self.switch(TAB_TOOLS);
+            if let Ok(i) = n.parse::<usize>() {
+                let a = self.active;
+                if let Cmd::Foreground(c, t) = self.tabs[a].command(&format!("open {i}"), &mut self.ctx) {
+                    return Some((c, t));
+                }
+            }
+        } else if let Some(n) = action.strip_prefix("settings:") {
+            self.switch(TAB_SETTINGS);
+            if let Ok(i) = n.parse::<usize>() {
+                let a = self.active;
+                if let Cmd::Foreground(c, t) = self.tabs[a].command(&format!("view {i}"), &mut self.ctx) {
+                    return Some((c, t));
+                }
+            }
+        } else if let Some(key) = action.strip_prefix("theme:") {
+            let mut s = self.ctx.settings.clone();
+            match crate::settings::set_theme(&mut s, key) {
+                Ok(k) => match crate::settings::save(&s) {
+                    Ok(()) => {
+                        self.ctx.settings = s;
+                        theme::set_theme(&k);
+                        self.ctx.toast(format!("Theme: {k}"));
+                    }
+                    Err(e) => self.ctx.error(e),
+                },
+                Err(e) => self.ctx.error(e),
+            }
+        } else if let Some(key) = action.strip_prefix("setting:") {
+            let cur = crate::settings::get(&self.ctx.settings, key).unwrap_or(false);
+            let mut s = self.ctx.settings.clone();
+            match crate::settings::set(&mut s, key, !cur) {
+                Ok(()) => match crate::settings::save(&s) {
+                    Ok(()) => {
+                        self.ctx.settings = s;
+                        self.ctx.toast(format!("{key}: {}", if cur { "off" } else { "on" }));
+                    }
+                    Err(e) => self.ctx.error(e),
+                },
+                Err(e) => self.ctx.error(e),
+            }
+        } else if let Some(id) = action.strip_prefix("tweak:") {
+            self.switch(TAB_TWEAKS);
+            let a = self.active;
+            if let Cmd::Foreground(c, t) = self.tabs[a].command(&format!("find {id}"), &mut self.ctx) {
+                return Some((c, t));
+            }
+        } else {
+            match action {
+                "action:dryrun" => {
+                    let d = !bfs::dry();
+                    bfs::DRY_RUN.store(d, Ordering::Relaxed);
+                    self.ctx.toast(if d { "Dry run ON - nothing will be changed" } else { "Dry run OFF - changes are real" });
+                }
+                "action:help" => self.modal = Some(Modal::Help),
+                "action:explain" => {
+                    self.explain_selected();
+                }
+                "action:timeline" => {
+                    self.switch(TAB_BACKUPS);
+                    let a = self.active;
+                    let _ = self.tabs[a].command("view timeline", &mut self.ctx);
+                }
+                "action:report-html" => match crate::report_html::build_html(&self.ctx.settings.report_theme) {
+                    Ok(html) => {
+                        let dir = util::data_dir().join("Reports");
+                        let path = dir.join(format!("report-{}.html", chrono::Local::now().format("%Y%m%d-%H%M%S")));
+                        let res = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&path, html));
+                        match res {
+                            Ok(()) => {
+                                let body = vec![
+                                    Line::from("HTML report card written (self-contained, offline, no external assets)."),
+                                    Line::default(),
+                                    Line::from(format!("File: {}", path.display())),
+                                    Line::from("Open it in any browser to view or print it."),
+                                ];
+                                self.modal = Some(Modal::Info("HTML report".into(), body, 0));
+                            }
+                            Err(e) => self.ctx.error(format!("Could not write report: {e}")),
+                        }
+                    }
+                    Err(e) => self.ctx.error(e),
+                },
+                _ => {}
+            }
+        }
+        None
+    }
+
+    fn draw_palette(&self, f: &mut Frame, query: &str, sel: usize) {
+        let w = 78.min(f.area().width.saturating_sub(4)).max(40);
+        let h = 22.min(f.area().height.saturating_sub(4)).max(10);
+        let area = centered(f.area(), w, h);
+        f.render_widget(Clear, area);
+        let res = crate::palette::search(&self.palette_all, query, 60);
+        let mut lines: Vec<Line> = Vec::new();
+        lines.push(Line::from(vec![
+            Span::styled(" > ", Style::new().fg(ACCENT).add_modifier(Modifier::BOLD)),
+            Span::raw(query.to_string()),
+            Span::styled("▌", Style::new().fg(ACCENT)),
+        ]));
+        lines.push(Line::default());
+        let visible = area.height.saturating_sub(5) as usize;
+        if res.is_empty() {
+            lines.push(Line::from("  no match").fg(DIM));
+        } else {
+            let start = sel.saturating_sub(visible.saturating_sub(1));
+            for (i, e) in res.iter().enumerate().skip(start).take(visible.max(1)) {
+                lines.push(Line::from(vec![
+                    Span::styled(format!(" {:<10}", clip(&e.group, 9)), Style::new().fg(DIM)),
+                    Span::raw(if i == sel { "▸ " } else { "  " }),
+                    Span::styled(
+                        e.title.clone(),
+                        if i == sel { Style::new().fg(INK).bg(ACCENT).add_modifier(Modifier::BOLD) } else { Style::new().fg(TEXT) },
+                    ),
+                    Span::styled(format!("  {}", e.hint), Style::new().fg(DIM)),
+                ]));
+            }
+        }
+        f.render_widget(
+            Paragraph::new(lines)
+                .style(Style::new().fg(TEXT))
+                .block(focused_block("Command palette").title_bottom(Line::from(" ↑↓ choose · Enter run · Esc close ").fg(DIM))),
+            area,
+        );
     }
 
     fn draw_header(&self, f: &mut Frame, area: Rect) {
@@ -714,6 +981,8 @@ fn draw_help(f: &mut Frame, tab_hints: &[(&str, &str)]) {
         ("← →", "switch views inside a tab / choose a tool"),
         ("↑ ↓ PgUp PgDn", "move (mouse wheel works too)"),
         ("F2", "toggle dry run - nothing is changed while on"),
+        ("Ctrl+P / :", "command palette: one field for tabs, tools, tweaks, themes"),
+        ("i / ?", "explain the selected item (purpose, risk, source, undo)"),
         ("?", "this help"),
         ("q / Ctrl+C", "quit"),
     ] {

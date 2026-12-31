@@ -23,6 +23,10 @@ pub struct Settings {
     pub confetti: bool,
     /// Mouse clicks and wheel scrolling in the TUI (takes effect on the next start).
     pub mouse: bool,
+    /// Command palette (`Ctrl+P` or `:`) in the TUI.
+    pub palette: bool,
+    /// Theme key used by the HTML report card (`broom report --html`).
+    pub report_theme: String,
 }
 
 impl Default for Settings {
@@ -34,16 +38,19 @@ impl Default for Settings {
             animations: true,
             confetti: true,
             mouse: true,
+            palette: true,
+            report_theme: crate::tui::theme::DEFAULT_THEME.to_string(),
         }
     }
 }
 
 /// Keys accepted by the Settings view and `broom settings`.
-pub const KEYS: [(&str, &str); 4] = [
+pub const KEYS: [(&str, &str); 5] = [
     ("intro", "3-second boot intro when the TUI starts (any key skips it)"),
     ("animations", "Animated broom and dust while a job runs"),
     ("confetti", "Confetti burst after a clean run that freed space"),
     ("mouse", "Mouse clicks and wheel in the TUI (applies on next start)"),
+    ("palette", "Command palette: Ctrl+P or : opens one field for tabs, tools and actions"),
 ];
 
 pub fn path() -> PathBuf {
@@ -60,6 +67,9 @@ pub fn load() -> Settings {
             s.format = FORMAT;
             if !crate::tui::theme::is_theme(&s.theme) {
                 s.theme = crate::tui::theme::DEFAULT_THEME.to_string();
+            }
+            if !crate::tui::theme::is_theme(&s.report_theme) {
+                s.report_theme = crate::tui::theme::DEFAULT_THEME.to_string();
             }
             s
         })
@@ -84,6 +94,7 @@ pub fn get(s: &Settings, key: &str) -> Option<bool> {
         "animations" => Some(s.animations),
         "confetti" => Some(s.confetti),
         "mouse" => Some(s.mouse),
+        "palette" => Some(s.palette),
         _ => None,
     }
 }
@@ -103,9 +114,19 @@ pub fn set(s: &mut Settings, key: &str, on: bool) -> Result<(), String> {
         "animations" => s.animations = on,
         "confetti" => s.confetti = on,
         "mouse" => s.mouse = on,
-        _ => return Err(format!("unknown setting '{key}' (known: intro, animations, confetti, mouse)")),
+        "palette" => s.palette = on,
+        _ => return Err(format!("unknown setting '{key}' (known: intro, animations, confetti, mouse, palette)")),
     }
     Ok(())
+}
+
+/// Set the theme used by the HTML report card; returns the stored lowercase key.
+pub fn set_report_theme(s: &mut Settings, name: &str) -> Result<String, String> {
+    let Some(i) = crate::tui::theme::theme_index(name) else {
+        return Err(format!("unknown theme '{name}' (known: {})", crate::tui::theme::theme_keys().join(", ")));
+    };
+    s.report_theme = crate::tui::theme::THEMES[i].key.to_string();
+    Ok(s.report_theme.clone())
 }
 
 /// Parse a boolean switch: on/off, true/false, yes/no, 1/0.

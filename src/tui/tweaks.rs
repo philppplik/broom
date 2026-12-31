@@ -12,6 +12,10 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
 use std::collections::HashSet;
+use std::time::{Duration, Instant};
+
+/// Cached tweak states are refreshed in the background after this age.
+const FRESH: Duration = Duration::from_secs(60);
 
 enum Ev {
     States(Vec<State>),
@@ -44,6 +48,8 @@ pub struct TweaksTab {
     bmarks: HashSet<usize>,
     blist: ListView,
     loaded: bool,
+    loaded_at: Option<Instant>,
+    states_pending: bool,
 }
 
 const TAG_APPLY: u32 = 1;
@@ -77,6 +83,8 @@ impl TweaksTab {
             bmarks: HashSet::new(),
             blist: ListView::default(),
             loaded: false,
+            loaded_at: None,
+            states_pending: false,
         };
         t.refilter();
         t
@@ -107,9 +115,24 @@ impl TweaksTab {
         if self.job.is_some() {
             return;
         }
+        self.states_pending = true;
         self.job = Some(Job::spawn("Reading current settings", |r| {
             let all = tweaks::catalog();
-            r.send(Ev::States(all.iter().map(tweaks::state).collect()));
+            let total = all.len();
+            let mut states = Vec::with_capacity(total);
+            for (n, t) in all.iter().enumerate() {
+                if r.cancelled() {
+                    return;
+                }
+                if n % 8 == 0 {
+                    r.progress(n, total, "Reading current settings");
+                }
+                states.push(tweaks::state(t));
+            }
+            r.send(Ev::States(states));
+            if r.cancelled() {
+                return;
+            }
             #[cfg(windows)]
             r.send(Ev::Bloat(tweaks::debloat::list()));
             r.send(Ev::Dns(dns::providers(), dns::current()));
@@ -191,8 +214,9 @@ impl TweaksTab {
         let applied = self.states.iter().filter(|s| **s == State::Applied).count();
         let presets = tweaks::presets();
         let preset = presets.get(self.preset.wrapping_sub(1)).map(|p| format!(" · preset: {}", p.0)).unwrap_or_default();
+        let loading = if self.states_pending { " · reading current settings..." } else { "" };
         let title = format!(
-            "Tweaks · {} total · {applied} active · {} marked{preset}{}",
+            "Tweaks · {} total · {applied} active · {} marked{preset}{loading}{}",
             self.tweaks.len(),
             self.marks.len(),
             self.search.title_suffix()
@@ -351,8 +375,14 @@ impl Tab for TweaksTab {
     }
 
     fn activate(&mut self, ctx: &mut Ctx) {
+        let stale = self.loaded_at.map(|t| t.elapsed() >= FRESH).unwrap_or(true);
         if !self.loaded {
             self.loaded = true;
+            if stale {
+                self.refresh_states();
+            }
+        } else if stale && self.job.is_none() {
+            // Background refresh: old states stay visible until the new ones arrive.
             self.refresh_states();
         }
         if !self.hinted {
@@ -361,6 +391,41 @@ impl Tab for TweaksTab {
                 self.hinted = true;
             }
         }
+    }
+
+    fn explain(&self) -> Option<crate::explain::Explain> {
+        if self.view != 0 {
+            return None;
+        }
+        let i = *self.shown.get(self.list.sel)?;
+        self.tweaks.get(i).map(crate::explain::tweak)
+    }
+
+    fn command(&mut self, cmd: &str, ctx: &mut Ctx) -> Cmd {
+        let Some(id) = cmd.strip_prefix("find ") else { return Cmd::None };
+        let id = id.trim();
+        if id.is_empty() {
+            return Cmd::None;
+        }
+        // The tweak list is view 0 on every platform.
+        self.view = 0;
+        if self.search.active || !self.search.text.is_empty() {
+            self.search.active = false;
+            self.search.text.clear();
+            self.refilter();
+        }
+        let Some(ti) = self.tweaks.iter().position(|t| t.id.eq_ignore_ascii_case(id)) else {
+            ctx.error(format!("Tweak not found: {id}"));
+            return Cmd::None;
+        };
+        let Some(pos) = self.shown.iter().position(|i| *i == ti) else {
+            ctx.error(format!("Tweak not found: {id}"));
+            return Cmd::None;
+        };
+        self.list.sel = pos;
+        self.list.offset = pos.saturating_sub(3);
+        ctx.toast(format!("Selected tweak: {}", self.tweaks[ti].name));
+        Cmd::None
     }
 
     fn typing(&self) -> bool {
@@ -389,6 +454,8 @@ impl Tab for TweaksTab {
                     if s.len() == self.states.len() {
                         self.states = s;
                     }
+                    self.loaded_at = Some(Instant::now());
+                    self.states_pending = false;
                 }
                 Ev::Result(_, Ok(())) => ok += 1,
                 Ev::Result(n, Err(e)) => errs.push(format!("{n}: {e}")),
@@ -412,12 +479,18 @@ impl Tab for TweaksTab {
         }
         if done {
             self.job = None;
+            self.states_pending = false;
         }
     }
 
     fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
         self.pending.clear();
-        let mut did = self.job.take().is_some();
+        let mut did = false;
+        if let Some(mut j) = self.job.take() {
+            j.cancel();
+            self.states_pending = false;
+            did = true;
+        }
         if self.search.active {
             self.search.active = false;
             self.refilter();

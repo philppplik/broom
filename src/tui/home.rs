@@ -17,7 +17,11 @@ pub(super) const ACTIONS: [(&str, &str, usize); 8] = [
     ("Uninstall", "Biggest programs first, with leftovers hunting", super::TAB_UNINSTALL),
     ("Tweaks", "Privacy, performance and gaming tweaks - all reversible", super::TAB_TWEAKS),
     ("Doctor", "Health check with fixes tailored to this hardware", super::TAB_DOCTOR),
-    ("Tools", "Disk tree, duplicates, locks, manifest, updates, boot, history, network, sessions, disk trend", super::TAB_TOOLS),
+    (
+        "Tools",
+        "Disk tree, duplicates, locks, manifest, updates, boot, history, network, sessions, disk trend, treemap, plans",
+        super::TAB_TOOLS,
+    ),
     ("Backups", "Undo tweaks, restore registry backups and quarantined files", super::TAB_BACKUPS),
     ("Settings", "Settings, themes, About Broom, the developer, credits and licenses", super::TAB_SETTINGS),
 ];
@@ -53,7 +57,8 @@ impl Tab for Home {
             if let Some(hw) = j.poll().pop() {
                 ctx.hardware = Some(hw);
             }
-            if j.is_finished() {
+            let finished = j.is_finished();
+            if finished {
                 self.job = None;
             }
         }
@@ -190,7 +195,13 @@ impl Tab for Home {
     }
 
     fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
-        self.job.take().is_some()
+        match self.job.take() {
+            Some(mut j) => {
+                j.cancel();
+                true
+            }
+            None => false,
+        }
     }
 
     fn key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> Cmd {

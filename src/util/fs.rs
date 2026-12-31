@@ -417,7 +417,12 @@ pub fn clear(path: impl AsRef<Path>, w: &Walk) -> Freed {
             super::log(format!("SKIP protected path {}", p.display()));
             continue;
         }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
         walk_files(&p, w, &mut |f, md| {
+            if let Some(why) = crate::rules::blocked(f, now) {
+                super::log(format!("SKIP rule ({why}) {}", f.display()));
+                return;
+            }
             if dry() || delete_file(f, md) {
                 freed += Freed { bytes: md.len(), files: 1 };
             }

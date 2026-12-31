@@ -11,6 +11,10 @@ use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
+use std::time::{Duration, Instant};
+
+/// Cached analysis and cleaning results are refreshed in the background after this age.
+const FRESH: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
@@ -36,6 +40,7 @@ pub struct CleanTab {
     analyzed_once: bool,
     kill: Vec<String>,
     restore_point: Option<bool>,
+    loaded_at: Option<Instant>,
 }
 
 const TAG_CLEAN: u32 = 1;
@@ -58,6 +63,7 @@ impl CleanTab {
             analyzed_once: false,
             kill: vec![],
             restore_point: None,
+            loaded_at: None,
         };
         t.preset(1);
         t
@@ -83,8 +89,12 @@ impl CleanTab {
             ctx.error("Nothing selected");
             return;
         }
-        for i in &idx {
-            self.res[*i] = None;
+        if phase == Phase::Clean {
+            // A clean run resets the shown sizes. An analysis refresh keeps the cached
+            // values visible until each new measurement arrives.
+            for i in &idx {
+                self.res[*i] = None;
+            }
         }
         self.phase = phase;
         self.restore_point = None;
@@ -181,10 +191,18 @@ impl Tab for CleanTab {
     }
 
     fn activate(&mut self, ctx: &mut Ctx) {
+        let stale = self.loaded_at.map(|t| t.elapsed() >= FRESH).unwrap_or(true);
         if !self.analyzed_once {
             self.analyzed_once = true;
             self.start(Phase::Analyze, ctx);
+        } else if stale && self.job.is_none() {
+            // Background refresh: old results stay on screen until new values arrive.
+            self.start(Phase::Analyze, ctx);
         }
+    }
+
+    fn explain(&self) -> Option<crate::explain::Explain> {
+        self.items.get(self.list.sel).map(crate::explain::clean_item)
     }
 
     fn busy(&self, tick: usize) -> Option<String> {
@@ -204,6 +222,7 @@ impl Tab for CleanTab {
             self.job = None;
             self.running_idx = None;
             self.last_run = Some(self.phase);
+            self.loaded_at = Some(Instant::now());
             let (b, _) = self.total(true);
             if self.phase == Phase::Clean {
                 ctx.toast(format!("Done - freed {}", util::fmt_size(b)));
@@ -217,7 +236,8 @@ impl Tab for CleanTab {
     }
 
     fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
-        if self.job.take().is_some() {
+        if let Some(mut j) = self.job.take() {
+            j.cancel();
             self.running_idx = None;
             self.last_run = None;
             true

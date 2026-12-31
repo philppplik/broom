@@ -11,6 +11,10 @@ use ratatui::style::{Modifier, Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
+use std::time::{Duration, Instant};
+
+/// A cached scan is refreshed in the background after this age.
+const FRESH: Duration = Duration::from_secs(60);
 
 enum Ev {
     Report(Box<Report>),
@@ -24,7 +28,7 @@ pub struct DoctorTab {
     alist: ListView,
     actions: Vec<doctor::Action>,
     job: Option<Job<Ev>>,
-    scanned: bool,
+    loaded_at: Option<Instant>,
     pending: Option<Fix>,
     hw_scroll: u16,
     sec_scroll: u16,
@@ -50,7 +54,7 @@ impl DoctorTab {
             alist: ListView::default(),
             actions: doctor::actions(),
             job: None,
-            scanned: false,
+            loaded_at: None,
             pending: None,
             hw_scroll: 0,
             sec_scroll: 0,
@@ -60,8 +64,24 @@ impl DoctorTab {
     fn scan(&mut self) {
         if self.job.is_none() {
             self.job = Some(Job::spawn("Examining this PC (hardware, health, security, events)", |r| {
-                r.send(Ev::Report(Box::new(doctor::scan())))
+                let report = doctor::scan();
+                if r.cancelled() {
+                    return;
+                }
+                r.send(Ev::Report(Box::new(report)));
             }));
+        }
+    }
+
+    /// Start a scan only when there is no result yet or the cached one is stale.
+    /// Existing findings stay visible while a stale scan refreshes in the background.
+    fn ensure_scan(&mut self) {
+        if self.job.is_some() {
+            return;
+        }
+        let stale = self.loaded_at.map(|t| t.elapsed() >= FRESH).unwrap_or(true);
+        if self.report.is_none() || stale {
+            self.scan();
         }
     }
 
@@ -319,10 +339,14 @@ impl Tab for DoctorTab {
     }
 
     fn activate(&mut self, _ctx: &mut Ctx) {
-        if !self.scanned {
-            self.scanned = true;
-            self.scan();
+        self.ensure_scan();
+    }
+
+    fn explain(&self) -> Option<crate::explain::Explain> {
+        if self.view != 0 {
+            return None;
         }
+        self.report.as_ref()?.findings.get(self.list.sel).map(crate::explain::finding)
     }
 
     fn busy(&self, tick: usize) -> Option<String> {
@@ -339,6 +363,7 @@ impl Tab for DoctorTab {
                     ctx.hardware = Some(r.hardware.clone());
                     ctx.toast(format!("Scan complete - health {} / 100", r.score));
                     self.report = Some(*r);
+                    self.loaded_at = Some(Instant::now());
                 }
                 Ev::Done(n, Ok(m)) => ctx.toast(format!("{n}: {m}")),
                 Ev::Done(n, Err(e)) => ctx.error(format!("{n}: {e}")),
@@ -351,7 +376,12 @@ impl Tab for DoctorTab {
 
     fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
         self.pending = None;
-        self.job.take().is_some()
+        if let Some(mut j) = self.job.take() {
+            j.cancel();
+            true
+        } else {
+            false
+        }
     }
 
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {

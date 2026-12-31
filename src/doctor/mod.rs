@@ -355,6 +355,19 @@ pub fn scan() -> Report {
     f.extend(macos::findings(&hw));
     #[cfg(target_os = "linux")]
     f.extend(linux::findings(&hw));
+    let sched = crate::schedule::status();
+    if sched.installed {
+        f.push(Finding::new(
+            "Care",
+            Severity::Ok,
+            "Scheduled care is active (read-only)",
+            format!(
+                "{} · {}. Scheduled runs only analyze and write a report; they never delete or change anything.",
+                sched.flavor.as_deref().unwrap_or("analyze only"),
+                sched.detail
+            ),
+        ));
+    }
     f.sort_by_key(|x| x.severity);
     let penalty: u32 = f
         .iter()

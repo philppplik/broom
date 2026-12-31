@@ -13,12 +13,17 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
 use std::collections::HashSet;
+use std::time::{Duration, Instant};
+
+/// Cached list is reused on tab switches for this long before a background refresh starts.
+const REFRESH_AFTER: Duration = Duration::from_secs(60);
 
 enum Ev {
     List(Vec<Program>),
     Measured(Vec<Program>),
     Done(String, UninstallReport),
-    Leftovers(String, Vec<Leftover>),
+    /// program name, leftovers, pre-select only high-confidence items
+    Leftovers(String, Vec<Leftover>, bool),
     Removed(usize, u64, std::path::PathBuf),
     Startup(Vec<startup::StartupItem>),
     /// Silent uninstall finished but the program is still installed: offer the vendor wizard.
@@ -49,7 +54,11 @@ pub struct UninstallTab {
     search: Search,
     sort: Sort,
     job: Option<Job<Ev>>,
+    /// Separate background job for the install catalog (never blocks the program list).
+    offers_job: Option<Job<Vec<Offer>>>,
     loaded: bool,
+    loaded_at: Option<Instant>,
+    offers_loaded: bool,
     queue: Vec<Program>,
     mode: UninstallMode,
     review: Option<Review>,
@@ -85,7 +94,10 @@ impl UninstallTab {
             search: Search::default(),
             sort: Sort::Size,
             job: None,
+            offers_job: None,
             loaded: false,
+            loaded_at: None,
+            offers_loaded: false,
             queue: vec![],
             mode: UninstallMode::Auto,
             review: None,
@@ -102,11 +114,15 @@ impl UninstallTab {
         }
     }
 
-    fn load_install(&mut self) {
-        if self.offers.is_empty() {
-            self.offers = install::offered();
-            self.refilter_install();
+    /// Start reading the install catalog in its own background job (never in render).
+    fn request_install_catalog(&mut self) {
+        if self.offers_loaded || self.offers_job.is_some() {
+            return;
         }
+        self.offers_job = Some(Job::spawn("Reading install catalog", |r| {
+            r.progress(0, 0, "Reading install catalog");
+            r.send(install::offered());
+        }));
     }
 
     fn refilter_install(&mut self) {
@@ -122,14 +138,40 @@ impl UninstallTab {
         self.shown_i.get(self.ilist.sel).and_then(|i| self.offers.get(*i))
     }
 
+    /// Read the program list and startup entries in the background. Folder sizes are NOT
+    /// measured here; press `m` for that. The previous list stays visible while refreshing.
     fn load(&mut self) {
         if self.job.is_some() {
             return;
         }
         self.job = Some(Job::spawn("Reading installed software", |r| {
             r.send(Ev::Startup(startup::list()));
-            let mut v = uninstall::list();
-            r.send(Ev::List(v.clone()));
+            let v = uninstall::list();
+            r.send(Ev::List(v));
+        }));
+    }
+
+    /// Refresh only when nothing is loaded yet or the cached list is older than REFRESH_AFTER.
+    fn refresh_if_stale(&mut self) {
+        if self.job.is_some() {
+            return;
+        }
+        let stale = self.loaded_at.map(|t| t.elapsed() >= REFRESH_AFTER).unwrap_or(true);
+        if !self.loaded || stale {
+            self.load();
+        }
+    }
+
+    /// Explicit user action: measure program folder sizes in the background.
+    fn measure_sizes(&mut self) {
+        if self.job.is_some() {
+            return;
+        }
+        let mut v = self.programs.clone();
+        if v.is_empty() {
+            return;
+        }
+        self.job = Some(Job::spawn("Measuring program folders", move |r| {
             r.progress(0, 0, "Measuring program folders");
             uninstall::measure(&mut v);
             r.send(Ev::Measured(v));
@@ -179,7 +221,7 @@ impl UninstallTab {
                     let rest: Vec<Program> = all.iter().filter(|o| o.id != p.id).cloned().collect();
                     let l = uninstall::scan_leftovers(p, &rest);
                     if !l.is_empty() {
-                        r.send(Ev::Leftovers(p.name.clone(), l));
+                        r.send(Ev::Leftovers(p.name.clone(), l, true));
                     }
                 } else if rep.wizard_available {
                     r.send(Ev::WizardOffer(p.clone(), rep.message.clone()));
@@ -298,7 +340,7 @@ impl UninstallTab {
     }
 
     fn render_install(&mut self, f: &mut Frame, area: Rect, _ctx: &Ctx) {
-        self.load_install();
+        self.request_install_catalog();
         let [main, detail] = Layout::vertical([Constraint::Min(6), Constraint::Length(9)]).areas(area);
         let budget = content_width(main);
         let cat_w = if budget >= 96 { 18 } else { 0 };
@@ -324,7 +366,11 @@ impl UninstallTab {
                 Line::from(spans)
             })
             .collect();
-        let title = format!("Install · {} apps · winget/brew/flatpak/apt{}", self.shown_i.len(), self.isearch.title_suffix());
+        let title = if self.offers_loaded {
+            format!("Install · {} apps · winget/brew/flatpak/apt{}", self.shown_i.len(), self.isearch.title_suffix())
+        } else {
+            "Install · reading catalog...".to_string()
+        };
         self.ilist.render(f, main, focused_block(&title), rows);
         let mut d: Vec<Line> = Vec::new();
         if let Some(o) = self.current_offer() {
@@ -454,8 +500,9 @@ impl Tab for UninstallTab {
     }
 
     fn activate(&mut self, _ctx: &mut Ctx) {
-        if !self.loaded && self.job.is_none() {
-            self.load();
+        self.refresh_if_stale();
+        if self.view == 2 && !self.offers_loaded {
+            self.request_install_catalog();
         }
     }
 
@@ -464,10 +511,31 @@ impl Tab for UninstallTab {
     }
 
     fn busy(&self, tick: usize) -> Option<String> {
-        self.job.as_ref().map(|j| j.status(tick))
+        self.job.as_ref().map(|j| j.status(tick)).or_else(|| self.offers_job.as_ref().map(|j| j.status(tick)))
     }
 
     fn tick(&mut self, ctx: &mut Ctx) {
+        if let Some(j) = self.offers_job.as_mut() {
+            let mut got = None;
+            for v in j.poll() {
+                got = Some(v);
+            }
+            let finished = j.is_finished();
+            if let Some(v) = got {
+                self.offers = v;
+                self.offers_loaded = true;
+                self.refilter_install();
+            }
+            if finished {
+                if !self.offers_loaded {
+                    self.offers_loaded = true;
+                }
+                self.offers_job = None;
+            }
+        }
+        if self.view == 2 && !self.offers_loaded && self.offers_job.is_none() {
+            self.request_install_catalog();
+        }
         let Some(j) = self.job.as_mut() else { return };
         let evs = j.poll();
         let finished = j.is_finished();
@@ -477,6 +545,7 @@ impl Tab for UninstallTab {
                     let keep = self.current().map(|p| p.id.clone());
                     self.programs = v;
                     self.loaded = true;
+                    self.loaded_at = Some(Instant::now());
                     self.marks.retain(|m| self.programs.iter().any(|p| &p.id == m));
                     let ids: HashSet<String> = self.programs.iter().map(|p| p.id.clone()).collect();
                     self.wizards.retain(|(w, _)| ids.contains(&w.id));
@@ -501,9 +570,18 @@ impl Tab for UninstallTab {
                     }
                     ctx.error(format!("{}: still installed - press w for the vendor wizard", p.name));
                 }
-                Ev::Leftovers(name, items) => {
-                    let sel = items.iter().map(|l| l.confidence == Confidence::High).collect();
-                    self.reviews_pending.push(Review { program: name, items, sel, list: ListView::default() });
+                Ev::Leftovers(name, items, preselect) => {
+                    if items.is_empty() {
+                        ctx.toast(format!("{name}: nothing outside the program itself"));
+                    } else {
+                        let sel = if preselect {
+                            items.iter().map(|l| l.confidence == Confidence::High).collect()
+                        } else {
+                            items.iter().map(|_| false).collect()
+                        };
+                        let program = if preselect { name } else { format!("{name} (still installed - nothing pre-selected)") };
+                        self.reviews_pending.push(Review { program, items, sel, list: ListView::default() });
+                    }
                 }
                 Ev::Removed(n, bytes, q) => {
                     ctx.toast(format!("Removed {n} leftovers ({}) - quarantine: {}", util::fmt_size(bytes), q.display()))
@@ -519,7 +597,15 @@ impl Tab for UninstallTab {
     }
 
     fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
-        let mut did = self.job.take().is_some();
+        let mut did = false;
+        if let Some(mut j) = self.job.take() {
+            j.cancel();
+            did = true;
+        }
+        if let Some(mut j) = self.offers_job.take() {
+            j.cancel();
+            did = true;
+        }
         if self.review.take().is_some() {
             did = true;
         }
@@ -559,7 +645,36 @@ impl Tab for UninstallTab {
     fn sub(&mut self, d: i32, _ctx: &mut Ctx) {
         if self.review.is_none() {
             self.view = ((self.view as i32 + d).rem_euclid(3)) as usize;
+            if self.view == 2 && !self.offers_loaded {
+                self.request_install_catalog();
+            }
         }
+    }
+
+    fn explain(&self) -> Option<crate::explain::Explain> {
+        if self.view != 0 || self.review.is_some() {
+            return None;
+        }
+        let p = self.current()?;
+        let mut what = format!("{} {} · {}", p.kind.label(), p.version, p.publisher);
+        if p.size > 0 {
+            what.push_str(&format!(
+                " · size {} ({})",
+                util::fmt_size(p.size),
+                if p.measured { "measured" } else { "as reported by the installer" }
+            ));
+        }
+        if p.protected {
+            what.push_str(" · protected system component");
+        }
+        Some(crate::explain::Explain {
+            title: p.name.clone(),
+            what,
+            risk: "Uninstall removes the program (one-way)".into(),
+            source: "Installed software registry / package database".into(),
+            undo: "Leftover files go to quarantine (restorable in Backups). Reinstall from the app catalog or the vendor installer to get the program back.".into(),
+            doc: "https://github.com/philppplik/broom#uninstall".into(),
+        })
     }
 
     fn key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> Cmd {
@@ -723,22 +838,19 @@ impl Tab for UninstallTab {
                 self.refilter();
             }
             KeyCode::Char('r') => self.load(),
+            KeyCode::Char('m') => self.measure_sizes(),
             KeyCode::Char('l') => {
+                if self.job.is_some() {
+                    ctx.error("Wait until the current task has finished");
+                    return Cmd::None;
+                }
                 if let Some(p) = self.current().cloned() {
                     let all = self.programs.clone();
                     let rest: Vec<Program> = all.into_iter().filter(|o| o.id != p.id).collect();
-                    let items = uninstall::scan_leftovers(&p, &rest);
-                    if items.is_empty() {
-                        ctx.toast(format!("{}: nothing outside the program itself", p.name));
-                    } else {
-                        let sel = items.iter().map(|_| false).collect();
-                        self.review = Some(Review {
-                            program: format!("{} (still installed - nothing pre-selected)", p.name),
-                            items,
-                            sel,
-                            list: ListView::default(),
-                        });
-                    }
+                    self.job = Some(Job::spawn("Looking for leftovers", move |r| {
+                        let items = uninstall::scan_leftovers(&p, &rest);
+                        r.send(Ev::Leftovers(p.name.clone(), items, false));
+                    }));
                 }
             }
             KeyCode::Char('u') | KeyCode::Char('U') => {
@@ -828,7 +940,7 @@ impl Tab for UninstallTab {
                         let rest: Vec<Program> = all.iter().filter(|o| o.id != p.id).cloned().collect();
                         let l = uninstall::scan_leftovers(p, &rest);
                         if !l.is_empty() {
-                            r.send(Ev::Leftovers(p.name.clone(), l));
+                            r.send(Ev::Leftovers(p.name.clone(), l, true));
                         }
                     }
                     r.send(Ev::List(now));
@@ -928,6 +1040,7 @@ impl Tab for UninstallTab {
             ("u", "uninstall"),
             ("U", "with wizard"),
             ("l", "leftovers"),
+            ("m", "measure sizes"),
             ("s", "sort"),
             ("r", "reload"),
         ];

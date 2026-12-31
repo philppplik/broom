@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en" data-ds-theme="slate">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broom Design System — tokens, 12 components, ten themes</title>
+<meta name="description" content="The Broom design system: CSS custom properties and a Tailwind config for colors, spacing and type, plus twelve live UI components.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="assets/site.webmanifest">
+<link rel="stylesheet" href="assets/ds.css">
+<link rel="stylesheet" href="assets/components.css">
+<style>
+  /* docs page layout only - every visible value comes from ds.css tokens */
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--ds-bg);color:var(--ds-text);font-family:var(--ds-font-mono);font-size:var(--ds-text-base);line-height:var(--ds-leading-base)}
+  a{color:var(--ds-accent);text-decoration:none}
+  a:hover{text-decoration:underline;color:var(--ds-bright)}
+  .doc-wrap{max-width:var(--ds-container);margin:0 auto;padding:var(--ds-space-5) var(--ds-space-5) var(--ds-space-10)}
+  .doc-top{display:flex;align-items:center;justify-content:space-between;gap:var(--ds-space-3);flex-wrap:wrap;margin-bottom:var(--ds-space-7)}
+  .doc-select{display:flex;align-items:center;gap:var(--ds-space-2);font-size:var(--ds-text-xs);color:var(--ds-dim)}
+  .doc-select select{font-family:var(--ds-font-mono);font-size:var(--ds-text-xs);background:var(--ds-panel);color:var(--ds-text);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-sm);padding:var(--ds-space-1) var(--ds-space-2)}
+  .doc-hero{padding:var(--ds-space-7) 0 var(--ds-space-8)}
+  .doc-hero h1{margin:var(--ds-space-3) 0;font-size:clamp(28px,4.6vw,var(--ds-text-4xl));line-height:var(--ds-leading-tight);color:var(--ds-bright);letter-spacing:-.5px}
+  .doc-hero h1 span{color:var(--ds-accent)}
+  .doc-hero p{max-width:74ch;margin:0 0 var(--ds-space-4)}
+  .doc-actions{display:flex;gap:var(--ds-space-2);flex-wrap:wrap;margin-top:var(--ds-space-5)}
+  .doc-section{padding:var(--ds-space-8) 0;border-top:var(--ds-border-width) solid var(--ds-border)}
+  .doc-section h2{font-size:clamp(22px,3vw,var(--ds-text-2xl));color:var(--ds-bright);margin:0 0 var(--ds-space-2);letter-spacing:-.3px}
+  .doc-section h2 b{color:var(--ds-dim);font-weight:var(--ds-weight-normal);margin-right:var(--ds-space-2);font-size:.65em;vertical-align:middle}
+  .doc-lead{max-width:74ch;color:var(--ds-text);margin:0 0 var(--ds-space-6)}
+  .doc-h3{font-size:var(--ds-text-xs);text-transform:uppercase;letter-spacing:var(--ds-tracking-wide);color:var(--ds-dim);margin:var(--ds-space-7) 0 var(--ds-space-3)}
+  .doc-swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--ds-space-3)}
+  .doc-swatch{border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-sm);overflow:hidden;background:var(--ds-panel)}
+  .doc-swatch i{display:block;height:46px;background:var(--ds-c,var(--ds-accent))}
+  .doc-swatch b{display:block;padding:var(--ds-space-2) var(--ds-space-3) 0;font-size:var(--ds-text-2xs);color:var(--ds-bright)}
+  .doc-swatch code{display:block;padding:0 var(--ds-space-3) var(--ds-space-2);font-size:var(--ds-text-2xs);color:var(--ds-dim)}
+  .doc-scale{display:flex;flex-direction:column;gap:var(--ds-space-2)}
+  .doc-space{display:flex;align-items:center;gap:var(--ds-space-3);font-size:var(--ds-text-xs);color:var(--ds-dim)}
+  .doc-space code{width:120px;color:var(--ds-text)}
+  .doc-space i{display:block;height:12px;background:var(--ds-accent);border-radius:2px;opacity:.85}
+  .doc-type{display:flex;flex-direction:column;gap:var(--ds-space-3)}
+  .doc-type-row{display:flex;align-items:baseline;gap:var(--ds-space-4);flex-wrap:wrap;border-bottom:var(--ds-border-width) dashed var(--ds-border);padding-bottom:var(--ds-space-2)}
+  .doc-type-row code{font-size:var(--ds-text-2xs);color:var(--ds-dim);min-width:170px}
+  .doc-font{background:var(--ds-bg);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-sm);padding:var(--ds-space-2) var(--ds-space-3);color:var(--ds-text);font-size:var(--ds-text-sm);overflow-x:auto;display:block;white-space:pre}
+  .doc-comp{padding:var(--ds-space-6) 0;border-bottom:var(--ds-border-width) solid var(--ds-border)}
+  .doc-comp:last-child{border-bottom:none}
+  .doc-comp-head{display:flex;align-items:baseline;gap:var(--ds-space-3);flex-wrap:wrap;margin-bottom:var(--ds-space-2)}
+  .doc-comp-head .num{font-size:var(--ds-text-2xl);font-weight:var(--ds-weight-bold);color:var(--ds-border);letter-spacing:-1px;line-height:1}
+  .doc-comp-head h3{margin:0;font-size:var(--ds-text-lg);color:var(--ds-bright)}
+  .doc-comp-head p{margin:0;font-size:var(--ds-text-xs);color:var(--ds-dim);flex-basis:100%}
+  .doc-demo{background:var(--ds-panel);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-md);padding:var(--ds-space-5);margin-top:var(--ds-space-4);display:flex;flex-direction:column;gap:var(--ds-space-4)}
+  .doc-row{display:flex;gap:var(--ds-space-3);flex-wrap:wrap;align-items:center}
+  .doc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--ds-space-4)}
+  .doc-snippet{margin-top:var(--ds-space-3)}
+  .doc-footer{margin-top:var(--ds-space-8);padding-top:var(--ds-space-5);border-top:var(--ds-border-width) solid var(--ds-border);display:flex;justify-content:space-between;gap:var(--ds-space-4);flex-wrap:wrap;font-size:var(--ds-text-xs);color:var(--ds-dim)}
+  .doc-nav{margin-bottom:0}
+  .doc-modal-mock{background:var(--ds-panel);border:var(--ds-border-width) solid var(--ds-border);border-top:var(--ds-border-accent,2px) solid var(--ds-accent);border-radius:var(--ds-radius-md);padding:var(--ds-space-5);font-size:var(--ds-text-sm)}
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="doc-wrap">
+  <nav class="ds-navbar doc-nav" aria-label="Design system navigation">
+    <a class="ds-navbar__brand" href="index.html"><img src="assets/logo.svg" alt="" width="22" height="22">BROOM<span style="color:var(--ds-dim);font-weight:400">/ design system</span></a>
+    <div class="ds-navbar__links">
+      <a class="ds-navbar__link is-active" href="#overview">Overview</a>
+      <a class="ds-navbar__link" href="#tokens">Tokens</a>
+      <a class="ds-navbar__link" href="#components">Components</a>
+      <a class="ds-navbar__link" href="index.html#compare">Compare table</a>
+      <a class="ds-navbar__link" href="index.html">Website</a>
+    </div>
+    <div class="ds-navbar__actions">
+      <label class="doc-select">Theme
+        <select id="dsTheme" aria-label="Choose a palette">
+          <option value="slate">Slate</option>
+          <option value="midnight">Midnight</option>
+          <option value="nord">Nord</option>
+          <option value="gruvbox">Gruvbox</option>
+          <option value="solarized">Solarized</option>
+          <option value="dracula">Dracula</option>
+          <option value="matrix">Matrix</option>
+          <option value="amber">Amber CRT</option>
+          <option value="sunset">Sunset</option>
+          <option value="mono">Mono</option>
+        </select>
+      </label>
+      <span class="ds-badge ds-badge--outline">v1</span>
+    </div>
+  </nav>
+
+  <header class="doc-hero" id="overview">
+    <span class="ds-badge ds-badge--accent">Design system</span>
+    <h1>One system. Ten themes. <span>Monospace bones.</span></h1>
+    <p>The Broom design system is a small set of CSS custom properties with a Tailwind mapping and twelve components. It powers the website, the comparison table and this documentation page. Switch the theme above and every token, component and example follows.</p>
+    <div class="doc-row">
+      <span class="ds-badge ds-badge--neutral">CSS custom properties</span>
+      <span class="ds-badge ds-badge--neutral">Tailwind config</span>
+      <span class="ds-badge ds-badge--neutral">10 palettes</span>
+      <span class="ds-badge ds-badge--neutral">12 components</span>
+      <span class="ds-badge ds-badge--neutral">No external assets</span>
+    </div>
+    <div class="doc-actions">
+      <a class="ds-btn" href="#components">Browse components</a>
+      <a class="ds-btn ds-btn--secondary" href="assets/ds.css">ds.css</a>
+      <a class="ds-btn ds-btn--secondary" href="tailwind.config.js">tailwind.config.js</a>
+      <a class="ds-btn ds-btn--ghost" href="index.html">← Back to broom</a>
+    </div>
+  </header>
+
+  <section class="doc-section" id="tokens">
+    <h2><b>01</b>Tokens</h2>
+    <p class="doc-lead">All tokens live in <a href="assets/ds.css"><code>assets/ds.css</code></a>. Colors are semantic (not raw hex names), so a palette swaps sixteen variables and the whole UI follows. Spacing is a 4&nbsp;px scale, type is a nine-step monospace scale.</p>
+
+    <h3 class="doc-h3">Color tokens</h3>
+    <div class="doc-swatches">
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-bg)"></i><b>--ds-bg</b><code>page background</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-panel)"></i><b>--ds-panel</b><code>cards, windows</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-surface)"></i><b>--ds-surface</b><code>raised, headers</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-select)"></i><b>--ds-select</b><code>selection, hover</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-border)"></i><b>--ds-border</b><code>hairlines</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-dim)"></i><b>--ds-dim</b><code>muted text</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-text)"></i><b>--ds-text</b><code>body text</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-bright)"></i><b>--ds-bright</b><code>headings</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-ink)"></i><b>--ds-ink</b><code>text on accent</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-accent)"></i><b>--ds-accent</b><code>primary action</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-accent-2)"></i><b>--ds-accent-2</b><code>secondary accent</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-ok)"></i><b>--ds-ok</b><code>success</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-warn)"></i><b>--ds-warn</b><code>warning</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-bad)"></i><b>--ds-bad</b><code>danger, errors</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-source)"></i><b>--ds-source</b><code>credits, links</code></div>
+      <div class="doc-swatch"><i style="--ds-c:var(--ds-logo-low)"></i><b>--ds-logo-low</b><code>ASCII logo</code></div>
+    </div>
+
+    <h3 class="doc-h3">Spacing scale (4 px base)</h3>
+    <div class="doc-scale">
+      <div class="doc-space"><code>--ds-space-1 · 4px</code><i style="width:4px"></i></div>
+      <div class="doc-space"><code>--ds-space-2 · 8px</code><i style="width:8px"></i></div>
+      <div class="doc-space"><code>--ds-space-3 · 12px</code><i style="width:12px"></i></div>
+      <div class="doc-space"><code>--ds-space-4 · 16px</code><i style="width:16px"></i></div>
+      <div class="doc-space"><code>--ds-space-5 · 20px</code><i style="width:20px"></i></div>
+      <div class="doc-space"><code>--ds-space-6 · 24px</code><i style="width:24px"></i></div>
+      <div class="doc-space"><code>--ds-space-7 · 32px</code><i style="width:32px"></i></div>
+      <div class="doc-space"><code>--ds-space-8 · 40px</code><i style="width:40px"></i></div>
+      <div class="doc-space"><code>--ds-space-9 · 48px</code><i style="width:48px"></i></div>
+      <div class="doc-space"><code>--ds-space-10 · 64px</code><i style="width:64px"></i></div>
+      <div class="doc-space"><code>--ds-space-11 · 80px</code><i style="width:80px"></i></div>
+      <div class="doc-space"><code>--ds-space-12 · 96px</code><i style="width:96px"></i></div>
+    </div>
+
+    <h3 class="doc-h3">Type scale</h3>
+    <div class="doc-type">
+      <div class="doc-type-row"><code>--ds-text-4xl · 48px · bold</code><span style="font-size:var(--ds-text-4xl);line-height:var(--ds-leading-tight);font-weight:var(--ds-weight-bold);color:var(--ds-bright)">Broom clears the dust.</span></div>
+      <div class="doc-type-row"><code>--ds-text-3xl · 38px · bold</code><span style="font-size:var(--ds-text-3xl);line-height:var(--ds-leading-tight);font-weight:var(--ds-weight-bold);color:var(--ds-bright)">Free up, uninstall, tweak.</span></div>
+      <div class="doc-type-row"><code>--ds-text-2xl · 30px</code><span style="font-size:var(--ds-text-2xl);line-height:var(--ds-leading-tight);color:var(--ds-bright)">Every change backed up.</span></div>
+      <div class="doc-type-row"><code>--ds-text-xl · 24px</code><span style="font-size:var(--ds-text-xl);line-height:var(--ds-leading-tight);color:var(--ds-bright)">One terminal UI, three platforms.</span></div>
+      <div class="doc-type-row"><code>--ds-text-lg · 20px</code><span style="font-size:var(--ds-text-lg);line-height:var(--ds-leading-snug);color:var(--ds-text)">Windows, macOS and Linux.</span></div>
+      <div class="doc-type-row"><code>--ds-text-md · 17px</code><span style="font-size:var(--ds-text-md);line-height:var(--ds-leading-snug);color:var(--ds-text)">Monospace keeps columns aligned.</span></div>
+      <div class="doc-type-row"><code>--ds-text-base · 15px</code><span style="font-size:var(--ds-text-base);line-height:var(--ds-leading-base)">Body copy uses the base size.</span></div>
+      <div class="doc-type-row"><code>--ds-text-sm · 13px</code><span style="font-size:var(--ds-text-sm);line-height:var(--ds-leading-base)">Controls, tables and footer hints use sm.</span></div>
+      <div class="doc-type-row"><code>--ds-text-xs · 12px</code><span style="font-size:var(--ds-text-xs);color:var(--ds-dim)">Labels, captions and keyboard hints.</span></div>
+      <div class="doc-type-row"><code>--ds-text-2xs · 11px</code><span style="font-size:var(--ds-text-2xs);text-transform:uppercase;letter-spacing:var(--ds-tracking-wide);color:var(--ds-dim)">Badges and table groups</span></div>
+    </div>
+
+    <h3 class="doc-h3">Radii, shadows, motion</h3>
+    <div class="doc-row">
+      <span class="ds-badge ds-badge--neutral">radius xs 3 · sm 5 · md 8 · lg 12 · pill</span>
+      <span class="ds-badge ds-badge--neutral">shadow sm / md / lg</span>
+      <span class="ds-badge ds-badge--neutral">duration fast 120ms · base 220ms</span>
+      <span class="ds-badge ds-badge--neutral">focus ring: accent outline</span>
+    </div>
+    <div class="doc-row" style="margin-top:var(--ds-space-4)">
+      <span style="display:inline-block;width:56px;height:36px;background:var(--ds-panel);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-xs)"></span>
+      <span style="display:inline-block;width:56px;height:36px;background:var(--ds-panel);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-sm)"></span>
+      <span style="display:inline-block;width:56px;height:36px;background:var(--ds-panel);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-md)"></span>
+      <span style="display:inline-block;width:56px;height:36px;background:var(--ds-panel);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-lg)"></span>
+      <span style="display:inline-block;width:56px;height:36px;background:var(--ds-panel);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-pill)"></span>
+      <span style="display:inline-block;width:90px;height:36px;background:var(--ds-panel);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-sm)"></span>
+      <span style="display:inline-block;width:90px;height:36px;background:var(--ds-panel);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-md)"></span>
+      <span style="display:inline-block;width:90px;height:36px;background:var(--ds-panel);border:var(--ds-border-width) solid var(--ds-border);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-lg)"></span>
+    </div>
+  </section>
+
+  <section class="doc-section" id="components">
+    <h2><b>02</b>Components</h2>
+    <p class="doc-lead">Twelve components in <a href="assets/components.css"><code>assets/components.css</code></a>. Each example below is live markup, not a screenshot. Interactive parts (modal, toast, tabs, theme) run on a few lines of plain JavaScript.</p>
+
+    <!-- 01 Button -->
+    <div class="doc-comp" id="buttons">
+      <div class="doc-comp-head"><span class="num">01</span><h3>Button</h3><p>Five variants, three sizes, icon button, disabled state and keyboard hints. Default size is <code>.ds-btn</code>.</p></div>
+      <div class="doc-demo">
+        <div class="doc-row">
+          <button class="ds-btn" type="button">Run clean</button>
+          <button class="ds-btn ds-btn--secondary" type="button">Analyze only</button>
+          <button class="ds-btn ds-btn--ghost" type="button">Cancel</button>
+          <button class="ds-btn ds-btn--danger" type="button">Uninstall</button>
+          <button class="ds-btn" type="button" disabled>Disabled</button>
+        </div>
+        <div class="doc-row">
+          <button class="ds-btn ds-btn--sm ds-btn--secondary" type="button">Small</button>
+          <button class="ds-btn ds-btn--secondary" type="button">Medium</button>
+          <button class="ds-btn ds-btn--lg" type="button">Large action</button>
+          <button class="ds-btn ds-btn--icon ds-btn--secondary" type="button" aria-label="Reload">↻</button>
+          <span style="font-size:var(--ds-text-xs);color:var(--ds-dim)">Press <span class="ds-kbd">F2</span> for dry run · <span class="ds-kbd">Esc</span> <span class="ds-kbd">Esc</span> cancels</span>
+        </div>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;button class="ds-btn"&gt;Run clean&lt;/button&gt;
+&lt;button class="ds-btn ds-btn--secondary"&gt;Analyze only&lt;/button&gt;
+&lt;button class="ds-btn ds-btn--danger"&gt;Uninstall&lt;/button&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 02 Card -->
+    <div class="doc-comp" id="cards">
+      <div class="doc-comp-head"><span class="num">02</span><h3>Card</h3><p>Panel with head, body, footer. Use <code>--accent</code> for a highlighted card and <code>--interactive</code> when it opens something.</p></div>
+      <div class="doc-demo">
+        <div class="doc-grid">
+          <article class="ds-card">
+            <div class="ds-card__head"><h4 class="ds-card__title">Disk tree</h4><span class="ds-card__sub">Tools · read-only</span></div>
+            <div class="ds-card__body">Measures the biggest folders and files below a path. Enter zooms in, Backspace goes up.</div>
+            <div class="ds-card__foot"><span class="ds-badge ds-badge--ok">read-only</span><span style="margin-left:auto">Enter open</span></div>
+          </article>
+          <article class="ds-card ds-card--accent">
+            <div class="ds-card__head"><h4 class="ds-card__title">Weekly care</h4><span class="ds-card__sub">Broom Plan</span></div>
+            <div class="ds-card__body">Quick clean preview, doctor check and a summary. Preview first, run only after you confirm.</div>
+            <div class="ds-card__foot"><span class="ds-badge ds-badge--accent">plan</span><span style="margin-left:auto">broom plan run weekly-care</span></div>
+          </article>
+          <article class="ds-card ds-card--interactive">
+            <div class="ds-card__head"><h4 class="ds-card__title">Quarantine</h4><span class="ds-card__sub">Backups</span></div>
+            <div class="ds-card__body">Leftovers are moved, not deleted. Put them back with one key.</div>
+            <div class="ds-card__foot"><span class="ds-badge ds-badge--neutral">restore</span></div>
+          </article>
+        </div>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;article class="ds-card"&gt;
+  &lt;div class="ds-card__head"&gt;&lt;h4 class="ds-card__title"&gt;Disk tree&lt;/h4&gt;&lt;span class="ds-card__sub"&gt;read-only&lt;/span&gt;&lt;/div&gt;
+  &lt;div class="ds-card__body"&gt;Measures the biggest folders.&lt;/div&gt;
+  &lt;div class="ds-card__foot"&gt;Enter open&lt;/div&gt;
+&lt;/article&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 03 Input -->
+    <div class="doc-comp" id="inputs">
+      <div class="doc-comp-head"><span class="num">03</span><h3>Input</h3><p>Text field, textarea and select with label, hint and error message. Focus uses the accent ring.</p></div>
+      <div class="doc-demo">
+        <div class="doc-grid">
+          <label class="ds-field"><span class="ds-label">Search tweaks</span><input class="ds-input" type="search" placeholder="e.g. game mode" value="telemetry"><span class="ds-hint">Fuzzy search across the tweak catalog.</span></label>
+          <label class="ds-field"><span class="ds-label">Theme</span><select class="ds-select"><option>Slate</option><option>Nord</option><option>Amber CRT</option></select><span class="ds-hint">Ten palettes, stored in settings.json.</span></label>
+          <label class="ds-field"><span class="ds-label">Protected path</span><input class="ds-input" type="text" aria-invalid="true" value="/"><span class="ds-error">A drive root cannot be a protected path.</span></label>
+        </div>
+        <label class="ds-field"><span class="ds-label">Plan description</span><textarea class="ds-textarea" placeholder="What should this care plan do?"></textarea><span class="ds-hint">Plans only reference catalog keys: clean tier, tweak ids, doctor, freeup.</span></label>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;label class="ds-field"&gt;
+  &lt;span class="ds-label"&gt;Protected path&lt;/span&gt;
+  &lt;input class="ds-input" type="text" aria-invalid="true"&gt;
+  &lt;span class="ds-error"&gt;A drive root cannot be a protected path.&lt;/span&gt;
+&lt;/label&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 04 Modal -->
+    <div class="doc-comp" id="modals">
+      <div class="doc-comp-head"><span class="num">04</span><h3>Modal</h3><p>Confirmation dialog with backdrop, header, body and footer. Opens with <code>.is-open</code>; closes with Esc, backdrop click or the close button.</p></div>
+      <div class="doc-demo">
+        <div class="doc-row">
+          <button class="ds-btn" type="button" data-ds-open="dsModalDemo">Open modal</button>
+          <span style="font-size:var(--ds-text-xs);color:var(--ds-dim)">Try <span class="ds-kbd">Esc</span> and the backdrop.</span>
+        </div>
+        <div class="doc-modal-mock" aria-hidden="true">
+          <b style="color:var(--ds-bright)">Inline preview</b>
+          <p style="margin:var(--ds-space-2) 0 0;color:var(--ds-dim);font-size:var(--ds-text-xs)">The dialog itself is an overlay: press “Open modal” to see it.</p>
+        </div>
+      </div>
+      <div class="ds-modal" id="dsModalDemo" role="dialog" aria-modal="true" aria-labelledby="dsModalTitle">
+        <div class="ds-modal__dialog" role="document">
+          <div class="ds-modal__head">
+            <h4 class="ds-modal__title" id="dsModalTitle">Move to quarantine?</h4>
+            <button class="ds-btn ds-btn--icon ds-btn--ghost ds-modal__close" type="button" data-ds-close aria-label="Close">✕</button>
+          </div>
+          <div class="ds-modal__body">The selected folder <code>node_modules</code> (420 MB) moves to quarantine. You can restore it from Backups at any time. Nothing is deleted. Dry run is off.</div>
+          <div class="ds-modal__foot">
+            <button class="ds-btn ds-btn--secondary" type="button" data-ds-close>Cancel</button>
+            <button class="ds-btn ds-btn--danger" type="button" data-ds-close>Move to quarantine</button>
+          </div>
+        </div>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;div class="ds-modal is-open" role="dialog" aria-modal="true"&gt;
+  &lt;div class="ds-modal__dialog"&gt;
+    &lt;div class="ds-modal__head"&gt;&lt;h4 class="ds-modal__title"&gt;Move to quarantine?&lt;/h4&gt;&lt;/div&gt;
+    &lt;div class="ds-modal__body"&gt;...&lt;/div&gt;
+    &lt;div class="ds-modal__foot"&gt;&lt;button class="ds-btn ds-btn--secondary"&gt;Cancel&lt;/button&gt;&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 05 Toast -->
+    <div class="doc-comp" id="toasts">
+      <div class="doc-comp-head"><span class="num">05</span><h3>Toast</h3><p>Short status messages in the bottom-right corner. Four tones: accent (info), ok, warn and bad. They stack and dismiss themselves.</p></div>
+      <div class="doc-demo">
+        <div class="doc-row">
+          <button class="ds-btn ds-btn--secondary" type="button" data-ds-toast="ok">Success toast</button>
+          <button class="ds-btn ds-btn--secondary" type="button" data-ds-toast="warn">Warning toast</button>
+          <button class="ds-btn ds-btn--secondary" type="button" data-ds-toast="bad">Error toast</button>
+          <button class="ds-btn ds-btn--secondary" type="button" data-ds-toast="info">Info toast</button>
+        </div>
+        <div class="ds-toast ds-toast--ok" style="max-width:420px">
+          <span class="ds-toast__icon">✓</span>
+          <div><div class="ds-toast__title">Freed 2.4 GB</div><div class="ds-toast__body">Static example · dry run is off.</div></div>
+        </div>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;div class="ds-toasts"&gt;
+  &lt;div class="ds-toast ds-toast--ok"&gt;
+    &lt;span class="ds-toast__icon"&gt;✓&lt;/span&gt;
+    &lt;div&gt;&lt;div class="ds-toast__title"&gt;Freed 2.4 GB&lt;/div&gt;&lt;div class="ds-toast__body"&gt;...&lt;/div&gt;&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 06 Navbar -->
+    <div class="doc-comp" id="navbar">
+      <div class="doc-comp-head"><span class="num">06</span><h3>Navbar</h3><p>Brand, links and right-aligned actions. On narrow screens the links wrap without JavaScript.</p></div>
+      <div class="doc-demo">
+        <nav class="ds-navbar" aria-label="Example navigation">
+          <a class="ds-navbar__brand" href="#navbar"><img src="assets/logo.svg" alt="" width="22" height="22">BROOM</a>
+          <div class="ds-navbar__links">
+            <a class="ds-navbar__link is-active" href="#navbar">Home</a>
+            <a class="ds-navbar__link" href="#navbar">Clean</a>
+            <a class="ds-navbar__link" href="#navbar">Tools</a>
+            <a class="ds-navbar__link" href="#navbar">Settings</a>
+          </div>
+          <div class="ds-navbar__actions">
+            <span class="ds-badge ds-badge--ok">admin</span>
+            <button class="ds-btn ds-btn--sm ds-btn--secondary" type="button">Dry run</button>
+          </div>
+        </nav>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;nav class="ds-navbar"&gt;
+  &lt;a class="ds-navbar__brand" href="#"&gt;&lt;img src="assets/logo.svg" alt=""&gt;BROOM&lt;/a&gt;
+  &lt;div class="ds-navbar__links"&gt;&lt;a class="ds-navbar__link is-active" href="#"&gt;Home&lt;/a&gt;&lt;/div&gt;
+  &lt;div class="ds-navbar__actions"&gt;&lt;button class="ds-btn ds-btn--sm"&gt;Dry run&lt;/button&gt;&lt;/div&gt;
+&lt;/nav&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 07 Comparison table -->
+    <div class="doc-comp" id="compare">
+      <div class="doc-comp-head"><span class="num">07</span><h3>Comparison table</h3><p>Feature checklist with highlighted plan column, grouped rows and yes / partial / no marks. The full five-product table sits on the website.</p></div>
+      <div class="doc-demo">
+        <div class="ds-compare">
+          <table class="ds-compare__table">
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col" class="ds-compare__col--broom"><span class="ds-compare__plan">Broom<small>free · MIT</small></span></th>
+                <th scope="col"><span class="ds-compare__plan">IObit ASC Pro<small>subscription</small></span></th>
+                <th scope="col"><span class="ds-compare__plan">CCleaner Pro<small>subscription</small></span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="ds-compare__group"><th colspan="4" scope="colgroup">Price &amp; licence</th></tr>
+              <tr><th scope="row">Price per year</th><td class="ds-compare__col--broom"><span class="ds-compare__price">€0<small>free forever</small></span></td><td><span class="ds-compare__price">≈ €30<small>per year</small></span></td><td><span class="ds-compare__price">≈ €40<small>per year</small></span></td></tr>
+              <tr><th scope="row">Open source (MIT)</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">✓</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">–</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">–</span></td></tr>
+              <tr class="ds-compare__group"><th colspan="4" scope="colgroup">Features</th></tr>
+              <tr><th scope="row">Uninstall with restorable quarantine</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">✓</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">–</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">–</span></td></tr>
+              <tr><th scope="row">Tweaks with exact undo</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">✓</span></td><td><span class="ds-mark ds-mark--part" aria-label="Partial">≈</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">–</span></td></tr>
+              <tr><th scope="row">CLI &amp; automation</th><td class="ds-compare__col--broom"><span class="ds-mark ds-mark--yes" aria-label="Included">✓</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">–</span></td><td><span class="ds-mark ds-mark--no" aria-label="Not included">–</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="ds-compare__note">Live example with three products and a few rows · <a href="index.html#compare">see the full comparison on the website</a>.</p>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;div class="ds-compare"&gt;
+  &lt;table class="ds-compare__table"&gt;
+    &lt;thead&gt;&lt;tr&gt;&lt;th scope="col"&gt;Feature&lt;/th&gt;&lt;th scope="col" class="ds-compare__col--broom"&gt;...&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+    &lt;tbody&gt;
+      &lt;tr&gt;&lt;th scope="row"&gt;Open source&lt;/th&gt;&lt;td class="ds-compare__col--broom"&gt;&lt;span class="ds-mark ds-mark--yes"&gt;✓&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+    &lt;/tbody&gt;
+  &lt;/table&gt;
+&lt;/div&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 08 Tabs -->
+    <div class="doc-comp" id="tabs">
+      <div class="doc-comp-head"><span class="num">08</span><h3>Tabs</h3><p>View switcher with active accent pill. Arrow keys move between tabs; panels toggle with <code>hidden</code>.</p></div>
+      <div class="doc-demo">
+        <div class="ds-tabs" data-ds-tabs>
+          <div class="ds-tabs__list" role="tablist" aria-label="Demo views">
+            <button class="ds-tabs__tab" type="button" role="tab" id="tab-clean" aria-controls="panel-clean" aria-selected="true"><b>1</b>Clean</button>
+            <button class="ds-tabs__tab" type="button" role="tab" id="tab-tweaks" aria-controls="panel-tweaks" aria-selected="false"><b>2</b>Tweaks</button>
+            <button class="ds-tabs__tab" type="button" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false"><b>3</b>Tools</button>
+          </div>
+          <div class="ds-tabs__panel" role="tabpanel" id="panel-clean" aria-labelledby="tab-clean">Clean analyzes junk read-only first, then reports the exact size before anything is swept.</div>
+          <div class="ds-tabs__panel" role="tabpanel" id="panel-tweaks" aria-labelledby="tab-tweaks" hidden>Tweaks record the real previous value in a journal, so undo restores exactly what you had.</div>
+          <div class="ds-tabs__panel" role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" hidden>Tools open instantly and measure in the background. Several tools can load at once.</div>
+        </div>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;div class="ds-tabs" data-ds-tabs&gt;
+  &lt;div class="ds-tabs__list" role="tablist"&gt;
+    &lt;button class="ds-tabs__tab" role="tab" aria-selected="true" aria-controls="panel-clean"&gt;Clean&lt;/button&gt;
+    &lt;button class="ds-tabs__tab" role="tab" aria-selected="false" aria-controls="panel-tweaks"&gt;Tweaks&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;div class="ds-tabs__panel" id="panel-clean" role="tabpanel"&gt;...&lt;/div&gt;
+  &lt;div class="ds-tabs__panel" id="panel-tweaks" role="tabpanel" hidden&gt;...&lt;/div&gt;
+&lt;/div&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 09 Badge -->
+    <div class="doc-comp" id="badges">
+      <div class="doc-comp-head"><span class="num">09</span><h3>Badge</h3><p>Small uppercase status pill. Six tones for status, tags and counts.</p></div>
+      <div class="doc-demo">
+        <div class="doc-row">
+          <span class="ds-badge ds-badge--accent">plan</span>
+          <span class="ds-badge ds-badge--ok">read-only</span>
+          <span class="ds-badge ds-badge--warn">dry run off</span>
+          <span class="ds-badge ds-badge--bad">danger</span>
+          <span class="ds-badge ds-badge--neutral">12 tools</span>
+          <span class="ds-badge ds-badge--outline">MIT</span>
+        </div>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;span class="ds-badge ds-badge--ok"&gt;read-only&lt;/span&gt;
+&lt;span class="ds-badge ds-badge--outline"&gt;MIT&lt;/span&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 10 Toggle -->
+    <div class="doc-comp" id="toggles">
+      <div class="doc-comp-head"><span class="num">10</span><h3>Toggle</h3><p>Checkbox styled as a switch for settings. The native input stays focusable and labelled.</p></div>
+      <div class="doc-demo">
+        <div class="doc-row" style="gap:var(--ds-space-6)">
+          <label class="ds-toggle"><input type="checkbox" checked><span class="ds-toggle__track"></span><span class="ds-toggle__label">boot intro</span></label>
+          <label class="ds-toggle"><input type="checkbox" checked><span class="ds-toggle__track"></span><span class="ds-toggle__label">animations</span></label>
+          <label class="ds-toggle"><input type="checkbox"><span class="ds-toggle__track"></span><span class="ds-toggle__label">confetti</span></label>
+          <label class="ds-toggle"><input type="checkbox" disabled><span class="ds-toggle__track"></span><span class="ds-toggle__label">disabled</span></label>
+        </div>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;label class="ds-toggle"&gt;
+  &lt;input type="checkbox" checked&gt;&lt;span class="ds-toggle__track"&gt;&lt;/span&gt;
+  &lt;span class="ds-toggle__label"&gt;boot intro&lt;/span&gt;
+&lt;/label&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 11 Progress -->
+    <div class="doc-comp" id="progress">
+      <div class="doc-comp-head"><span class="num">11</span><h3>Progress</h3><p>Track and bar with value in <code>--ds-value</code>. Tones for ok, warn, bad and an optional stripe.</p></div>
+      <div class="doc-demo">
+        <div class="ds-progress"><div class="ds-progress__meta"><span>Analyzing folders</span><span>18%</span></div><div class="ds-progress__track"><div class="ds-progress__bar" style="--ds-value:18%"></div></div></div>
+        <div class="ds-progress ds-progress--ok"><div class="ds-progress__meta"><span>Clean sweep</span><span>100%</span></div><div class="ds-progress__track"><div class="ds-progress__bar" style="--ds-value:100%"></div></div></div>
+        <div class="ds-progress ds-progress--warn ds-progress--striped"><div class="ds-progress__meta"><span>Disk nearly full</span><span>82%</span></div><div class="ds-progress__track"><div class="ds-progress__bar" style="--ds-value:82%"></div></div></div>
+        <div class="ds-progress ds-progress--bad"><div class="ds-progress__meta"><span>Warning</span><span>96%</span></div><div class="ds-progress__track"><div class="ds-progress__bar" style="--ds-value:96%"></div></div></div>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;div class="ds-progress"&gt;
+  &lt;div class="ds-progress__meta"&gt;&lt;span&gt;Analyzing folders&lt;/span&gt;&lt;span&gt;18%&lt;/span&gt;&lt;/div&gt;
+  &lt;div class="ds-progress__track"&gt;&lt;div class="ds-progress__bar" style="--ds-value:18%"&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;</code></div>
+      </details>
+    </div>
+
+    <!-- 12 Accordion -->
+    <div class="doc-comp" id="accordion">
+      <div class="doc-comp-head"><span class="num">12</span><h3>Accordion</h3><p>Native <code>&lt;details&gt;</code> elements with a plus / minus marker. Works without JavaScript and is keyboard accessible.</p></div>
+      <div class="doc-demo">
+        <div class="ds-accordion">
+          <details open>
+            <summary>What does dry run do?</summary>
+            <div class="ds-accordion__content">Dry run (F2 or <code>--dry-run</code>) turns every module into a simulation. You see the exact bytes and keys that would change, but nothing is written.</div>
+          </details>
+          <details>
+            <summary>Where do removed files go?</summary>
+            <div class="ds-accordion__content">Your own picks in Disk tree, Duplicates and Treemap move to quarantine. Restore them from Backups at any time.</div>
+          </details>
+          <details>
+            <summary>Can rules add deletions?</summary>
+            <div class="ds-accordion__content">No. Protected paths and min-age rules in rules.json only exclude or restrict cleaning.</div>
+          </details>
+        </div>
+      </div>
+      <details class="ds-accordion doc-snippet">
+        <summary>Markup</summary>
+        <div class="ds-accordion__content"><code class="doc-font">&lt;div class="ds-accordion"&gt;
+  &lt;details open&gt;&lt;summary&gt;What does dry run do?&lt;/summary&gt;&lt;div class="ds-accordion__content"&gt;...&lt;/div&gt;&lt;/details&gt;
+&lt;/div&gt;</code></div>
+      </details>
+    </div>
+  </section>
+
+  <footer class="doc-footer">
+    <span>Broom Design System · tokens in <a href="assets/ds.css">assets/ds.css</a> · components in <a href="assets/components.css">assets/components.css</a> · Tailwind in <a href="tailwind.config.js">tailwind.config.js</a></span>
+    <span><a href="index.html">Website</a> · <a href="https://github.com/philppplik/broom">GitHub</a> · MIT</span>
+  </footer>
+</div>
+
+<div class="ds-toasts" id="dsToasts" aria-live="polite" aria-atomic="false"></div>
+
+<script>
+(function () {
+  // --- theme picker (same ten palettes as the TUI) --------------------------------
+  var sel = document.getElementById('dsTheme');
+  var saved = null;
+  try { saved = localStorage.getItem('broom-ds-theme'); } catch (e) {}
+  function setTheme(key) {
+    document.documentElement.setAttribute('data-ds-theme', key);
+    if (sel) sel.value = key;
+    try { localStorage.setItem('broom-ds-theme', key); } catch (e) {}
+  }
+  if (saved && sel && Array.prototype.some.call(sel.options, function (o) { return o.value === saved; })) setTheme(saved);
+  if (sel) sel.addEventListener('change', function () { setTheme(sel.value); });
+
+  // --- modal -----------------------------------------------------------------------
+  function closeModal(el) { if (el) el.classList.remove('is-open'); }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ds-open]'), function (b) {
+    b.addEventListener('click', function () {
+      var el = document.getElementById(b.getAttribute('data-ds-open'));
+      if (el) { el.classList.add('is-open'); var c = el.querySelector('[data-ds-close]'); if (c) c.focus(); }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.ds-modal'), function (m) {
+    m.addEventListener('click', function (e) { if (e.target === m) closeModal(m); });
+    Array.prototype.forEach.call(m.querySelectorAll('[data-ds-close]'), function (b) {
+      b.addEventListener('click', function () { closeModal(m); });
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') Array.prototype.forEach.call(document.querySelectorAll('.ds-modal.is-open'), closeModal);
+  });
+
+  // --- toasts ----------------------------------------------------------------------
+  var TOAST = {
+    ok: ['✓', 'Freed 2.4 GB', 'Dry run is off. Files moved to quarantine where needed.'],
+    warn: ['!', 'Disk almost full', 'Only 5% free on C:. Run a clean or free up space.'],
+    bad: ['✕', 'Could not save', 'The rules file is read-only. Nothing was changed.'],
+    info: ['i', 'Plan preview', 'weekly-care: 3 steps would change something.']
+  };
+  var host = document.getElementById('dsToasts');
+  function toast(tone) {
+    var t = TOAST[tone] || TOAST.info;
+    var el = document.createElement('div');
+    el.className = 'ds-toast ds-toast--' + tone;
+    var ic = document.createElement('span'); ic.className = 'ds-toast__icon'; ic.textContent = t[0];
+    var box = document.createElement('div');
+    var ti = document.createElement('div'); ti.className = 'ds-toast__title'; ti.textContent = t[1];
+    var bo = document.createElement('div'); bo.className = 'ds-toast__body'; bo.textContent = t[2];
+    box.appendChild(ti); box.appendChild(bo); el.appendChild(ic); el.appendChild(box);
+    host.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 4200);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ds-toast]'), function (b) {
+    b.addEventListener('click', function () { toast(b.getAttribute('data-ds-toast')); });
+  });
+
+  // --- tabs ------------------------------------------------------------------------
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ds-tabs]'), function (root) {
+    var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+    function activate(i, focus) {
+      tabs.forEach(function (t, j) {
+        var on = i === j;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.classList.toggle('is-active', on);
+        var panel = document.getElementById(t.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !on;
+      });
+      if (focus && tabs[i]) tabs[i].focus();
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { activate(i, false); });
+      t.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight') { e.preventDefault(); activate((i + 1) % tabs.length, true); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); activate((i - 1 + tabs.length) % tabs.length, true); }
+      });
+    });
+    activate(Math.max(0, tabs.findIndex(function (t) { return t.getAttribute('aria-selected') === 'true'; })), false);
+  });
+})();
+</script>
+</body>
+</html>

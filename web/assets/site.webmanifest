@@ -1,0 +1,14 @@
+{
+  "name": "Broom",
+  "short_name": "Broom",
+  "description": "Free, open-source cleaner, uninstaller, tweak and diagnostics tool for Windows, macOS and Linux.",
+  "start_url": "../index.html",
+  "display": "standalone",
+  "background_color": "#07080d",
+  "theme_color": "#07080d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -27,16 +27,19 @@ pub struct Session {
     pub registry_sets: Vec<String>,
     #[serde(default)]
     pub quarantine_sets: Vec<String>,
+    /// Broom Plan names that ran in this session.
+    #[serde(default)]
+    pub plans: Vec<String>,
     #[serde(default)]
     pub rolled_back_at: Option<String>,
 }
 
 impl Session {
     pub fn is_empty(&self) -> bool {
-        self.tweaks.is_empty() && self.registry_sets.is_empty() && self.quarantine_sets.is_empty()
+        self.tweaks.is_empty() && self.registry_sets.is_empty() && self.quarantine_sets.is_empty() && self.plans.is_empty()
     }
     pub fn change_count(&self) -> usize {
-        self.tweaks.len() + self.registry_sets.len() + self.quarantine_sets.len()
+        self.tweaks.len() + self.registry_sets.len() + self.quarantine_sets.len() + self.plans.len()
     }
 }
 
@@ -107,6 +110,7 @@ fn with_current(f: impl FnOnce(&mut Session)) {
         tweaks: vec![],
         registry_sets: vec![],
         quarantine_sets: vec![],
+        plans: vec![],
         rolled_back_at: None,
     });
     f(&mut s);
@@ -150,6 +154,18 @@ pub fn forget_tweak(id: &str) {
 
 fn set_name(dir: &Path) -> Option<String> {
     dir.file_name().map(|n| n.to_string_lossy().to_string()).filter(|n| valid_id(n))
+}
+
+/// Record a Broom Plan that ran in this session.
+pub fn note_plan(name: &str) {
+    if bfs::dry() {
+        return;
+    }
+    with_current(|s| {
+        if !s.plans.iter().any(|p| p == name) {
+            s.plans.push(name.to_string());
+        }
+    });
 }
 
 /// Record a registry backup set created in this session.
@@ -457,6 +473,7 @@ mod tests {
             tweaks: vec![],
             registry_sets: vec![],
             quarantine_sets: vec![],
+            plans: vec![],
             rolled_back_at: None,
         };
         let v = vec![mk("20260101-100000"), mk("20260101-110000"), mk("20260102-100000")];

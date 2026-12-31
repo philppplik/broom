@@ -10,19 +10,29 @@ mod boot;
 mod clean;
 mod doctor;
 mod dupes;
+mod explain;
 mod game;
 mod hash;
 mod history;
 mod install;
 mod locks;
 mod manifest;
+mod monitor;
 mod netdiag;
+mod palette;
+mod plan;
+mod profile;
 mod quick;
 mod report;
+mod report_html;
+mod rules;
+mod schedule;
 mod session;
 mod settings;
 mod smart;
+mod timeline;
 mod tree;
+mod treemap;
 mod tui;
 mod tweaks;
 mod uninstall;
@@ -183,6 +193,12 @@ enum Command {
         /// Write the report to this file instead of stdout
         #[arg(long)]
         out: Option<std::path::PathBuf>,
+        /// Self-contained HTML report card in the TUI/website look
+        #[arg(long)]
+        html: bool,
+        /// Theme for the HTML report card (default: settings report-theme)
+        #[arg(long)]
+        theme: Option<String>,
         #[arg(long)]
         json: bool,
     },
@@ -286,6 +302,58 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Broom Plan: JSON care plans that bundle clean tier, tweaks and a doctor check
+    Plan {
+        #[command(subcommand)]
+        action: PlanCmd,
+    },
+    /// Activity timeline: sessions, plans, tweaks, backups, quarantine and doctor snapshots (read-only)
+    Timeline {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Live read-only dashboard: CPU, RAM, disks, top processes, network and SMART
+    Monitor {
+        /// Refresh interval in milliseconds
+        #[arg(long, default_value_t = 1000)]
+        interval_ms: u64,
+        /// Print one frame and exit
+        #[arg(long)]
+        once: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Protected paths and custom clean rules (rules.json)
+    Rules {
+        #[command(subcommand)]
+        action: RulesCmd,
+    },
+    /// Opt-in scheduled care: analyze and write a report only (no deletion)
+    Schedule {
+        #[command(subcommand)]
+        action: ScheduleCmd,
+    },
+    /// Portable Broom profile (settings, theme, rules) and built-in system profiles
+    Profile {
+        #[command(subcommand)]
+        action: ProfileCmd,
+    },
+    /// Disk treemap: folders and files as areas (read-only)
+    Treemap {
+        /// Folder to map (default: home folder)
+        path: Option<std::path::PathBuf>,
+        #[arg(long, default_value_t = 80)]
+        width: u16,
+        #[arg(long, default_value_t = 24)]
+        height: u16,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print version and environment details
+    Version {
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -386,6 +454,109 @@ enum TweakCmd {
     },
 }
 
+#[derive(Subcommand)]
+enum PlanCmd {
+    /// List built-in plans and plan files in the data folder
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Preview what a plan would change (read-only)
+    Show {
+        name: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Run a plan: preview only without --yes
+    Run {
+        name: String,
+        #[arg(long)]
+        yes: bool,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum RulesCmd {
+    /// Show protected paths and min-age rules
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Protect a path: clean will never touch it or anything below it
+    Protect { path: String },
+    /// Remove a protected path
+    Unprotect { path: String },
+    /// Clean files below the path only when they are older than N days
+    Age { path: String, days: u32 },
+    /// Remove a min-age rule
+    NoAge { path: String },
+}
+
+#[derive(Subcommand)]
+enum ScheduleCmd {
+    /// Show whether scheduled care is installed
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Register a read-only analyze task (weekly Sunday 10:00 or daily 10:00)
+    Install {
+        #[arg(long)]
+        weekly_analyze: bool,
+        #[arg(long)]
+        daily_analyze: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Remove the scheduled task
+    Remove {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Task body: read-only analysis and a report file (no deletion)
+    Run,
+}
+
+#[derive(Subcommand)]
+enum ProfileCmd {
+    /// List built-in system profiles (gaming, work, laptop)
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Preview a built-in system profile
+    Show {
+        name: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Apply a system profile: preview first, --yes applies
+    Apply {
+        name: String,
+        #[arg(long)]
+        yes: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Export settings, theme, rules and applied tweak ids as one portable JSON file
+    Export {
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Preview or apply a portable profile file
+    Import {
+        file: std::path::PathBuf,
+        #[arg(long)]
+        apply: bool,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
 fn main() {
     let cli = Cli::parse();
     if cli.dry_run {
@@ -424,6 +595,20 @@ fn main() {
             | Some(Command::Tweaks { action: Some(TweakCmd::Import { apply: false, .. }) })
             | Some(Command::Freeup { yes: false, .. })
             | Some(Command::Memory { free: false, .. })
+            | Some(Command::Plan { action: PlanCmd::List { .. } })
+            | Some(Command::Plan { action: PlanCmd::Show { .. } })
+            | Some(Command::Plan { action: PlanCmd::Run { yes: false, .. } })
+            | Some(Command::Timeline { .. })
+            | Some(Command::Monitor { .. })
+            | Some(Command::Rules { .. })
+            | Some(Command::Schedule { .. })
+            | Some(Command::Profile { action: ProfileCmd::List { .. } })
+            | Some(Command::Profile { action: ProfileCmd::Show { .. } })
+            | Some(Command::Profile { action: ProfileCmd::Apply { yes: false, .. } })
+            | Some(Command::Profile { action: ProfileCmd::Export { .. } })
+            | Some(Command::Profile { action: ProfileCmd::Import { apply: false, .. } })
+            | Some(Command::Treemap { .. })
+            | Some(Command::Version { .. })
     ) || matches!(&cli.cmd, Some(Command::Clean { yes: false, .. }));
     #[cfg(windows)]
     // `broom install` never elevates silently: winget runs as the current user and shows its own UAC prompt if needed.
@@ -534,7 +719,7 @@ fn main() {
         }
         Some(Command::About { json }) => cmd_about(json),
         Some(Command::Update { yes, json }) => cmd_update(yes, json),
-        Some(Command::Report { out, json }) => cmd_report(out, json),
+        Some(Command::Report { out, html, theme, json }) => cmd_report(out, html, theme, json),
         Some(Command::Backups { action }) => cmd_backups(action),
         Some(Command::Settings { key, value, json }) => cmd_settings(key, value, json),
         Some(Command::Game { game, list, json }) => cmd_game(game, list, json),
@@ -549,6 +734,14 @@ fn main() {
         Some(Command::Net { save_baseline, json }) => cmd_net(save_baseline, json),
         Some(Command::Sessions { action }) => cmd_sessions(action),
         Some(Command::Smart { record, json }) => cmd_smart(record, json),
+        Some(Command::Plan { action }) => cmd_plan(action),
+        Some(Command::Timeline { json }) => cmd_timeline(json),
+        Some(Command::Monitor { interval_ms, once, json }) => cmd_monitor(interval_ms, once, json),
+        Some(Command::Rules { action }) => cmd_rules(action),
+        Some(Command::Schedule { action }) => cmd_schedule(action),
+        Some(Command::Profile { action }) => cmd_profile(action),
+        Some(Command::Treemap { path, width, height, json }) => cmd_treemap(path, width, height, json),
+        Some(Command::Version { json }) => cmd_version(json),
     };
     util::log("=== exit");
     std::process::exit(code);
@@ -864,7 +1057,33 @@ fn cmd_about(json: bool) -> i32 {
     0
 }
 
-fn cmd_report(out: Option<std::path::PathBuf>, json: bool) -> i32 {
+fn cmd_report(out: Option<std::path::PathBuf>, html: bool, theme: Option<String>, json: bool) -> i32 {
+    if html {
+        let theme_key = theme.unwrap_or_else(|| settings::load().report_theme);
+        let html = match report_html::build_html(&theme_key) {
+            Ok(h) => h,
+            Err(e) => {
+                eprintln!("{e}");
+                return 2;
+            }
+        };
+        return match out {
+            Some(p) => match std::fs::write(&p, &html) {
+                Ok(()) => {
+                    eprintln!("wrote HTML report card to {}", p.display());
+                    0
+                }
+                Err(e) => {
+                    eprintln!("could not write {}: {e}", p.display());
+                    1
+                }
+            },
+            None => {
+                print!("{html}");
+                0
+            }
+        };
+    }
     let r = report::build();
     let text = if json { serde_json::to_string_pretty(&r).unwrap_or_default() + "\n" } else { report::render_markdown(&r) };
     match out {
@@ -1476,6 +1695,24 @@ fn cmd_boot(json: bool) -> i32 {
             println!("{:>8.2}s  {}", s.seconds, s.unit);
         }
     }
+    println!("\nOptimization ideas ({}):", r.suggestions.len());
+    if r.suggestions.is_empty() {
+        println!("  none - no startup or boot problems found");
+    }
+    for (i, s) in r.suggestions.iter().enumerate() {
+        println!("  {}. [{}] {} ({})", i + 1, s.severity, s.title, s.area);
+        println!("     {}", s.detail);
+        println!("     -> {}", s.action);
+    }
+    let enabled: Vec<_> = r.startup.iter().filter(|s| s.enabled).collect();
+    if !enabled.is_empty() {
+        println!("\nEnabled autostart ({} of {}):", r.startup_enabled, r.startup_total);
+        for a in enabled {
+            let cat = if a.broken { "missing file".to_string() } else { a.category.clone() };
+            println!("  {:<28} {:<14} {}  [{}]", a.name, cat, boot::short_command(&a.command, 60), a.source);
+        }
+        println!("Manage autostart in the TUI: Uninstall -> Startup (right arrow).");
+    }
     for n in &r.notes {
         println!("note: {n}");
     }
@@ -1790,6 +2027,7 @@ fn cmd_settings(key: Option<String>, value: Option<String>, json: bool) -> i32 {
                     println!("{}  {:<11} {}", if on { "[x]" } else { "[ ]" }, k, desc);
                 }
                 println!("     {:<11} {}  (one of: {})", "theme", s.theme, tui::theme::theme_keys().join(", "));
+                println!("     {:<11} {}  (HTML report theme; one of: {})", "report", s.report_theme, tui::theme::theme_keys().join(", "));
                 println!("\nSettings file: {}", settings::path().display());
             }
             0
@@ -1839,13 +2077,58 @@ fn cmd_settings(key: Option<String>, value: Option<String>, json: bool) -> i32 {
                 }
             }
         }
+        (Some(k), Some(v)) if k.eq_ignore_ascii_case("report-theme") || k.eq_ignore_ascii_case("report_theme") => {
+            let Some(i) = tui::theme::theme_index(&v) else {
+                eprintln!("unknown theme '{v}' (known: {})", tui::theme::theme_keys().join(", "));
+                return 2;
+            };
+            let key = tui::theme::THEMES[i].key;
+            if s.report_theme == key {
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&s).unwrap_or_default());
+                } else {
+                    println!("report theme is already {key}");
+                }
+                return 0;
+            }
+            if bfs::dry() {
+                if json {
+                    println!("{}", serde_json::json!({"ok": true, "dry_run": true, "key": "report-theme", "would_be": key}));
+                } else {
+                    println!("Dry run: would set report theme = {key}");
+                }
+                return 0;
+            }
+            if let Err(e) = settings::set_report_theme(&mut s, &v) {
+                eprintln!("{e}");
+                return 2;
+            }
+            match settings::save(&s) {
+                Ok(()) => {
+                    if json {
+                        println!("{}", serde_json::json!({"ok": true, "key": "report-theme", "value": key, "settings": s}));
+                    } else {
+                        println!("report theme is now {key}");
+                    }
+                    0
+                }
+                Err(e) => {
+                    if json {
+                        println!("{}", serde_json::json!({"ok": false, "error": e}));
+                    } else {
+                        eprintln!("Could not save settings: {e}");
+                    }
+                    1
+                }
+            }
+        }
         (Some(k), Some(v)) => {
             let Some(on) = settings::parse_bool(&v) else {
                 eprintln!("'{v}' is not a switch - use on or off");
                 return 2;
             };
             let Some(old) = settings::get(&s, &k) else {
-                eprintln!("unknown setting '{k}' (known: intro, animations, confetti, mouse, theme)");
+                eprintln!("unknown setting '{k}' (known: intro, animations, confetti, mouse, palette, theme, report-theme)");
                 return 2;
             };
             if old == on {
@@ -1891,10 +2174,462 @@ fn cmd_settings(key: Option<String>, value: Option<String>, json: bool) -> i32 {
             }
         }
         _ => {
-            eprintln!("usage: broom settings [KEY on|off] [--json]\n       broom settings theme NAME [--json]");
+            eprintln!("usage: broom settings [KEY on|off] [--json]\n       broom settings theme NAME [--json]\n       broom settings report-theme NAME [--json]");
             2
         }
     }
+}
+
+fn cmd_version(json: bool) -> i32 {
+    let info = serde_json::json!({
+        "name": "broom",
+        "version": util::VERSION,
+        "os": util::sys::os_pretty(),
+        "arch": util::native_arch(),
+        "data_dir": util::data_dir().display().to_string(),
+        "repository": "https://github.com/philppplik/broom",
+    });
+    if json {
+        println!("{}", serde_json::to_string_pretty(&info).unwrap_or_default());
+    } else {
+        println!("broom {} · {} · {}", util::VERSION, util::sys::os_pretty(), util::native_arch());
+        println!("repository: https://github.com/philppplik/broom");
+        println!("data folder: {}", util::data_dir().display());
+    }
+    0
+}
+
+fn cmd_plan(action: PlanCmd) -> i32 {
+    match action {
+        PlanCmd::List { json } => {
+            let all = plan::list();
+            if json {
+                let v: Vec<serde_json::Value> = all.iter().map(|(n, p)| serde_json::json!({"name": n, "plan": p})).collect();
+                println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            } else {
+                for (name, p) in &all {
+                    println!(
+                        "{:<14} {}  [clean: {} · tweaks: {} · doctor: {} · freeup: {}]",
+                        name,
+                        util::ellipsize(&p.description, 70),
+                        p.clean.as_deref().unwrap_or("-"),
+                        p.tweaks.len(),
+                        if p.doctor { "yes" } else { "no" },
+                        if p.freeup { "yes" } else { "no" }
+                    );
+                }
+                println!(
+                    "\nPlans folder: {}\nPreview: `broom plan show weekly-care` · run: `broom plan run weekly-care --yes`",
+                    plan::dir().display()
+                );
+            }
+            0
+        }
+        PlanCmd::Show { name, json } => match plan::resolve(&name).and_then(|p| match plan::validate(&p) {
+            Ok(()) => Ok(p),
+            Err(e) => Err(e.join("; ")),
+        }) {
+            Err(e) => {
+                eprintln!("{e}");
+                2
+            }
+            Ok(p) => {
+                let steps = plan::preview(&p);
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({"plan": p, "steps": steps})).unwrap_or_default());
+                } else {
+                    println!("Plan: {} · {}\n", p.name, p.description);
+                    for s in &steps {
+                        println!(
+                            "[{}] {:<9} {}\n          {}",
+                            if s.will_change { "change" } else { "read-only" },
+                            s.section,
+                            s.title,
+                            s.detail
+                        );
+                    }
+                    println!("\nPreview only. Run with `broom plan run {name} --yes` (dry run with --dry-run).");
+                }
+                0
+            }
+        },
+        PlanCmd::Run { name, yes, json } => {
+            let p = match plan::resolve(&name) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
+                }
+            };
+            if !yes {
+                let steps = plan::preview(&p);
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({"dry_run": true, "plan": p, "steps": steps})).unwrap_or_default()
+                    );
+                } else {
+                    println!("Plan: {} · {}\n", p.name, p.description);
+                    for s in &steps {
+                        println!(
+                            "[{}] {:<9} {}\n          {}",
+                            if s.will_change { "change" } else { "read-only" },
+                            s.section,
+                            s.title,
+                            s.detail
+                        );
+                    }
+                    println!("\n(preview only - add --yes to run this plan)");
+                }
+                return 0;
+            }
+            match plan::run(&p, bfs::dry()) {
+                Ok(r) => {
+                    if json {
+                        println!("{}", serde_json::to_string_pretty(&r).unwrap_or_default());
+                    } else {
+                        for l in &r.lines {
+                            println!("{l}");
+                        }
+                    }
+                    if r.ok {
+                        0
+                    } else {
+                        1
+                    }
+                }
+                Err(e) => {
+                    eprintln!("{e}");
+                    2
+                }
+            }
+        }
+    }
+}
+
+fn cmd_timeline(json: bool) -> i32 {
+    let events = timeline::build();
+    if json {
+        println!("{}", serde_json::to_string_pretty(&events).unwrap_or_default());
+    } else {
+        print!("{}", timeline::render_text(&events));
+    }
+    0
+}
+
+fn cmd_monitor(interval_ms: u64, once: bool, json: bool) -> i32 {
+    if json {
+        println!("{}", serde_json::to_string_pretty(&monitor::sample_json()).unwrap_or_default());
+        return 0;
+    }
+    if once {
+        let width = crossterm::terminal::size().map(|(w, _)| (w as usize).clamp(40, 200)).unwrap_or(100);
+        println!("{}", monitor::render(&monitor::sample(), width));
+        return 0;
+    }
+    match monitor::run(interval_ms.max(250), None) {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("broom monitor: {e}");
+            1
+        }
+    }
+}
+
+fn cmd_rules(action: RulesCmd) -> i32 {
+    match action {
+        RulesCmd::List { json } => {
+            let r = rules::load();
+            if json {
+                println!("{}", serde_json::to_string_pretty(&r).unwrap_or_default());
+            } else {
+                print!("{}", rules::render_text(&r));
+                println!("\nRules file: {}", rules::path().display());
+            }
+            0
+        }
+        RulesCmd::Protect { path } => {
+            let mut r = rules::load();
+            match rules::add_protected(&mut r, &path) {
+                Ok(p) => finish_rules(r, format!("protected path: {p}")),
+                Err(e) => {
+                    eprintln!("{e}");
+                    2
+                }
+            }
+        }
+        RulesCmd::Unprotect { path } => {
+            let mut r = rules::load();
+            match rules::remove_protected(&mut r, &path) {
+                Some(p) => finish_rules(r, format!("removed protected path: {p}")),
+                None => {
+                    eprintln!("no protected path matches '{path}'");
+                    2
+                }
+            }
+        }
+        RulesCmd::Age { path, days } => {
+            let mut r = rules::load();
+            match rules::add_age(&mut r, &path, days) {
+                Ok(p) => finish_rules(r, format!("min-age rule: {p} · files older than {days} day(s) only")),
+                Err(e) => {
+                    eprintln!("{e}");
+                    2
+                }
+            }
+        }
+        RulesCmd::NoAge { path } => {
+            let mut r = rules::load();
+            match rules::remove_age(&mut r, &path) {
+                Some(p) => finish_rules(r, format!("removed min-age rule: {p}")),
+                None => {
+                    eprintln!("no min-age rule matches '{path}'");
+                    2
+                }
+            }
+        }
+    }
+}
+
+fn finish_rules(r: rules::RuleSet, msg: String) -> i32 {
+    if bfs::dry() {
+        println!("Dry run: would save rules ({msg})");
+        return 0;
+    }
+    match rules::save(&r) {
+        Ok(()) => {
+            println!("{msg}");
+            println!("Saved. Rules can only exclude or restrict cleaning, never add deletions.");
+            0
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            1
+        }
+    }
+}
+
+fn cmd_schedule(action: ScheduleCmd) -> i32 {
+    match action {
+        ScheduleCmd::Status { json } => {
+            let s = schedule::status();
+            if json {
+                println!("{}", serde_json::to_string_pretty(&s).unwrap_or_default());
+            } else {
+                println!("Scheduled care: {}", if s.installed { "installed" } else { "not installed" });
+                if let Some(f) = &s.flavor {
+                    println!("Plan: {f}");
+                }
+                println!("Platform: {}", s.platform);
+                if !s.detail.is_empty() {
+                    println!("{}", s.detail);
+                }
+                println!("\nScheduled care only analyzes and writes a report. It never deletes or changes anything.");
+            }
+            0
+        }
+        ScheduleCmd::Install { weekly_analyze, daily_analyze, json } => {
+            let flavor = match (weekly_analyze, daily_analyze) {
+                (true, false) => schedule::Flavor::WeeklyAnalyze,
+                (false, true) => schedule::Flavor::DailyAnalyze,
+                (false, false) => {
+                    eprintln!("choose a schedule: --weekly-analyze or --daily-analyze");
+                    return 2;
+                }
+                (true, true) => {
+                    eprintln!("choose one: --weekly-analyze or --daily-analyze");
+                    return 2;
+                }
+            };
+            match schedule::install(flavor, bfs::dry()) {
+                Ok(msg) => {
+                    if json {
+                        println!("{}", serde_json::json!({"ok": true, "flavor": flavor.key(), "dry_run": bfs::dry(), "result": msg}));
+                    } else {
+                        println!("{msg}");
+                    }
+                    0
+                }
+                Err(e) => {
+                    if json {
+                        println!("{}", serde_json::json!({"ok": false, "error": e}));
+                    } else {
+                        eprintln!("{e}");
+                    }
+                    1
+                }
+            }
+        }
+        ScheduleCmd::Remove { json } => match schedule::remove(bfs::dry()) {
+            Ok(msg) => {
+                if json {
+                    println!("{}", serde_json::json!({"ok": true, "dry_run": bfs::dry(), "result": msg}));
+                } else {
+                    println!("{msg}");
+                }
+                0
+            }
+            Err(e) => {
+                if json {
+                    println!("{}", serde_json::json!({"ok": false, "error": e}));
+                } else {
+                    eprintln!("{e}");
+                }
+                1
+            }
+        },
+        ScheduleCmd::Run => match schedule::run_now() {
+            Ok(msg) => {
+                println!("{msg}");
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                1
+            }
+        },
+    }
+}
+
+fn cmd_profile(action: ProfileCmd) -> i32 {
+    match action {
+        ProfileCmd::List { json } => {
+            let ps = profile::system_profiles();
+            if json {
+                let v: Vec<serde_json::Value> = ps
+                    .iter()
+                    .map(|p| {
+                        serde_json::json!({"key": p.key, "name": p.name, "description": p.description, "theme": p.theme, "clean": p.clean, "tweaks": p.tweaks})
+                    })
+                    .collect();
+                println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            } else {
+                for p in &ps {
+                    println!("{:<8} {:<10} {}  (theme {}, clean {})", p.key, p.name, p.description, p.theme, p.clean);
+                }
+                println!("\nPreview: `broom profile show gaming` · apply: `broom profile apply gaming --yes`");
+            }
+            0
+        }
+        ProfileCmd::Show { name, json } => {
+            let Some(p) = profile::system_profiles().into_iter().find(|p| p.key.eq_ignore_ascii_case(&name)) else {
+                eprintln!("unknown profile '{name}' (known: gaming, work, laptop)");
+                return 2;
+            };
+            let lines = profile::preview_system(&p);
+            if json {
+                let v = serde_json::json!({"key": p.key, "name": p.name, "description": p.description, "theme": p.theme, "clean": p.clean, "tweaks": p.tweaks, "lines": lines});
+                println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            } else {
+                for l in lines {
+                    println!("{l}");
+                }
+            }
+            0
+        }
+        ProfileCmd::Apply { name, yes, json } => match profile::apply_system(&name, yes, bfs::dry()) {
+            Ok(lines) => {
+                if json {
+                    let v = serde_json::json!({"ok": true, "dry_run": bfs::dry() || !yes, "profile": name, "lines": lines});
+                    println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+                } else {
+                    for l in &lines {
+                        println!("{l}");
+                    }
+                    if !yes {
+                        println!("\n(preview only - add --yes to apply this profile)");
+                    }
+                }
+                0
+            }
+            Err(e) => {
+                if json {
+                    println!("{}", serde_json::json!({"ok": false, "error": e}));
+                } else {
+                    eprintln!("{e}");
+                }
+                2
+            }
+        },
+        ProfileCmd::Export { out, json } => {
+            let p = profile::export();
+            match out {
+                Some(path) => match profile::save(&p, &path) {
+                    Ok(()) => {
+                        println!("wrote portable profile to {}", path.display());
+                        0
+                    }
+                    Err(e) => {
+                        eprintln!("{e}");
+                        1
+                    }
+                },
+                None => {
+                    if json {
+                        println!("{}", serde_json::to_string_pretty(&p).unwrap_or_default());
+                    } else {
+                        match profile::export_json() {
+                            Ok(s) => println!("{s}"),
+                            Err(e) => {
+                                eprintln!("{e}");
+                                return 1;
+                            }
+                        }
+                    }
+                    0
+                }
+            }
+        }
+        ProfileCmd::Import { file, apply, json } => match profile::import_file(&file, apply, bfs::dry()) {
+            Ok(r) => {
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&r).unwrap_or_default());
+                } else {
+                    println!("Import: {}", file.display());
+                    if r.settings_changed.is_empty() {
+                        println!("Settings: no changes");
+                    } else {
+                        println!("Settings: {}", r.settings_changed.join(", "));
+                    }
+                    println!("Rules added: {}", r.rules_added);
+                    println!("Tweaks known here: {} · unknown here: {}", r.tweaks_known.len(), r.tweaks_unknown.len());
+                    for id in &r.tweaks_unknown {
+                        println!("  unknown on this PC: {id}");
+                    }
+                    if apply && r.dry_run {
+                        println!("\nDry run: nothing was changed.");
+                    } else if !apply {
+                        println!("\n(preview only - add --apply to import this profile)");
+                    }
+                }
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                2
+            }
+        },
+    }
+}
+
+fn cmd_treemap(path: Option<std::path::PathBuf>, width: u16, height: u16, json: bool) -> i32 {
+    let root = path.unwrap_or_else(util::home);
+    if !root.exists() {
+        eprintln!("not found: {}", root.display());
+        return 2;
+    }
+    let entries = tree::children(&root, 200);
+    if json {
+        let v = serde_json::json!({"path": root, "entries": entries});
+        println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        return 0;
+    }
+    println!("Treemap: {}\n", root.display());
+    for line in treemap::render(&entries, width.max(20), height.max(6)) {
+        println!("{line}");
+    }
+    println!("\nRead-only. In the TUI (Tools -> Treemap) Enter zooms in and q moves the selected item to quarantine.");
+    0
 }
 
 #[cfg(test)]

@@ -1,21 +1,27 @@
-//! Tools workbench: ten read-first utilities in one tab.
+//! Tools workbench: twelve read-first utilities in one tab.
 //!
 //! Left side: the tool list. Enter opens the pane, Esc returns. Every tool is read-only
 //! until the user confirms an action (quarantine, install, update, rollback).
+//!
+//! Loading is lazy and per tool: opening the tab starts nothing, opening a tool starts that
+//! tool's own background job, so other tools stay usable while one measures or hashes.
 
 use super::list::ListView;
 use super::theme::*;
-use super::{Cmd, Confirm, Ctx, Job, Tab};
+use super::{Cmd, Confirm, Ctx, Job, Reporter, Tab};
 use crate::boot::{self, BootReport};
 use crate::dupes::{self, DupGroup};
+use crate::explain::Explain;
 use crate::history::{self, Snapshot, Trend};
 use crate::install::{self, Plan};
 use crate::locks::{self, LockHolder};
 use crate::manifest::{self, Manifest, RestoreItem};
 use crate::netdiag::{self, NetReport};
+use crate::plan::{self, Plan as CarePlan, Report as PlanReport, Step as PlanStep};
 use crate::session::{self, Session};
 use crate::smart::{self, DiskMetrics, DiskTrend};
 use crate::tree::{self, Entry};
+use crate::treemap;
 use crate::updates::{self, Outdated, Radar};
 use crate::util::{self, fs as bfs};
 use crossterm::event::{KeyCode, KeyEvent};
@@ -26,7 +32,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
 use std::path::PathBuf;
 
-const TOOLS: [(&str, &str); 10] = [
+const TOOLS: [(&str, &str); 12] = [
     ("Disk tree", "Biggest folders and files - read only, q moves to quarantine"),
     ("Duplicates", "Identical content by SHA-256 - keep one, quarantine the rest"),
     ("File locks", "Which process keeps this path open?"),
@@ -37,6 +43,8 @@ const TOOLS: [(&str, &str); 10] = [
     ("Network", "Gateway, DNS, internet and open connections per process"),
     ("Sessions", "All changes of one session, rolled back as a whole"),
     ("Disk trend", "SMART wear, temperature and errors over time"),
+    ("Treemap", "Storage map: big folders and files as blocks - read only, q quarantines"),
+    ("Plans", "Broom Plan: clean tier, tweaks and doctor check - preview first, then run"),
 ];
 
 const T_TREE: usize = 0;
@@ -49,6 +57,12 @@ const T_HISTORY: usize = 6;
 const T_NET: usize = 7;
 const T_SESSIONS: usize = 8;
 const T_SMART: usize = 9;
+const T_TREEMAP: usize = 10;
+const T_PLANS: usize = 11;
+
+/// Job slots: one per tool plus one for actions that are not tied to a tool.
+const SLOT_ACTION: usize = 12;
+const SLOTS: usize = 13;
 
 const TAG_TREE_Q: u32 = 1;
 const TAG_DUPES_Q: u32 = 2;
@@ -57,9 +71,12 @@ const TAG_MANIFEST_FG: u32 = 4;
 const TAG_UPDATE: u32 = 5;
 const TAG_UPDATE_FG: u32 = 6;
 const TAG_SESSION_RB: u32 = 7;
+const TAG_TREEMAP_Q: u32 = 8;
+const TAG_PLAN_RUN: u32 = 9;
 
 enum Ev {
     Tree { path: PathBuf, entries: Vec<Entry> },
+    Treemap { path: PathBuf, entries: Vec<Entry> },
     Dupes(Vec<DupGroup>),
     Manifest(Box<Manifest>, Vec<RestoreItem>),
     Updates(Radar),
@@ -70,6 +87,9 @@ enum Ev {
     Smart { disks: Vec<DiskMetrics>, trends: Vec<DiskTrend>, history_len: usize },
     SmartSaved(Result<smart::SmartSnapshot, String>),
     Sessions(Vec<Session>),
+    Plans(Vec<(String, CarePlan)>),
+    PlanPreview(String, Vec<PlanStep>),
+    PlanDone(Result<PlanReport, String>),
     Done(String, Result<String, String>),
 }
 
@@ -78,7 +98,31 @@ struct TreeState {
     entries: Vec<Entry>,
     list: ListView,
     loading: bool,
+    scanned: bool,
     pending: Option<PathBuf>,
+}
+
+struct TreemapState {
+    path: PathBuf,
+    entries: Vec<Entry>,
+    list: ListView,
+    loading: bool,
+    scanned: bool,
+    pending: Option<PathBuf>,
+}
+
+struct PlansState {
+    plans: Vec<(String, CarePlan)>,
+    list: ListView,
+    preview: bool,
+    preview_for: Option<String>,
+    steps: Vec<PlanStep>,
+    loading: bool,
+    preview_loading: bool,
+    running: bool,
+    report: Option<PlanReport>,
+    pending_run: Option<CarePlan>,
+    loaded: bool,
 }
 
 struct DupesState {
@@ -134,7 +178,7 @@ pub struct ToolsTab {
     focus: bool,
     tool: usize,
     nav: ListView,
-    job: Option<Job<Ev>>,
+    jobs: [Option<Job<Ev>>; SLOTS],
     tree: TreeState,
     dupes: DupesState,
     locks: LocksState,
@@ -149,6 +193,8 @@ pub struct ToolsTab {
     session_pending: Option<String>,
     smart: SmartState,
     restore_queue: Vec<Plan>,
+    treemap: TreemapState,
+    plans: PlansState,
 }
 
 impl ToolsTab {
@@ -157,8 +203,15 @@ impl ToolsTab {
             focus: false,
             tool: 0,
             nav: ListView::default(),
-            job: None,
-            tree: TreeState { path: util::home(), entries: vec![], list: ListView::default(), loading: false, pending: None },
+            jobs: std::array::from_fn(|_| None),
+            tree: TreeState {
+                path: util::home(),
+                entries: vec![],
+                list: ListView::default(),
+                loading: false,
+                scanned: false,
+                pending: None,
+            },
             dupes: DupesState { groups: vec![], list: ListView::default(), marks: vec![], scanned: false, pending: vec![] },
             locks: LocksState { input: String::new(), checked: None, holders: vec![], list: ListView::default() },
             manifest: ManifestState { manifest: None, items: vec![], list: ListView::default(), loading: false },
@@ -172,6 +225,27 @@ impl ToolsTab {
             session_pending: None,
             smart: SmartState { disks: vec![], trends: vec![], history_len: 0, list: ListView::default(), loaded: false },
             restore_queue: vec![],
+            treemap: TreemapState {
+                path: util::home(),
+                entries: vec![],
+                list: ListView::default(),
+                loading: false,
+                scanned: false,
+                pending: None,
+            },
+            plans: PlansState {
+                plans: vec![],
+                list: ListView::default(),
+                preview: false,
+                preview_for: None,
+                steps: vec![],
+                loading: false,
+                preview_loading: false,
+                running: false,
+                report: None,
+                pending_run: None,
+                loaded: false,
+            },
         }
     }
 
@@ -187,56 +261,93 @@ impl ToolsTab {
         self.sessions = session::list();
     }
 
-    /// Start the background job for the selected tool (no-op while another job runs).
-    fn load_current(&mut self) {
-        if self.job.is_some() {
-            return;
+    /// Start a background job in one slot; an older job in the same slot is cancelled first.
+    fn spawn_job(&mut self, slot: usize, label: &str, f: impl FnOnce(Reporter<Ev>) + Send + 'static) {
+        if let Some(j) = self.jobs.get_mut(slot) {
+            if let Some(mut old) = j.take() {
+                old.cancel();
+            }
+            *j = Some(Job::spawn(label, f));
         }
+    }
+
+    fn any_job(&self, slot: usize) -> bool {
+        self.jobs.get(slot).map(|j| j.is_some()).unwrap_or(false)
+    }
+
+    fn cancel_slot(&mut self, slot: usize) {
+        if let Some(j) = self.jobs.get_mut(slot) {
+            if let Some(mut old) = j.take() {
+                old.cancel();
+            }
+        }
+    }
+
+    fn running_jobs(&self) -> usize {
+        self.jobs.iter().filter(|j| j.is_some()).count()
+    }
+
+    /// Start the background job for the selected tool if it has no data yet and no job running.
+    /// Never blocks: everything happens in the tool's own job slot.
+    fn load_current(&mut self) {
         match self.tool {
-            T_TREE => self.load_tree(),
-            T_DUPES => {
-                if !self.dupes.scanned {
-                    self.job = Some(Job::spawn("Hashing duplicate candidates", |r| {
-                        let roots = dupes::default_roots();
-                        r.send(Ev::Dupes(dupes::find_duplicates(&roots, 1 << 20)));
-                    }));
+            T_TREE => {
+                if !self.tree.scanned && !self.any_job(T_TREE) {
+                    self.load_tree();
                 }
             }
-            T_MANIFEST => self.load_manifest(),
+            T_DUPES => {
+                if !self.dupes.scanned && !self.any_job(T_DUPES) {
+                    self.spawn_job(T_DUPES, "Hashing duplicate candidates", |r| {
+                        let roots = dupes::default_roots();
+                        r.send(Ev::Dupes(dupes::find_duplicates(&roots, 1 << 20)));
+                    });
+                }
+            }
+            T_MANIFEST => {
+                if self.manifest.manifest.is_none() && !self.any_job(T_MANIFEST) {
+                    self.load_manifest();
+                }
+            }
             T_UPDATES => {
-                if self.updates.radar.is_none() {
-                    self.job = Some(Job::spawn("Checking for outdated apps", |r| r.send(Ev::Updates(updates::scan()))));
+                if self.updates.radar.is_none() && !self.any_job(T_UPDATES) {
+                    self.spawn_job(T_UPDATES, "Checking for outdated apps", |r| r.send(Ev::Updates(updates::scan())));
                 }
             }
             T_BOOT => {
-                if self.boot.is_none() {
-                    self.job = Some(Job::spawn("Reading boot times and autostart", |r| r.send(Ev::Boot(Box::new(boot::analyze())))));
+                if self.boot.is_none() && !self.any_job(T_BOOT) {
+                    self.spawn_job(T_BOOT, "Reading boot times and autostart", |r| r.send(Ev::Boot(Box::new(boot::analyze()))));
                 }
             }
             T_HISTORY => {
                 if !self.history.loaded {
                     self.reload_history();
-                    let s = self.history.snaps.clone();
-                    let t = self.history.trend.clone();
-                    self.history.snaps = s;
-                    self.history.trend = t;
                 }
             }
             T_NET => {
-                if !self.net.loaded && self.net.report.is_none() {
-                    self.job =
-                        Some(Job::spawn("Testing gateway, DNS, internet and sockets", |r| r.send(Ev::Net(Box::new(netdiag::diagnose())))));
+                if !self.net.loaded && self.net.report.is_none() && !self.any_job(T_NET) {
+                    self.spawn_job(T_NET, "Testing gateway, DNS, internet and sockets", |r| r.send(Ev::Net(Box::new(netdiag::diagnose()))));
                 }
             }
             T_SESSIONS => self.reload_sessions(),
             T_SMART => {
-                if !self.smart.loaded {
-                    self.job = Some(Job::spawn("Reading SMART counters", |r| {
+                if !self.smart.loaded && !self.any_job(T_SMART) {
+                    self.spawn_job(T_SMART, "Reading SMART counters", |r| {
                         let disks = smart::collect();
                         let hist = smart::load_history();
                         let trends = smart::build_trends(&hist, &disks);
                         r.send(Ev::Smart { disks, trends, history_len: hist.len() });
-                    }));
+                    });
+                }
+            }
+            T_TREEMAP => {
+                if !self.treemap.scanned && !self.any_job(T_TREEMAP) {
+                    self.load_treemap();
+                }
+            }
+            T_PLANS => {
+                if !self.plans.loaded && !self.any_job(T_PLANS) {
+                    self.load_plans();
                 }
             }
             _ => {}
@@ -246,15 +357,29 @@ impl ToolsTab {
     fn load_tree(&mut self) {
         let path = self.tree.path.clone();
         self.tree.loading = true;
-        self.job = Some(Job::spawn("Measuring folders", move |r| {
+        self.spawn_job(T_TREE, "Measuring folders", move |r| {
             let entries = tree::children(&path, 200);
             r.send(Ev::Tree { path, entries });
-        }));
+        });
+    }
+
+    fn load_treemap(&mut self) {
+        let path = self.treemap.path.clone();
+        self.treemap.loading = true;
+        self.spawn_job(T_TREEMAP, "Measuring treemap folders", move |r| {
+            let entries = tree::children(&path, 200);
+            r.send(Ev::Treemap { path, entries });
+        });
+    }
+
+    fn load_plans(&mut self) {
+        self.plans.loading = true;
+        self.spawn_job(T_PLANS, "Reading care plans", |r| r.send(Ev::Plans(plan::list())));
     }
 
     fn load_manifest(&mut self) {
         self.manifest.loading = true;
-        self.job = Some(Job::spawn("Reading manifest", |r| {
+        self.spawn_job(T_MANIFEST, "Reading manifest", |r| {
             let path = manifest::default_path();
             match manifest::load(&path) {
                 Ok(m) => {
@@ -273,33 +398,27 @@ impl ToolsTab {
                     vec![],
                 )),
             }
-        }));
+        });
     }
 
     fn spawn_manifest_export(&mut self) {
-        if self.job.is_some() {
-            return;
-        }
         self.manifest.loading = true;
-        self.job = Some(Job::spawn("Exporting installed apps", |r| {
+        self.spawn_job(T_MANIFEST, "Exporting installed apps", |r| {
             let m = manifest::export();
             let _ = manifest::save(&m, &manifest::default_path());
             let items = manifest::restore_preview(&m);
             r.send(Ev::Manifest(Box::new(m), items));
-        }));
+        });
     }
 
     fn spawn_manifest_preview(&mut self) {
-        if self.job.is_some() {
-            return;
-        }
-        self.job = Some(Job::spawn("Refreshing preview", |r| {
+        self.spawn_job(T_MANIFEST, "Refreshing preview", |r| {
             let path = manifest::default_path();
             if let Ok(m) = manifest::load(&path) {
                 let items = manifest::restore_preview(&m);
                 r.send(Ev::Manifest(Box::new(m), items));
             }
-        }));
+        });
     }
 
     fn update_plan(o: &Outdated) -> Result<Plan, String> {
@@ -327,7 +446,7 @@ impl ToolsTab {
         }
         let plans = std::mem::take(&mut self.restore_queue);
         let manifest = self.manifest.manifest.clone();
-        self.job = Some(Job::spawn("Installing apps from manifest", move |r| {
+        self.spawn_job(SLOT_ACTION, "Installing apps from manifest", move |r| {
             let mut ok = 0;
             let mut fail = Vec::new();
             for p in &plans {
@@ -350,7 +469,7 @@ impl ToolsTab {
                 let items = manifest::restore_items(&m, &installed, install::platform(), &avail);
                 r.send(Ev::Manifest(Box::new(m), items));
             }
-        }));
+        });
         let _ = ctx;
         Cmd::None
     }
@@ -366,6 +485,14 @@ impl ToolsTab {
             T_NET => Some(&mut self.net.list),
             T_SESSIONS => Some(&mut self.slist),
             T_SMART => Some(&mut self.smart.list),
+            T_TREEMAP => Some(&mut self.treemap.list),
+            T_PLANS => {
+                if self.plans.preview {
+                    None
+                } else {
+                    Some(&mut self.plans.list)
+                }
+            }
             _ => None,
         }
     }
@@ -382,7 +509,10 @@ impl ToolsTab {
             T_HISTORY => self.render_history(f, area, border),
             T_NET => self.render_net(f, area, border),
             T_SESSIONS => self.render_sessions(f, area, border),
-            _ => self.render_smart(f, area, border),
+            T_SMART => self.render_smart(f, area, border),
+            T_TREEMAP => self.render_treemap(f, area, border),
+            T_PLANS => self.render_plans(f, area, border),
+            _ => {}
         }
         let _ = ctx;
     }
@@ -656,7 +786,13 @@ impl ToolsTab {
         let mut l: Vec<Line> = Vec::new();
         let title = match &self.boot {
             None => "Boot time · reading...".to_string(),
-            Some(r) => format!("Boot time · {} · {} of {} startup item(s) enabled", r.source, r.startup_enabled, r.startup_total),
+            Some(r) => format!(
+                "Boot time · {} · {} of {} startup item(s) enabled · {} idea(s)",
+                r.source,
+                r.startup_enabled,
+                r.startup_total,
+                r.suggestions.len()
+            ),
         };
         if let Some(r) = &self.boot {
             l.push(Line::from("Recent boots").fg(ACCENT).bold());
@@ -686,6 +822,24 @@ impl ToolsTab {
                 }
             }
             l.push(Line::default());
+            l.push(Line::from("Optimization ideas").fg(ACCENT).bold());
+            if r.suggestions.is_empty() {
+                l.push(Line::from("  No startup or boot problems found. Keep the autostart list small.").fg(DIM));
+            }
+            for s in &r.suggestions {
+                let col = match s.severity.as_str() {
+                    "high" => BAD,
+                    "medium" => WARN,
+                    _ => ACCENT,
+                };
+                l.push(Line::from(vec![
+                    Span::styled(format!("  [{}] ", s.severity), Style::new().fg(col).bold()),
+                    Span::styled(s.title.clone(), Style::new().fg(TEXT).bold()),
+                ]));
+                l.push(Line::from(format!("        {}", s.detail)).fg(TEXT));
+                l.push(Line::from(format!("        -> {}", s.action)).fg(DIM));
+            }
+            l.push(Line::default());
             l.push(
                 Line::from(format!(
                     "  Autostart: {} of {} entries enabled. Slow boots often come from these apps; manage them in Uninstall -> Startup.",
@@ -693,6 +847,14 @@ impl ToolsTab {
                 ))
                 .fg(TEXT),
             );
+            for a in r.startup.iter().filter(|s| s.enabled) {
+                let cat = if a.broken { "missing file".to_string() } else { a.category.clone() };
+                l.push(Line::from(vec![
+                    Span::styled(format!("  - {} ", a.name), Style::new().fg(TEXT)),
+                    Span::styled(format!("({cat}) "), Style::new().fg(if a.broken { BAD } else { DIM })),
+                    Span::styled(boot::short_command(&a.command, 70), Style::new().fg(DIM)),
+                ]));
+            }
             for n in &r.notes {
                 l.push(Line::from(format!("  {n}")).fg(DIM));
             }
@@ -945,6 +1107,305 @@ impl ToolsTab {
         }
         f.render_widget(Paragraph::new(d).wrap(Wrap { trim: true }).block(block("Details")), detail);
     }
+
+    fn handle_event(&mut self, e: Ev, ctx: &mut Ctx) {
+        match e {
+            Ev::Tree { path, entries } => {
+                if self.tree.path == path {
+                    self.tree.loading = false;
+                    self.tree.scanned = true;
+                    self.tree.entries = entries;
+                    self.tree.list.set_len(self.tree.entries.len());
+                    self.tree.list.sel = 0;
+                    self.tree.list.offset = 0;
+                }
+            }
+            Ev::Treemap { path, entries } => {
+                if self.treemap.path == path {
+                    self.treemap.loading = false;
+                    self.treemap.scanned = true;
+                    self.treemap.entries = entries;
+                    self.treemap.list.set_len(self.treemap.entries.len());
+                    self.treemap.list.sel = 0;
+                    self.treemap.list.offset = 0;
+                }
+            }
+            Ev::Dupes(groups) => {
+                self.dupes.marks = vec![false; groups.len()];
+                self.dupes.groups = groups;
+                self.dupes.scanned = true;
+                self.dupes.list.sel = 0;
+                self.dupes.list.offset = 0;
+            }
+            Ev::Manifest(m, items) => {
+                self.manifest.loading = false;
+                self.manifest.manifest = Some(*m);
+                self.manifest.items = items;
+                self.manifest.list.sel = 0;
+            }
+            Ev::Updates(r) => {
+                let n = r.items.len();
+                self.updates.radar = Some(r);
+                self.updates.list.sel = 0;
+                ctx.toast(format!("Update radar: {n} outdated app(s)"));
+            }
+            Ev::Boot(r) => self.boot = Some(*r),
+            Ev::History(snaps, trend) => {
+                self.history.loaded = true;
+                self.history.snaps = snaps;
+                self.history.trend = trend;
+                self.history.list.sel = self.history.snaps.len().saturating_sub(1);
+            }
+            Ev::HistorySaved(Ok(s)) => {
+                ctx.toast(format!("Snapshot saved · score {} / 100", s.score));
+                self.reload_history();
+                self.history.list.sel = self.history.snaps.len().saturating_sub(1);
+            }
+            Ev::HistorySaved(Err(e)) => ctx.error(e),
+            Ev::Net(r) => {
+                self.net.loaded = true;
+                self.net.report = Some(*r);
+                self.net.list.sel = 0;
+            }
+            Ev::Smart { disks, trends, history_len } => {
+                self.smart.loaded = true;
+                self.smart.disks = disks;
+                self.smart.trends = trends;
+                self.smart.history_len = history_len;
+                self.smart.list.sel = 0;
+            }
+            Ev::SmartSaved(Ok(snap)) => {
+                let hist = smart::load_history();
+                let trends = smart::build_trends(&hist, &snap.disks);
+                let n = snap.disks.len();
+                self.smart.disks = snap.disks;
+                self.smart.trends = trends;
+                self.smart.history_len = hist.len();
+                self.smart.loaded = true;
+                ctx.toast(format!("SMART sample stored ({n} drive(s))"));
+            }
+            Ev::SmartSaved(Err(e)) => ctx.error(e),
+            Ev::Sessions(s) => self.sessions = s,
+            Ev::Plans(list) => {
+                self.plans.plans = list;
+                self.plans.loaded = true;
+                self.plans.loading = false;
+                self.plans.list.set_len(self.plans.plans.len());
+                self.plans.list.sel = self.plans.list.sel.min(self.plans.plans.len().saturating_sub(1));
+            }
+            Ev::PlanPreview(key, steps) => {
+                if self.plans.preview && self.plans.preview_for.as_deref() == Some(key.as_str()) {
+                    self.plans.steps = steps;
+                    self.plans.preview_loading = false;
+                }
+            }
+            Ev::PlanDone(res) => {
+                self.plans.running = false;
+                match res {
+                    Ok(rep) => {
+                        let score = rep.score.map(|s| format!(" · score {s} / 100")).unwrap_or_default();
+                        ctx.toast(format!(
+                            "Plan {} {}: {} freed · {} tweak(s){}",
+                            rep.name,
+                            if rep.dry_run { "preview" } else { "done" },
+                            util::fmt_size(rep.bytes),
+                            rep.tweaks_applied,
+                            score
+                        ));
+                        self.plans.preview = true;
+                        self.plans.preview_loading = false;
+                        self.plans.preview_for = Some(rep.name.clone());
+                        self.plans.report = Some(rep);
+                    }
+                    Err(e) => ctx.error(format!("Plan failed: {e}")),
+                }
+            }
+            Ev::Done(label, Ok(m)) => ctx.toast(format!("{label}: {m}")),
+            Ev::Done(label, Err(e)) => ctx.error(format!("{label}: {e}")),
+        }
+    }
+
+    fn job_finished(&mut self, slot: usize) {
+        match slot {
+            T_TREE => self.tree.loading = false,
+            T_MANIFEST => self.manifest.loading = false,
+            T_TREEMAP => self.treemap.loading = false,
+            T_PLANS => {
+                self.plans.loading = false;
+                self.plans.preview_loading = false;
+                self.plans.running = false;
+            }
+            _ => {}
+        }
+    }
+
+    fn render_treemap(&mut self, f: &mut Frame, area: Rect, b: fn(&str) -> ratatui::widgets::Block<'static>) {
+        let [head, main, detail] = Layout::vertical([Constraint::Length(1), Constraint::Min(4), Constraint::Length(3)]).areas(area);
+        let title = format!(
+            "Treemap · {} · {} entries{}",
+            util::ellipsize(&self.treemap.path.display().to_string(), 60),
+            self.treemap.entries.len(),
+            if self.treemap.loading { " · measuring..." } else { "" }
+        );
+        f.render_widget(
+            Paragraph::new(Line::from(Span::styled(
+                "  read-only: Enter zooms into a folder, Backspace goes up, ↑↓ selects by size, q moves the selected item to quarantine",
+                Style::new().fg(DIM),
+            ))),
+            head,
+        );
+        let rows: Vec<Line<'static>> = if self.treemap.entries.is_empty() {
+            let msg = if self.treemap.loading {
+                "Measuring folder sizes in the background... (other tools stay usable, Esc goes back)"
+            } else {
+                "This folder is empty, not readable or has no sized entries."
+            };
+            vec![Line::default(), Line::from(format!("  {msg}")).fg(DIM)]
+        } else {
+            self.treemap.list.set_len(self.treemap.entries.len());
+            let inner = b(&title).inner(main);
+            treemap::render(&self.treemap.entries, inner.width, inner.height)
+                .into_iter()
+                .map(|s| Line::from(Span::styled(s, Style::new().fg(TEXT))))
+                .collect()
+        };
+        f.render_widget(Paragraph::new(rows).block(b(&title)), main);
+        let mut d = Vec::new();
+        if let Some(e) = self.treemap.entries.get(self.treemap.list.sel) {
+            d.push(Line::from(util::ellipsize(&e.path.display().to_string(), content_width(area))).fg(ACCENT));
+            d.push(
+                Line::from(format!(
+                    "{} · {} · selected {} of {} (largest first)",
+                    if e.is_dir { "folder" } else { "file" },
+                    util::fmt_size(e.bytes),
+                    self.treemap.list.sel + 1,
+                    self.treemap.entries.len()
+                ))
+                .fg(TEXT),
+            );
+            d.push(Line::from("q moves it to quarantine (restorable in Backups). Nothing is deleted for good.").fg(DIM));
+        } else if self.treemap.loading {
+            d.push(Line::from("Measuring folder sizes in the background...").fg(DIM));
+        } else {
+            d.push(Line::from("No entries to show.").fg(DIM));
+        }
+        f.render_widget(Paragraph::new(d).wrap(Wrap { trim: true }).block(block("Selected")), detail);
+    }
+
+    fn render_plans(&mut self, f: &mut Frame, area: Rect, b: fn(&str) -> ratatui::widgets::Block<'static>) {
+        if self.plans.preview {
+            let name = self.plans.preview_for.clone().unwrap_or_else(|| "Plan".into());
+            let state = if self.plans.preview_loading {
+                " · building preview..."
+            } else if self.plans.running {
+                " · running..."
+            } else if self.plans.report.is_some() {
+                " · result"
+            } else {
+                ""
+            };
+            let title = format!("Plan · {name}{state}");
+            let mut l: Vec<Line<'static>> = Vec::new();
+            if let Some(rep) = &self.plans.report {
+                l.push(
+                    Line::from(if rep.dry_run {
+                        "Dry run - nothing was changed"
+                    } else if rep.ok {
+                        "Result - plan finished"
+                    } else {
+                        "Result - finished with problems"
+                    })
+                    .fg(ACCENT)
+                    .bold(),
+                );
+                for line in &rep.lines {
+                    l.push(Line::from(format!("  {line}")).fg(TEXT));
+                }
+                l.push(Line::default());
+                l.push(
+                    Line::from(format!(
+                        "Freed {} · {} tweak(s) applied · health score {}",
+                        util::fmt_size(rep.bytes),
+                        rep.tweaks_applied,
+                        rep.score.map(|s| format!("{s} / 100")).unwrap_or_else(|| "-".into())
+                    ))
+                    .fg(OK),
+                );
+                l.push(Line::default());
+            }
+            if self.plans.preview_loading && self.plans.steps.is_empty() {
+                l.push(Line::from("Analyzing what this plan would change (read-only, runs in the background)...").fg(DIM));
+                l.push(Line::from("You can press Esc and use another tool while it loads.").fg(DIM));
+            } else if self.plans.steps.is_empty() && self.plans.report.is_none() {
+                l.push(Line::from("No preview steps.").fg(DIM));
+            }
+            for s in &self.plans.steps {
+                l.push(Line::from(vec![
+                    Span::styled(format!(" {:<10}", s.section), Style::new().fg(ACCENT2)),
+                    Span::styled(
+                        if s.will_change { " changes " } else { " read-only " },
+                        Style::new().fg(if s.will_change { WARN } else { OK }),
+                    ),
+                    Span::styled(s.title.clone(), Style::new().fg(BRIGHT)),
+                ]));
+                if !s.detail.is_empty() {
+                    l.push(Line::from(format!("            {}", s.detail)).fg(DIM));
+                }
+            }
+            f.render_widget(
+                Paragraph::new(l)
+                    .wrap(Wrap { trim: true })
+                    .block(b(&title).title_bottom(Line::from(" x / Enter run plan · Esc back ").fg(DIM))),
+                area,
+            );
+            return;
+        }
+        let [head, main, detail] = Layout::vertical([Constraint::Length(1), Constraint::Min(4), Constraint::Length(4)]).areas(area);
+        f.render_widget(
+            Paragraph::new(Line::from(Span::styled(
+                "  Enter previews a plan (read-only diff) · x in the preview runs it after confirmation · custom plans: data_dir/Plans/*.json",
+                Style::new().fg(DIM),
+            ))),
+            head,
+        );
+        let rows: Vec<Line<'static>> = self
+            .plans
+            .plans
+            .iter()
+            .map(|(key, p)| {
+                Line::from(vec![
+                    Span::styled(format!(" {} ", if p.name == *key { "plan" } else { "file" }), Style::new().fg(ACCENT2)),
+                    Span::styled(fit(key, 22), Style::new().fg(BRIGHT)),
+                    Span::styled(fit(&p.description, content_width(main).saturating_sub(40).max(16)), Style::new().fg(DIM)),
+                ])
+            })
+            .collect();
+        let title = format!(
+            "Plans · {} · preview first, run only after confirmation{}",
+            self.plans.plans.len(),
+            if self.plans.loading { " · reading..." } else { "" }
+        );
+        self.plans.list.render(f, main, b(&title), rows);
+        let mut d = Vec::new();
+        if let Some((_, p)) = self.plans.plans.get(self.plans.list.sel) {
+            d.push(Line::from(format!("{}: {}", p.name, p.description)).fg(ACCENT));
+            d.push(
+                Line::from(format!(
+                    "clean tier: {} · tweaks: {} · free up: {} · doctor check: {}",
+                    p.clean.clone().unwrap_or_else(|| "none".into()),
+                    if p.tweaks.is_empty() { "none".to_string() } else { p.tweaks.join(", ") },
+                    if p.freeup { "yes" } else { "no" },
+                    if p.doctor { "yes" } else { "no" }
+                ))
+                .fg(TEXT),
+            );
+            d.push(Line::from("Plans reference catalog keys only - no shell text. Unknown keys are rejected.").fg(DIM));
+        } else {
+            d.push(Line::from("No plans found. Built-ins: weekly-care, disk-rescue.").fg(DIM));
+            d.push(Line::from(format!("Add your own JSON to {}", plan::dir().display())).fg(DIM));
+        }
+        f.render_widget(Paragraph::new(d).wrap(Wrap { trim: true }).block(block("Details")), detail);
+    }
 }
 
 impl Tab for ToolsTab {
@@ -953,15 +1414,25 @@ impl Tab for ToolsTab {
     }
 
     fn description(&self) -> &'static str {
-        "Workbench: disk tree, duplicates, file locks, manifest, updates, boot, history, network, sessions, disk trend."
+        "Workbench: disk tree, treemap, duplicates, files, manifest, updates, boot, history, network, sessions, disk trend, plans."
     }
 
     fn activate(&mut self, _ctx: &mut Ctx) {
-        self.load_current();
+        // Nothing heavy happens when the tab opens: the tool list is instant.
     }
 
     fn busy(&self, tick: usize) -> Option<String> {
-        self.job.as_ref().map(|j| j.status(tick))
+        if let Some(j) = self.jobs.get(self.tool).and_then(|j| j.as_ref()) {
+            return Some(j.status(tick));
+        }
+        let running = self.running_jobs();
+        if running == 0 {
+            None
+        } else if running == 1 {
+            self.jobs.iter().flatten().next().map(|j| j.status(tick))
+        } else {
+            Some(format!("{running} background tool job(s) running - the UI stays responsive"))
+        }
     }
 
     fn typing(&self) -> bool {
@@ -969,90 +1440,37 @@ impl Tab for ToolsTab {
     }
 
     fn tick(&mut self, ctx: &mut Ctx) {
-        let Some(j) = self.job.as_mut() else { return };
-        let evs = j.poll();
-        let done = j.is_finished();
-        for e in evs {
-            match e {
-                Ev::Tree { path, entries } => {
-                    self.tree.path = path;
-                    self.tree.entries = entries;
-                    self.tree.loading = false;
-                    self.tree.list.sel = 0;
-                    self.tree.list.offset = 0;
-                }
-                Ev::Dupes(groups) => {
-                    self.dupes.marks = vec![false; groups.len()];
-                    self.dupes.groups = groups;
-                    self.dupes.scanned = true;
-                    self.dupes.list.sel = 0;
-                    self.dupes.list.offset = 0;
-                }
-                Ev::Manifest(m, items) => {
-                    self.manifest.loading = false;
-                    self.manifest.manifest = Some(*m);
-                    self.manifest.items = items;
-                    self.manifest.list.sel = 0;
-                }
-                Ev::Updates(r) => {
-                    let n = r.items.len();
-                    self.updates.radar = Some(r);
-                    self.updates.list.sel = 0;
-                    ctx.toast(format!("Update radar: {n} outdated app(s)"));
-                }
-                Ev::Boot(r) => self.boot = Some(*r),
-                Ev::History(snaps, trend) => {
-                    self.history.loaded = true;
-                    self.history.snaps = snaps;
-                    self.history.trend = trend;
-                    self.history.list.sel = self.history.snaps.len().saturating_sub(1);
-                }
-                Ev::HistorySaved(Ok(s)) => {
-                    ctx.toast(format!("Snapshot saved · score {} / 100", s.score));
-                    self.reload_history();
-                    self.history.list.sel = self.history.snaps.len().saturating_sub(1);
-                }
-                Ev::HistorySaved(Err(e)) => ctx.error(e),
-                Ev::Net(r) => {
-                    self.net.loaded = true;
-                    self.net.report = Some(*r);
-                    self.net.list.sel = 0;
-                }
-                Ev::Smart { disks, trends, history_len } => {
-                    self.smart.loaded = true;
-                    self.smart.disks = disks;
-                    self.smart.trends = trends;
-                    self.smart.history_len = history_len;
-                    self.smart.list.sel = 0;
-                }
-                Ev::SmartSaved(Ok(snap)) => {
-                    let hist = smart::load_history();
-                    let trends = smart::build_trends(&hist, &snap.disks);
-                    let n = snap.disks.len();
-                    self.smart.disks = snap.disks;
-                    self.smart.trends = trends;
-                    self.smart.history_len = hist.len();
-                    self.smart.loaded = true;
-                    ctx.toast(format!("SMART sample stored ({n} drive(s))"));
-                }
-                Ev::SmartSaved(Err(e)) => ctx.error(e),
-                Ev::Sessions(s) => self.sessions = s,
-                Ev::Done(label, Ok(m)) => ctx.toast(format!("{label}: {m}")),
-                Ev::Done(label, Err(e)) => ctx.error(format!("{label}: {e}")),
+        for slot in 0..SLOTS {
+            let (events, done) = match self.jobs.get_mut(slot).and_then(|j| j.as_mut()) {
+                Some(j) => (j.poll(), j.is_finished()),
+                None => (Vec::new(), false),
+            };
+            for e in events {
+                self.handle_event(e, ctx);
             }
-        }
-        if done {
-            self.job = None;
+            if done {
+                self.cancel_slot(slot);
+                self.job_finished(slot);
+            }
         }
     }
 
     fn cancel(&mut self, _ctx: &mut Ctx) -> bool {
-        let mut did = self.job.take().is_some();
+        let mut did = self.running_jobs() > 0;
+        for slot in 0..SLOTS {
+            self.cancel_slot(slot);
+        }
         self.tree.loading = false;
         self.manifest.loading = false;
+        self.treemap.loading = false;
+        self.plans.loading = false;
+        self.plans.preview_loading = false;
+        self.plans.running = false;
         self.tree.pending = None;
+        self.treemap.pending = None;
         self.dupes.pending.clear();
         self.updates.pending = None;
+        self.plans.pending_run = None;
         self.session_pending = None;
         self.restore_queue.clear();
         if self.focus {
@@ -1060,6 +1478,29 @@ impl Tab for ToolsTab {
             did = true;
         }
         did
+    }
+
+    fn explain(&self) -> Option<Explain> {
+        Some(crate::explain::tool(self.tool))
+    }
+
+    fn command(&mut self, cmd: &str, _ctx: &mut Ctx) -> Cmd {
+        let cmd = cmd.trim();
+        if let Some(n) = cmd.strip_prefix("open ") {
+            if let Ok(i) = n.trim().parse::<usize>() {
+                if i < TOOLS.len() {
+                    self.tool = i;
+                    self.nav.sel = i;
+                    self.focus = true;
+                    self.load_current();
+                }
+            }
+        } else if cmd == "reload" {
+            self.load_current();
+        } else if cmd == "list" {
+            self.focus = false;
+        }
+        Cmd::None
     }
 
     fn render(&mut self, f: &mut Frame, area: Rect, ctx: &Ctx) {
@@ -1085,19 +1526,14 @@ impl Tab for ToolsTab {
             self.nav.move_by(dir);
             if self.tool != self.nav.sel {
                 self.tool = self.nav.sel;
-                self.load_current();
             }
         }
     }
 
     fn key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> Cmd {
         if !self.focus {
-            let before = self.nav.sel;
             if self.nav.nav(&k) {
-                if self.nav.sel != before {
-                    self.tool = self.nav.sel;
-                    self.load_current();
-                }
+                self.tool = self.nav.sel;
                 return Cmd::None;
             }
             if matches!(k.code, KeyCode::Enter | KeyCode::Char('l') | KeyCode::Char(' ')) {
@@ -1164,6 +1600,7 @@ impl Tab for ToolsTab {
                     KeyCode::Char('a') => self.dupes.marks.iter_mut().for_each(|m| *m = true),
                     KeyCode::Char('n') => self.dupes.marks.iter_mut().for_each(|m| *m = false),
                     KeyCode::Char('r') => {
+                        self.cancel_slot(T_DUPES);
                         self.dupes.scanned = false;
                         self.dupes.groups.clear();
                         self.load_current();
@@ -1258,6 +1695,7 @@ impl Tab for ToolsTab {
                 }
                 match k.code {
                     KeyCode::Char('r') => {
+                        self.cancel_slot(T_UPDATES);
                         self.updates.radar = None;
                         self.load_current();
                     }
@@ -1302,6 +1740,7 @@ impl Tab for ToolsTab {
                 KeyCode::PageDown => self.boot_scroll = self.boot_scroll.saturating_add(10),
                 KeyCode::PageUp => self.boot_scroll = self.boot_scroll.saturating_sub(10),
                 KeyCode::Char('r') => {
+                    self.cancel_slot(T_BOOT);
                     self.boot = None;
                     self.boot_scroll = 0;
                     self.load_current();
@@ -1314,10 +1753,10 @@ impl Tab for ToolsTab {
                 }
                 match k.code {
                     KeyCode::Char('s') => {
-                        if self.job.is_none() {
-                            self.job = Some(Job::spawn("Running doctor scan and saving snapshot", |r| {
+                        if !self.any_job(SLOT_ACTION) {
+                            self.spawn_job(SLOT_ACTION, "Running doctor scan and saving snapshot", |r| {
                                 r.send(Ev::HistorySaved(history::record()))
-                            }));
+                            });
                         }
                     }
                     KeyCode::Char('r') => self.reload_history(),
@@ -1345,6 +1784,7 @@ impl Tab for ToolsTab {
                         None => ctx.toast("Run the checks first"),
                     },
                     KeyCode::Char('r') => {
+                        self.cancel_slot(T_NET);
                         self.net.report = None;
                         self.net.loaded = false;
                         self.load_current();
@@ -1389,17 +1829,18 @@ impl Tab for ToolsTab {
                     _ => {}
                 }
             }
-            _ => {
+            T_SMART => {
                 if self.smart.list.nav(&k) {
                     return Cmd::None;
                 }
                 match k.code {
                     KeyCode::Char('s') => {
-                        if self.job.is_none() {
-                            self.job = Some(Job::spawn("Recording SMART sample", |r| r.send(Ev::SmartSaved(smart::record_now()))));
+                        if !self.any_job(SLOT_ACTION) {
+                            self.spawn_job(SLOT_ACTION, "Recording SMART sample", |r| r.send(Ev::SmartSaved(smart::record_now())));
                         }
                     }
                     KeyCode::Char('r') => {
+                        self.cancel_slot(T_SMART);
                         self.smart.loaded = false;
                         self.smart.disks.clear();
                         self.smart.trends.clear();
@@ -1408,6 +1849,152 @@ impl Tab for ToolsTab {
                     _ => {}
                 }
             }
+            T_TREEMAP => {
+                if self.treemap.list.nav(&k) {
+                    return Cmd::None;
+                }
+                match k.code {
+                    KeyCode::Enter => {
+                        if let Some(e) = self.treemap.entries.get(self.treemap.list.sel).filter(|e| e.is_dir).cloned() {
+                            self.treemap.path = e.path;
+                            self.treemap.entries.clear();
+                            self.treemap.list.sel = 0;
+                            self.treemap.list.offset = 0;
+                            self.treemap.scanned = false;
+                            self.load_treemap();
+                        }
+                    }
+                    KeyCode::Backspace => {
+                        if let Some(parent) = self.treemap.path.parent().filter(|p| *p != self.treemap.path) {
+                            self.treemap.path = parent.to_path_buf();
+                            self.treemap.entries.clear();
+                            self.treemap.list.sel = 0;
+                            self.treemap.list.offset = 0;
+                            self.treemap.scanned = false;
+                            self.load_treemap();
+                        }
+                    }
+                    KeyCode::Char('r') => {
+                        self.treemap.scanned = false;
+                        self.load_treemap();
+                    }
+                    KeyCode::Char('q') | KeyCode::Delete => {
+                        if let Some(e) = self.treemap.entries.get(self.treemap.list.sel).cloned() {
+                            self.treemap.pending = Some(e.path.clone());
+                            return Cmd::Confirm(Confirm {
+                                title: "Move to quarantine".into(),
+                                body: vec![
+                                    Line::from(format!(
+                                        "Move '{}' ({}) to quarantine?",
+                                        util::ellipsize(&e.name, 50),
+                                        util::fmt_size(e.bytes)
+                                    )),
+                                    Line::from("It leaves this folder, but stays restorable in Backups -> Quarantine.").fg(OK),
+                                ],
+                                yes: "Quarantine".into(),
+                                danger: false,
+                                tag: TAG_TREEMAP_Q,
+                            });
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            T_PLANS => {
+                if self.plans.preview {
+                    match k.code {
+                        KeyCode::Esc | KeyCode::Left | KeyCode::Backspace => {
+                            if !self.plans.running {
+                                self.cancel_slot(T_PLANS);
+                                self.plans.preview_loading = false;
+                            }
+                            self.plans.preview = false;
+                            self.plans.preview_for = None;
+                            self.plans.steps.clear();
+                            self.plans.report = None;
+                        }
+                        KeyCode::Char('x') | KeyCode::Enter => {
+                            if self.plans.report.is_some() {
+                                self.plans.preview = false;
+                                self.plans.preview_for = None;
+                                self.plans.steps.clear();
+                                self.plans.report = None;
+                                return Cmd::None;
+                            }
+                            if self.plans.preview_loading || self.plans.running {
+                                ctx.toast(if self.plans.running { "Plan is already running" } else { "Preview is still loading" });
+                                return Cmd::None;
+                            }
+                            let Some(key) = self.plans.preview_for.clone() else { return Cmd::None };
+                            let Some((_, plan)) = self.plans.plans.iter().find(|(k, _)| k == &key).cloned() else {
+                                return Cmd::None;
+                            };
+                            if let Err(errs) = plan::validate(&plan) {
+                                ctx.error(format!("Plan rejected: {}", errs.join("; ")));
+                                return Cmd::None;
+                            }
+                            let will = self.plans.steps.iter().filter(|s| s.will_change).count();
+                            let mut body = vec![
+                                Line::from(format!("Run plan '{}'?", plan.name)),
+                                Line::from(format!("{} step(s) will change this PC; the rest are read-only checks.", will)).fg(TEXT),
+                            ];
+                            if !plan.description.is_empty() {
+                                body.push(Line::from(plan.description.clone()).fg(DIM));
+                            }
+                            body.push(Line::default());
+                            if bfs::dry() {
+                                body.push(Line::from("Dry run is ON: the plan only reports what it would do.").fg(OK));
+                            } else {
+                                body.push(
+                                    Line::from(
+                                        "Clean items are removed, tweaks are journaled and reversible. Every run is recorded in a session.",
+                                    )
+                                    .fg(WARN),
+                                );
+                            }
+                            self.plans.pending_run = Some(plan);
+                            return Cmd::Confirm(Confirm {
+                                title: "Run plan".into(),
+                                body,
+                                yes: "Run plan".into(),
+                                danger: false,
+                                tag: TAG_PLAN_RUN,
+                            });
+                        }
+                        _ => {}
+                    }
+                } else {
+                    if self.plans.list.nav(&k) {
+                        return Cmd::None;
+                    }
+                    match k.code {
+                        KeyCode::Enter => {
+                            if let Some((key, plan)) = self.plans.plans.get(self.plans.list.sel).cloned() {
+                                if let Err(errs) = plan::validate(&plan) {
+                                    ctx.error(format!("Plan rejected: {}", errs.join("; ")));
+                                    return Cmd::None;
+                                }
+                                self.cancel_slot(T_PLANS);
+                                self.plans.preview = true;
+                                self.plans.preview_for = Some(key.clone());
+                                self.plans.steps.clear();
+                                self.plans.report = None;
+                                self.plans.preview_loading = true;
+                                self.spawn_job(T_PLANS, "Building plan preview", move |r| {
+                                    let steps = plan::preview(&plan);
+                                    r.send(Ev::PlanPreview(key, steps));
+                                });
+                            }
+                        }
+                        KeyCode::Char('r') => {
+                            self.plans.loaded = false;
+                            self.load_plans();
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            _ => {}
         }
         Cmd::None
     }
@@ -1463,19 +2050,19 @@ impl Tab for ToolsTab {
                     if plan.needs_admin && !util::is_admin() && !cfg!(windows) {
                         return Cmd::Foreground(plan.command.clone(), TAG_UPDATE_FG);
                     }
-                    self.job = Some(Job::spawn("Updating app", move |r| {
+                    self.spawn_job(SLOT_ACTION, "Updating app", move |r| {
                         r.progress(0, 0, format!("Updating via {}", plan.manager));
                         let res = install::run(&plan);
                         r.send(Ev::Done("Update".into(), res));
                         r.progress(0, 0, "Refreshing update radar");
                         r.send(Ev::Updates(updates::scan()));
-                    }));
+                    });
                 }
             }
             TAG_UPDATE_FG => {
                 ctx.toast("Update command finished in the terminal - check its output there");
-                if self.job.is_none() {
-                    self.job = Some(Job::spawn("Refreshing update radar", |r| r.send(Ev::Updates(updates::scan()))));
+                if !self.any_job(SLOT_ACTION) {
+                    self.spawn_job(SLOT_ACTION, "Refreshing update radar", |r| r.send(Ev::Updates(updates::scan())));
                 }
             }
             TAG_SESSION_RB => {
@@ -1493,6 +2080,39 @@ impl Tab for ToolsTab {
                         }
                         Err(e) => ctx.error(e),
                     }
+                }
+            }
+            TAG_TREEMAP_Q => {
+                if let Some(p) = self.treemap.pending.take() {
+                    if bfs::dry() {
+                        ctx.toast(format!("Dry run: would move {} to quarantine", p.display()));
+                    } else {
+                        match tree::quarantine(&p) {
+                            Ok(e) => {
+                                ctx.toast(format!(
+                                    "Quarantined {} ({}) - restore in Backups",
+                                    e.original.display(),
+                                    util::fmt_size(e.bytes)
+                                ));
+                                self.treemap.entries.clear();
+                                self.treemap.list.sel = 0;
+                                self.load_treemap();
+                            }
+                            Err(e) => ctx.error(e),
+                        }
+                    }
+                }
+            }
+            TAG_PLAN_RUN => {
+                if let Some(plan) = self.plans.pending_run.take() {
+                    let dry = bfs::dry();
+                    self.plans.running = true;
+                    self.plans.report = None;
+                    self.plans.preview = true;
+                    self.spawn_job(T_PLANS, "Running plan", move |r| {
+                        let res = plan::run(&plan, dry);
+                        r.send(Ev::PlanDone(res));
+                    });
                 }
             }
             _ => {}
@@ -1538,7 +2158,16 @@ impl Tab for ToolsTab {
             T_HISTORY => vec![("s", "save snapshot"), ("r", "reload"), ("Esc", "tools")],
             T_NET => vec![("b", "save baseline"), ("r", "rerun"), ("Esc", "tools")],
             T_SESSIONS => vec![("Enter", "roll back"), ("r", "reload"), ("Esc", "tools")],
-            _ => vec![("s", "record sample"), ("r", "reload"), ("Esc", "tools")],
+            T_SMART => vec![("s", "record sample"), ("r", "reload"), ("Esc", "tools")],
+            T_TREEMAP => vec![("Enter", "zoom"), ("Backspace", "up"), ("q", "quarantine"), ("r", "reload"), ("Esc", "tools")],
+            T_PLANS => {
+                if self.plans.preview {
+                    vec![("x", "run plan"), ("Esc", "back")]
+                } else {
+                    vec![("Enter", "preview"), ("r", "reload"), ("Esc", "tools")]
+                }
+            }
+            _ => vec![("Esc", "tools")],
         }
     }
 }

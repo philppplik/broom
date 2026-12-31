@@ -105,6 +105,18 @@ jobs:
           BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate net --json > net.json
           BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate sessions list --json > sessions.json
           BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate smart --json > smart.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate treemap src --width 40 --height 12 --json > treemap.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate plan list --json > plans.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate plan show weekly-care --json > plan_show.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --dry-run --no-elevate plan run weekly-care --json > plan_run.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate timeline --json > timeline.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate monitor --once --json > monitor.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate rules list --json > rules.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate schedule status --json > schedule.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate profile list --json > profiles.json
+          BROOM_DATA_DIR=".smoke-data" "$B" --no-elevate profile show gaming --json > profile_show.json
+          "$B" --no-elevate version --json > version.json
+          "$B" --dry-run --no-elevate report --html > report.html
           "$PYTHON" - <<'PY'
           import json
           c = json.load(open("clean.json")); assert c["dry_run"] and c["items"], "clean"
@@ -133,7 +145,18 @@ jobs:
           ml = json.load(open("manifest.json")); assert ml["kind"] == "broom-manifest" and ml["apps"] == me["manifest"]["apps"], "manifest list"
           mr = json.load(open("manifest_restore.json")); assert isinstance(mr, list), "manifest restore preview"
           ou = json.load(open("outdated.json")); assert "source" in ou and isinstance(ou["items"], list), "outdated"
-          bo = json.load(open("boot.json")); assert "samples" in bo and "notes" in bo, "boot"
+          bo = json.load(open("boot.json")); assert "samples" in bo and "notes" in bo and "suggestions" in bo and "startup" in bo, "boot"
+          tm = json.load(open("treemap.json")); assert isinstance(tm, dict) and "entries" in tm, "treemap"
+          pl = json.load(open("plans.json")); assert len(pl) >= 2 and any(x["name"] == "weekly-care" for x in pl), "plans"
+          ps = json.load(open("plan_show.json")); assert ps, "plan show"
+          tl = json.load(open("timeline.json")); assert isinstance(tl, list), "timeline"
+          mo = json.load(open("monitor.json")); assert "cpu_percent" in mo and "mem_total" in mo, "monitor"
+          ru = json.load(open("rules.json")); assert "protected" in ru, "rules"
+          sc = json.load(open("schedule.json")); assert "installed" in sc, "schedule status"
+          pr = json.load(open("profiles.json")); assert len(pr) >= 3, "profiles"
+          psh = json.load(open("profile_show.json")); assert psh, "profile show"
+          vr = json.load(open("version.json")); assert vr["version"] == "3.3.0", "version json"
+          rh = open("report.html", encoding="utf-8").read(); assert "<!doctype html" in rh.lower() and "Broom" in rh, "report html"
           hr = json.load(open("history_record.json")); assert "score" in hr and "findings" in hr, "history record"
           hi = json.load(open("history.json")); assert hi["snapshots"] and "trend" in hi, "history"
           ne = json.load(open("net.json")); assert "checks" in ne and "connections" in ne, "net"
@@ -180,7 +203,7 @@ jobs:
           grep -q "Install ·" snap-install.txt || { echo "Install view did not render"; cat snap-install.txt; exit 1; }
           "$B" --dry-run --no-elevate snapshot --tab doctor --keys Right,Right,Right --width 140 --height 40 --wait 90 > snap-security.txt
           grep -q "Security status" snap-security.txt || { echo "Security view did not render"; cat snap-security.txt; exit 1; }
-          "$B" --dry-run --no-elevate snapshot --tab tools --keys Down,Down,Down --width 140 --height 40 --wait 20 > snap-tools-manifest.txt
+          "$B" --dry-run --no-elevate snapshot --tab tools --keys Down,Down,Down,Enter --width 140 --height 40 --wait 120 > snap-tools-manifest.txt
           grep -q "Manifest ·" snap-tools-manifest.txt || { echo "Tools manifest view did not render"; cat snap-tools-manifest.txt; exit 1; }
           cat snap-doctor.txt
 

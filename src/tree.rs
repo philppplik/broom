@@ -17,25 +17,33 @@ pub struct Entry {
 }
 
 /// Direct children of `dir` with their total size, biggest first. Links and cloud
-/// placeholders are skipped (never measured through them).
+/// placeholders are skipped (never measured through them). Sizes are measured in parallel
+/// across the children (rayon) so the tab stays quick on wide folders.
 pub fn children(dir: &Path, limit: usize) -> Vec<Entry> {
+    use rayon::prelude::*;
     let dir = if dir.is_absolute() { dir.to_path_buf() } else { std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf()) };
     let Ok(rd) = std::fs::read_dir(&dir) else { return Vec::new() };
-    let mut v = Vec::new();
+    let mut items: Vec<(PathBuf, String, std::fs::Metadata)> = Vec::new();
     for e in rd.flatten() {
         let path = e.path();
         let Ok(md) = std::fs::symlink_metadata(&path) else { continue };
         if bfs::is_link(&md) {
             continue;
         }
-        let name = e.file_name().to_string_lossy().to_string();
-        if md.is_dir() {
-            let bytes = bfs::size_of_fast(&path);
-            v.push(Entry { path, name, is_dir: true, bytes, files: 0 });
-        } else if md.is_file() {
-            v.push(Entry { path, name, is_dir: false, bytes: md.len(), files: 1 });
-        }
+        items.push((path, e.file_name().to_string_lossy().to_string(), md));
     }
+    let mut v: Vec<Entry> = items
+        .par_iter()
+        .filter_map(|(path, name, md)| {
+            if md.is_dir() {
+                Some(Entry { path: path.clone(), name: name.clone(), is_dir: true, bytes: bfs::size_of_fast(path), files: 0 })
+            } else if md.is_file() {
+                Some(Entry { path: path.clone(), name: name.clone(), is_dir: false, bytes: md.len(), files: 1 })
+            } else {
+                None
+            }
+        })
+        .collect();
     v.sort_by(|a, b| b.bytes.cmp(&a.bytes).then(a.name.to_lowercase().cmp(&b.name.to_lowercase())));
     v.truncate(limit);
     v

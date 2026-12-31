@@ -5,7 +5,7 @@ technically**, **how they are tested**, and **how a release is prepared**. It is
 maintainers and reviewers. User documentation lives in [README.md](../README.md) and the other files
 in `docs/`.
 
-Last update: 2026-12-31 (branch `main`, Broom 3.2.0).
+Last update: 2026-12-31 (branch `main`, Broom 3.3.0).
 
 ---
 
@@ -477,7 +477,7 @@ wizard because the old uninstaller may still be running.
 wizard string, protected, timeout, wizard mode) and real child processes: fast exit status, timeout
 without kill (child still alive after the timeout, then reaped), and captured-output timeout.
 
-### D16 - Ten read-only Tools with a workbench tab
+### D16 - Ten read-only Tools with a workbench tab (twelve since 3.3.0, see D24)
 
 **Context.** After 2.x the TUI had five tabs, and diagnostics (disk usage, duplicates, locks, health
 trends, network state) lived in separate CLI commands or not at all. Users asked for them in one
@@ -667,6 +667,70 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
   do not redeploy. The site is static, so there is no runtime, no secrets and no supply chain beyond
   the pinned Pages actions.
 
+### D24 - Boot advice, twelve Tools, plans, rules, schedule, profiles, monitor, palette, explain and HTML report (3.3.0)
+
+**Context.** The Tools tab had ten helpers and the boot tool only listed samples and autostart
+  counts. Users wanted to know what to turn off. Several new capabilities were added on top:
+  repeatable care plans, protected paths, optional scheduled analysis, portable profiles, a live
+  read-only dashboard, quick navigation and a shareable report card.
+
+**Decision.**
+
+- **Boot advice (`src/boot.rs`).** `analyze()` now also builds `startup: Vec<StartupSummary>` and
+  `suggestions: Vec<Suggestion>`. `startup_category(name, command)` classifies every entry as
+  `script`, `chat`, `game launcher`, `cloud sync`, `media`, `browser`, `updater`, `security` or
+  `other` with a short hint. `suggestions(samples, slowest, startup)` is pure and ranked high →
+  medium → info: broken entries pointing at missing files (high), logon scripts (medium, with the
+  Task Scheduler / systemd timer alternative), optional autostart apps (medium), vendor helpers
+  (info), 8+ enabled entries (medium) or 15+ (high), a last boot at least 2 s slower than the average
+  or at least 2 s slower than the oldest sample, boots over 30 s, and per-unit hints for
+  `systemd-analyze blame` (`NetworkManager-wait-online`, `snapd`, CUPS, Bluetooth, ModemManager,
+  package maintenance, container runtimes, databases, any unit over 5 s). Suggestions only advise;
+  nothing is toggled automatically. The TUI boot pane and `broom boot` print the ideas, the enabled
+  autostart entries and the next place to manage them. Windows/macOS have no per-unit breakdown.
+- **Tools 11 and 12 (`src/treemap.rs`, `src/plan.rs`, `src/tui/tools.rs`).** Treemap uses a
+  squarified layout over `tree::children` entries; Plans lists, previews and runs Broom Plans.
+  Tools load lazily per tool slot (one background job per tool), so a slow measurement never blocks
+  another tool.
+- **Broom Plan (`src/plan.rs`).** JSON plan: name, description, optional clean tier
+  (`quick`/`deep`/`nuclear`), tweak ids, `freeup`, `doctor`. Built-ins `weekly-care` and
+  `disk-rescue`; own plans in `data_dir/Plans/`. Validation limits name length, tweak count and
+  known tier. `preview()` is read-only; `run()` needs `--yes`/confirmation and respects dry run.
+- **Rules (`src/rules.rs`, hook in `src/util/fs.rs`).** `data_dir/rules.json` holds protected paths
+  and min-age rules. `clear()` consults `rules::blocked(path, now)` so protected paths and
+  everything below them are never touched, and min-age rules only clean old files. Invalid paths
+  are rejected; saving respects dry run; `Settings → Rules` and `broom rules` edit them.
+- **Timeline (`src/timeline.rs`).** `build()` merges sessions, plans, tweaks, registry backups,
+  quarantine sets and doctor snapshots into one newest-first event list with rollback hints.
+  Shown in Backups → Timeline and `broom timeline`.
+- **Scheduled care (`src/schedule.rs`).** Optional weekly/daily task that runs
+  `broom --no-intro schedule run`: a read-only analysis that writes a report file and deletes
+  nothing. Windows uses `schtasks`, Linux systemd user timers (cron fallback), macOS launchd.
+  `status/install/remove` and dry-run aware.
+- **Profiles (`src/profile.rs`).** Built-in Gaming, Work and Laptop profiles (theme, clean tier,
+  platform tweaks) with preview/apply, plus a portable profile carrying settings, theme and rules.
+- **Monitor (`src/monitor.rs`).** `broom monitor` samples CPU, RAM, disks, network throughput, top
+  processes and SMART values read-only; `--once --json` returns one snapshot for scripts.
+- **Palette and Explain (`src/palette.rs`, `src/explain.rs`).** `Ctrl+P`/`:` opens a searchable
+  command palette over tabs, tools, tweaks, themes and actions (`settings palette on`). `i`/`?`
+  explains the selected item: what it does, risk, source and undo. Both are pure catalogs with
+  search functions and unit tests.
+- **HTML report card (`src/report_html.rs`) and `version`.** `broom report --html [--theme NAME]`
+  renders the redacted doctor report as a self-contained HTML file in the TUI look (same ten
+  themes, no external assets); `settings report-theme` stores the default. `broom version [--json]`
+  prints version, OS, architecture, data folder and repository.
+
+**Consequences.** All additions stay offline, read-only by default and dry-run aware. Boot advice
+  needs no extra privileges; per-unit hints are Linux-only. Own plans and rules are plain JSON in
+  the data folder and can be copied between machines. The Tools tab opens instantly (no job starts
+  until a tool is opened).
+
+**Tests.** `boot::tests` cover categorization, script detection, broken/script/optional-entry
+  suggestions, disabled and security entries not being flagged, 9/16-entry thresholds, average and
+  rising trend hints, the 30 s threshold and slow-unit mapping. Plan, rules, timeline, schedule,
+  profile, treemap, monitor, palette, explain and report_html each have pure parser/layout/guard
+  tests; CI smoke tests every new CLI command with `--json` and checks the rendered HTML report.
+
 ---
 
 ## 3. Technical reference
@@ -716,7 +780,17 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
 | `src/tui/tools.rs` | Tools workbench (list + pane per tool, async jobs, confirmations, sessions rollback). |
 | `src/util/fs.rs` | `quarantine_any`, `explicit` flag, `is_protected_root`, restore guards, session hook. |
 | `src/util/reg.rs`, `src/tweaks/mod.rs` | Session hooks on registry backup and tweak apply/undo. |
-| `docs/TOOLS.md` | User reference for the ten tools, commands, data files and limits. |
+| `src/plan.rs` | Broom Plan schema, built-ins, validation, read-only preview, guarded run. |
+| `src/rules.rs` | Protected paths and min-age rules (`rules.json`), validation, clean hook decision. |
+| `src/timeline.rs` | Merged activity timeline across sessions, plans, tweaks, backups, quarantine, doctor. |
+| `src/schedule.rs` | Scheduled read-only care: Task Scheduler / systemd timer / launchd / cron generation, status, install, remove, run. |
+| `src/profile.rs` | Built-in Gaming/Work/Laptop profiles and portable profile import/export. |
+| `src/treemap.rs` | Squarified treemap layout, hit testing and ASCII renderer. |
+| `src/monitor.rs` | Live read-only snapshot: CPU, RAM, disks, network, processes, SMART. |
+| `src/palette.rs`, `src/explain.rs` | Command palette catalog/search and item explanations. |
+| `src/report_html.rs` | Self-contained HTML report card in the TUI look (ten themes). |
+| `src/boot.rs` | Boot samples, startup categorization and ranked optimization suggestions. |
+| `docs/TOOLS.md` | User reference for the twelve tools, commands, data files and limits. |
 
 ### 3.2 CLI reference (new commands)
 
@@ -745,7 +819,17 @@ broom manifest export [--out FILE] [--json]       writes manifest.json or FILE
 broom manifest list [--json]                      read-only
 broom manifest restore [FILE] [--yes] [--json]    preview without --yes; installs only actionable apps
 broom outdated [APP] [--yes] [--json]             read-only without APP/--yes; runs the exact update command
-broom boot [--json]                               read-only
+broom boot [--json]                               read-only; includes startup classification and optimization suggestions
+broom treemap [PATH] [--width N] [--height N] [--json]  read-only
+broom plan list|show NAME [--json]                read-only
+broom plan run NAME [--yes] [--json]              preview without --yes; dry-run aware
+broom timeline [--json]                           read-only
+broom monitor [--interval-ms N] [--once] [--json] read-only
+broom rules list|protect|unprotect|age|no-age    list read-only; edits respect dry-run
+broom schedule status|install|remove|run [--json] status read-only; install/remove respect dry-run
+broom profile list|show KEY|export|import [--json] read-only; apply needs --yes
+broom report --html [--theme NAME]                self-contained HTML report card
+broom version [--json]                            version, OS, arch, data folder
 broom history [--record] [--json]                 --record runs a doctor scan and saves a snapshot
 broom net [--save-baseline] [--json]              read-only; probes gateway/DNS/TCP; baseline write only with flag
 broom sessions list|show ID [--json]              read-only
