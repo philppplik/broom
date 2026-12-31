@@ -347,7 +347,7 @@ fn safe_tar_member(listing: &str, want: &str) -> Result<String, String> {
             found = Some(entry.to_string());
         }
     }
-    found.ok_or_else(|| format!("the downloaded archive does not contain {want}"))
+    found.ok_or_else(|| format!("the downloaded archive does not contain the Broom binary ({want})"))
 }
 
 fn extract(archive: &Path, dest: &Path) -> Result<(), String> {

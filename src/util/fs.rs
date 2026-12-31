@@ -552,7 +552,15 @@ fn quarantine_entry_ok(qdir: &Path, stored: &Path) -> bool {
     if stored.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
         return false;
     }
-    stored.parent().map(|p| p == qdir).unwrap_or(false) && stored.file_name().is_some()
+    if stored.parent().map(|p| p != qdir).unwrap_or(true) || stored.file_name().is_none() {
+        return false;
+    }
+    // Quarantine never stores links, so a link in a manifest is tampering. Restoring it
+    // would drop a symlink/junction at the original path pointing somewhere else.
+    match fs::symlink_metadata(stored) {
+        Ok(md) => !is_link(&md),
+        Err(_) => true,
+    }
 }
 
 pub fn restore_quarantine(qdir: &Path) -> usize {
@@ -710,6 +718,30 @@ mod tests {
         fs::write(qdir.join("manifest.json"), serde_json::to_string(&entries).unwrap()).unwrap();
         assert_eq!(restore_quarantine(&qdir), 0, "path traversal and protected folders must be rejected");
         assert!(qdir.join("0001-file.txt").exists(), "a tampered manifest must not move or delete anything");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn restore_rejects_symlink_entries_and_keeps_the_set() {
+        let base = std::env::temp_dir().join(format!("broom-q-link-{}", std::process::id()));
+        let qdir = base.join("q");
+        fs::create_dir_all(&qdir).unwrap();
+        let outside = base.join("outside.txt");
+        fs::write(&outside, b"outside secret").unwrap();
+        std::os::unix::fs::symlink(&outside, qdir.join("0001-link")).unwrap();
+        fs::write(qdir.join("0002-ok.txt"), b"ok").unwrap();
+        let good_target = base.join("restored-ok.txt");
+        let link_target = base.join("restored-link");
+        let entries = vec![
+            QuarantineEntry { original: link_target.clone(), stored: qdir.join("0001-link"), bytes: 14, explicit: false },
+            QuarantineEntry { original: good_target.clone(), stored: qdir.join("0002-ok.txt"), bytes: 2, explicit: false },
+        ];
+        fs::write(qdir.join("manifest.json"), serde_json::to_string(&entries).unwrap()).unwrap();
+        assert_eq!(restore_quarantine(&qdir), 1, "only the regular file may be restored");
+        assert!(fs::symlink_metadata(&link_target).is_err(), "a symlink from a tampered manifest must never be restored");
+        assert!(good_target.exists(), "the regular entry still restores");
+        assert!(fs::symlink_metadata(qdir.join("0001-link")).is_ok(), "the rejected link stays in quarantine");
         let _ = fs::remove_dir_all(&base);
     }
 
