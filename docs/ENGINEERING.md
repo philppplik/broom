@@ -819,8 +819,9 @@ switching and the About/Settings/Install/Security views; `cargo check` covers al
   support, Start-menu shortcut and uninstaller metadata; `bundle.publisher`, `bundle.copyright`,
   `bundle.homepage` and `bundle.license` are set. Portable zip stays.
 - **macOS** (universal): `--target universal-apple-darwin --bundles dmg` builds both Apple Silicon
-  and Intel slices with `lipo` and creates `Broom_<version>_universal.dmg`; the workflow renames it
-  to `broom-desktop-macos-universal.dmg` and keeps a zipped `Broom.app` and portable binary tar.gz.
+  and Intel slices with `lipo` and creates `Broom_<version>_universal.dmg`; the dmg step removes its
+  staging `.app`, so the workflow runs a cached `--bundles app` pass to keep `Broom.app` for the zip.
+  Stable names: `broom-desktop-macos-universal.dmg`, `.zip` (zipped `Broom.app`), portable `.tar.gz`.
   No Apple Developer ID is configured, so the app is not notarized (right-click → Open).
 - **Linux** (x64, ARM64): `--bundles appimage,deb,rpm` creates the AppImage, `.deb` and `.rpm`
   (`rpm` and `libfuse2` added to the apt prerequisites). Stable names: `broom-desktop-linux-<arch>.AppImage`,

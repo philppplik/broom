@@ -116,9 +116,12 @@ jobs:
         run: |
           command -v cargo >/dev/null || { curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      - name: Build universal app and dmg
+      - name: Build universal dmg and app bundle
         working-directory: app
-        run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles dmg
+        run: |
+          npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles dmg
+          # The dmg step removes its staging .app; bundle the app once more (cached) so the zip works too.
+          npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles app
       - name: Package dmg, .app zip and portable tar.gz
         run: |
           mkdir -p dist
