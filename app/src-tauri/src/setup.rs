@@ -10,6 +10,25 @@
 
 use broom::util;
 use serde_json::{json, Value};
+
+/// UTC time stamp for the install manifest, formatted with only the standard library
+/// (the desktop backend does not depend on chrono itself).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn now_stamp() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02} UTC", year, month, day, rem / 3600, (rem % 3600) / 60, rem % 60)
+}
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -515,7 +534,7 @@ mod linux {
         let db_ok = db != Some(false);
         let manifest = json!({
             "version": util::VERSION,
-            "installed_at": chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
+            "installed_at": now_stamp(),
             "source": src.display().to_string(),
             "binary": target_s,
             "managed": managed,
@@ -777,7 +796,7 @@ mod linux {
             // remember the new version in the manifest
             if let Some(mut m) = read_manifest() {
                 m["version"] = json!(rel.tag.trim_start_matches(['v', 'V']));
-                m["updated_at"] = json!(chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string());
+                m["updated_at"] = json!(now_stamp());
                 if let Ok(text) = serde_json::to_string_pretty(&m) {
                     let _ = write_file(&manifest_path(), text.as_bytes(), 0o644);
                 }
