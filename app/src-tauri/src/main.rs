@@ -234,12 +234,46 @@ fn dispatch(action: &str, p: &Value) -> Result<Value, String> {
             "home": util::home().display().to_string(),
             "admin": util::is_admin(),
             "dry_run": bfs::dry(),
+            "custom_titlebar": cfg!(windows),
             "settings": j(settings::load())?,
             "themes": broom::tui::theme::THEMES.iter().map(|t| json!({"key": t.key, "name": t.label})).collect::<Vec<_>>(),
         })),
         "set_dry_run" => {
-            bfs::DRY_RUN.store(bp(p, "on"), Ordering::Relaxed);
+            let on = bp(p, "on");
+            bfs::DRY_RUN.store(on, Ordering::Relaxed);
+            let mut s = settings::load();
+            s.dry_run = on;
+            settings::save(&s)?;
             Ok(json!({"dry_run": bfs::dry()}))
+        }
+        "ui_remember" => {
+            let mut s = settings::load();
+            if let Some(tab) = p.get("tab").and_then(|v| v.as_str()) {
+                let tab = tab.trim();
+                if !tab.is_empty() && tab.len() <= 32 {
+                    s.desktop_tab = tab.to_string();
+                }
+            }
+            if let Some(tool) = p.get("tool").and_then(|v| v.as_str()) {
+                let tool = tool.trim();
+                if !tool.is_empty() && tool.len() <= 32 {
+                    s.desktop_tool = tool.to_string();
+                }
+            }
+            if let Some(m) = p.get("maximized").and_then(|v| v.as_bool()) {
+                s.window_max = m;
+            }
+            if let (Some(w), Some(h)) = (
+                p.get("width").and_then(|v| v.as_u64()),
+                p.get("height").and_then(|v| v.as_u64()),
+            ) {
+                if w >= 400 && h >= 300 && w <= 10000 && h <= 10000 {
+                    s.window_w = w as u32;
+                    s.window_h = h as u32;
+                }
+            }
+            settings::save(&s)?;
+            Ok(json!({"ok": true}))
         }
         "dashboard" => {
             let sample = monitor::sample();
@@ -851,7 +885,13 @@ fn dispatch(action: &str, p: &Value) -> Result<Value, String> {
         "games_list" => Ok(game::catalog_json()),
         "fonts_themes" => Ok(Value::Array(broom::tui::theme::THEMES.iter().map(|t| json!({"key": t.key, "name": t.label})).collect())),
         // ------------------------------------------------ setup wizard (Linux)
-        "setup_status" => Ok(setup::status()),
+        "setup_status" => {
+            let mut v = setup::status();
+            if let Some(o) = v.as_object_mut() {
+                o.insert("custom_titlebar".into(), json!(cfg!(windows)));
+            }
+            Ok(v)
+        }
         "setup_check" => Ok(setup::check()),
         "setup_install" => Ok(setup::install(bp(p, "menu"), bp(p, "command"), bp(p, "desktop_shortcut"))),
         "setup_uninstall" => Ok(setup::uninstall(bp(p, "keep_data"), bp(p, "confirm"))),
@@ -900,9 +940,28 @@ fn setup_restart(app: tauri::AppHandle) {
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
+            let saved = settings::load();
+            if saved.dry_run {
+                bfs::DRY_RUN.store(true, Ordering::Relaxed);
+            }
             let args: Vec<String> = std::env::args().collect();
             if args.iter().any(|a| a == "--uninstall") {
                 setup::set_uninstall_hint();
+            }
+            // Windows: draw our own titlebar (app-native window controls, no native frame).
+            #[cfg(windows)]
+            for label in ["main", "setup"] {
+                if let Some(w) = app.get_webview_window(label) {
+                    let _ = w.set_decorations(false);
+                }
+            }
+            if let Some(m) = app.get_webview_window("main") {
+                if saved.window_w >= 980 && saved.window_h >= 640 {
+                    let _ = m.set_size(tauri::Size::Logical(tauri::LogicalSize::new(saved.window_w as f64, saved.window_h as f64)));
+                }
+                if saved.window_max {
+                    let _ = m.maximize();
+                }
             }
             let forced = args.iter().any(|a| a == "--setup");
             if forced || setup::should_show() {
@@ -912,6 +971,22 @@ fn main() {
                 }
             }
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { .. } = event {
+                    let mut s = settings::load();
+                    s.window_max = window.is_maximized().unwrap_or(false);
+                    if !s.window_max {
+                        if let Ok(sz) = window.inner_size() {
+                            let l = sz.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
+                            s.window_w = l.width.round().max(0.0) as u32;
+                            s.window_h = l.height.round().max(0.0) as u32;
+                        }
+                    }
+                    let _ = settings::save(&s);
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![api, setup_window_close, setup_window_show_main, setup_restart])
         .run(tauri::generate_context!())

@@ -5,6 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [3.7.1] - 2027-01-02
+
+### Added
+- **Remembered preferences on every Broom surface.** The shared `settings.json` (CLI, TUI and desktop app) now stores `dry_run`, `desktop_tab`, `desktop_tool`, `tui_tab`, `window_w`, `window_h` and `window_max` next to the existing theme and effect switches. Missing or invalid values fall back to safe defaults (`dry_run: false`, `desktop_tab: "overview"`, `desktop_tool: "tree"`, `tui_tab: 0`, `window_w: 0`, `window_h: 0`, `window_max: false`).
+  - **TUI**: applies the saved `dry_run` on start, `F2` saves the new dry-run state, and switching tabs stores the tab index in `tui_tab`. `broom --tab NAME` overrides the saved tab for one start; without `--tab` the last TUI tab opens.
+  - **Desktop app**: restores the last tab, the last tool in the Tools tab, the dry-run switch, the window size (when at least 980 × 640 logical pixels) and the maximized state. Tab and tool changes, the dry-run switch and the window size/maximized state on close are saved through the `ui_remember` action and `set_dry_run` in `app/src-tauri/src/main.rs`.
+- **Custom Windows titlebar for Broom Desktop.** On Windows the `main` and `setup` windows drop the native frame (`set_decorations(false)`) and draw an app-native titlebar with the Broom logo and own minimize, maximize/restore and close buttons (`index.html`, `setup.html`, `app.js`, `setup.js`, `app.css`, `setup.css`). Dragging uses `data-tauri-drag-region`; the window control permissions are in `app/src-tauri/capabilities/default.json`. macOS and Linux keep their native titlebar (`custom_titlebar` is false there).
+
+### Fixed
+- **Windows installer pages were blank or cropped.** `broom-ui.nsh` and `broom-unui.nsh` read the window rectangle with a broken `System::Call` buffer (`RECT` fields now use `@r0` with `*$0(i.r1, i.r2, i.r3, i.r4)`), so the page width was 0 and the wizard showed an empty body. The layout, DPI-scaled hero logo (`LoadImage` reads the correct handle and bitmap size), label heights on the welcome, options, progress, finish and uninstall pages, and the window chrome layout were repaired. Checkbox captions on the dark pages now use coloured labels beside the box (themed Windows 11 checkboxes ignored custom colours) and `&` in "Apps & features" renders correctly.
+- **Windows GNU builds crashed with `Entry Point Not Found: TaskDialogIndirect`.** The GNU `windres` shim does not write the Common-Controls 6 manifest into the resource object, so a GNU-built `broom-desktop.exe` loaded the old `comctl32` without `TaskDialogIndirect`. MSVC release builds (all CI installers) embed the manifest through `tauri-build`. For GNU builds, `app/src-tauri/build.rs` writes `broom-desktop.exe.manifest` next to the executable and the NSIS installer and portable zip now ship that manifest beside the exe (`app/src-tauri/nsis/broom-desktop.exe.manifest`); the uninstaller removes it again. Installed GNU builds and portable copies start without the entry-point error.
+- **Installer "What's new" text** on the update welcome page now lists the 3.7.1 changes.
+
+### Changed
+- **Navigation without numbering.** Removed all zero-padded indices from the desktop sidebar, Tools list, Setup wizard steps and their CSS rules (`app.js`, `tools.js`, `setup.js`, `app.css`, `setup.css`).
+- **No one-sided border accents.** Removed the active-nav left bar, severity left borders on findings/error cards, toast left border, Settings/Setup step left border, inline row underlines and the Setup help-link underline (`app.css`, `setup.css`, `views2.js`).
+- **README** documents the persisted settings keys, the Windows custom titlebar and the restored state behavior.
+- Version 3.7.1 in the CLI, desktop app and installers.
+
 ## [3.7.0] - 2026-12-31
 
 ### Added
@@ -270,7 +289,8 @@ Broom 2.0 is a rewrite in Rust with a real terminal UI and support for **Windows
 - Unattended mode: `-Mode`, `-Yes`, `-NoRestorePoint`.
 - Native support for Windows 11 x64 and ARM64; WOW64-aware orphan detection.
 
-[Unreleased]: https://github.com/philppplik/broom/compare/v3.6.0...HEAD
+[Unreleased]: https://github.com/philppplik/broom/compare/v3.7.1...HEAD
+[3.7.1]: https://github.com/philppplik/broom/compare/v3.7.0...v3.7.1
 [3.6.0]: https://github.com/philppplik/broom/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/philppplik/broom/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/philppplik/broom/compare/v3.3.1...v3.4.0

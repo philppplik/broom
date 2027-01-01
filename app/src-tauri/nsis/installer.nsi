@@ -406,13 +406,13 @@ Function .onInit
       StrCpy $WelcomeTitle "Broom ${VERSION} is ready to install"
       StrCpy $WelcomeLead "Broom $ExistingVer will be updated to ${VERSION} in place. Updating keeps your settings, rules, quarantine and history."
     ${EndIf}
-    StrCpy $WelcomeBody "What's new in ${VERSION}:$\r$\n• New sidebar icon set (Lucide) on every screen$\r$\n• Task-Manager style live charts for CPU, RAM and disks$\r$\n• Skeleton loaders instead of blank waits$\r$\n• Responsive tables and a rebuilt disk treemap"
+    StrCpy $WelcomeBody "What's new in ${VERSION}:$\r$\n• Broom remembers your tab, tool, dry-run state and window size$\r$\n• Cleaner navigation without numbers and without one-sided lines$\r$\n• Windows: app-drawn titlebar with Broom's own window controls$\r$\n• Fixed installer pages and startup on every Windows build"
     StrCpy $ProgPhase1 "Preparing update"
     StrCpy $ProgPhase2 "Updating Broom Desktop"
     StrCpy $ProgPhase3 "Updating uninstaller entry"
     StrCpy $ProgPhase4 "Refreshing shortcuts"
     StrCpy $ProgMeta2 "broom-desktop.exe · resources"
-    StrCpy $ProgMeta3 "Apps & features entry · broom command"
+    StrCpy $ProgMeta3 "Apps && features entry · broom command"
     StrCpy $ProgMeta4 "Start menu · desktop · autostart"
   ${Else}
     StrCpy $WelcomeKicker "BROOM DESKTOP · ${VERSION}"
@@ -424,7 +424,7 @@ Function .onInit
     StrCpy $ProgPhase3 "Registering uninstaller"
     StrCpy $ProgPhase4 "Creating shortcuts"
     StrCpy $ProgMeta2 "broom-desktop.exe · WebView2Loader.dll"
-    StrCpy $ProgMeta3 "Apps & features entry · broom command"
+    StrCpy $ProgMeta3 "Apps && features entry · broom command"
     StrCpy $ProgMeta4 "Start menu · desktop · autostart"
   ${EndIf}
 
@@ -493,8 +493,9 @@ Function BroomDoFiles
     !insertmacro NSIS_HOOK_PREINSTALL
   !endif
 
-  ; Copy main executable
+  ; Copy main executable and the Common-Controls 6 manifest fallback for GNU builds
   File "${MAINBINARYSRCPATH}"
+  File /a "/oname=${MAINBINARYNAME}.exe.manifest" "${BROOM_NSIS}\\broom-desktop.exe.manifest"
 
   ; Copy resources
   {{#each resources_dirs}}
@@ -719,6 +720,7 @@ Function un.BroomDoFiles
 
   ; Delete the app directory and its content from disk
   Delete "$INSTDIR\${MAINBINARYNAME}.exe"
+  Delete "$INSTDIR\${MAINBINARYNAME}.exe.manifest"
 
   ; Delete resources
   {{#each resources}}

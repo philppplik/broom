@@ -51,6 +51,7 @@ jobs:
         run: |
           mkdir -p dist/broom-desktop
           cp app/src-tauri/target/release/broom-desktop.exe dist/broom-desktop/Broom.exe
+          cp app/src-tauri/nsis/broom-desktop.exe.manifest dist/broom-desktop/Broom.exe.manifest
           cp README.md LICENSE THIRD-PARTY-NOTICES.md CHANGELOG.md dist/broom-desktop/
           powershell -NoProfile -Command "Compress-Archive -Path 'dist/broom-desktop' -DestinationPath 'dist/broom-desktop-windows-${{ matrix.arch }}.zip' -Force"
           SETUP=$(find app/src-tauri/target/release/bundle/nsis -maxdepth 1 -name '*.exe' | head -n 1)

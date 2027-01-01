@@ -45,11 +45,11 @@ async function viewRules(gen = state.gen) {
     <div class="grid cols-2">
       <div class="card"><h5>Protected paths (${(r.protected || []).length})</h5>
         <div class="toolbar"><input class="input search" id="ruleProt" placeholder="Path to protect (file or folder)"><button class="btn btn-primary" id="ruleProtAdd">Protect</button></div>
-        ${(r.protected || []).length ? (r.protected || []).map((p) => `<div class="spread" style="padding:6px 0;border-bottom:1px solid var(--border)"><span class="mono" style="min-width:0;overflow-wrap:anywhere">${esc(p)}</span><button class="btn btn-sm btn-danger ruleRm" data-path="${esc(p)}">Remove</button></div>`).join('') : '<div class="empty">No protected paths</div>'}
+        ${(r.protected || []).length ? (r.protected || []).map((p) => `<div class="spread" style="padding:6px 0"><span class="mono" style="min-width:0;overflow-wrap:anywhere">${esc(p)}</span><button class="btn btn-sm btn-danger ruleRm" data-path="${esc(p)}">Remove</button></div>`).join('') : '<div class="empty">No protected paths</div>'}
       </div>
       <div class="card"><h5>Min-age rules (${(r.min_age || []).length})</h5>
         <div class="toolbar"><input class="input" id="ruleAgePath" placeholder="Path" style="flex:1 1 160px"><input class="input" id="ruleAgeDays" type="number" min="1" value="7" style="width:80px" title="Days"><button class="btn btn-primary" id="ruleAgeAdd">Add</button></div>
-        ${(r.min_age || []).length ? (r.min_age || []).map((a) => `<div class="spread" style="padding:6px 0;border-bottom:1px solid var(--border)"><span class="mono" style="min-width:0;overflow-wrap:anywhere">${esc(a.path)} <span class="tag accent">≥ ${a.days} days</span></span><button class="btn btn-sm btn-danger ruleAgeRm" data-path="${esc(a.path)}">Remove</button></div>`).join('') : '<div class="empty">No min-age rules</div>'}
+        ${(r.min_age || []).length ? (r.min_age || []).map((a) => `<div class="spread" style="padding:6px 0"><span class="mono" style="min-width:0;overflow-wrap:anywhere">${esc(a.path)} <span class="tag accent">≥ ${a.days} days</span></span><button class="btn btn-sm btn-danger ruleAgeRm" data-path="${esc(a.path)}">Remove</button></div>`).join('') : '<div class="empty">No min-age rules</div>'}
       </div>
     </div>`;
   on('ruleProtAdd', 'onclick', (ev) => busy(ev.currentTarget, async () => { await api('rules_add_protected', { path: $('ruleProt').value.trim() }); if (!alive(gen)) return; toast('Path protected', 'ok'); setTab('rules'); }));
@@ -175,7 +175,7 @@ async function viewSettings(gen = state.gen) {
   view.innerHTML = `<h2>Settings &amp; About</h2><p class="sub">Settings are shared with the CLI/TUI (<span class="mono">settings.json</span>). The theme changes both the terminal UI and this window.</p>
     <div class="grid cols-2">
       <div class="card"><h5>Settings</h5>
-        ${keys.map(([k, label]) => `<div class="spread" style="padding:7px 0;border-bottom:1px solid var(--border)"><span>${esc(label)}</span><button class="btn btn-sm setToggle ${s[k] ? 'btn-primary' : ''}" data-key="${k}" data-on="${s[k] ? 0 : 1}">${s[k] ? 'on' : 'off'}</button></div>`).join('')}
+        ${keys.map(([k, label]) => `<div class="spread" style="padding:7px 0"><span>${esc(label)}</span><button class="btn btn-sm setToggle ${s[k] ? 'btn-primary' : ''}" data-key="${k}" data-on="${s[k] ? 0 : 1}">${s[k] ? 'on' : 'off'}</button></div>`).join('')}
         <div class="spread" style="padding:9px 0 0"><span>Theme (TUI + desktop)</span><select class="input" id="setTheme">${THEME_KEYS.map((k) => `<option value="${k}" ${s.theme === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
         <div class="spread" style="padding:9px 0 0"><span>Report card theme</span><select class="input" id="setRepTheme">${THEME_KEYS.map((k) => `<option value="${k}" ${s.report_theme === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
       </div>

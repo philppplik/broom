@@ -266,7 +266,7 @@ dependencies = [
 
 [[package]]
 name = "broom"
-version = "3.6.0"
+version = "3.7.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -283,7 +283,7 @@ dependencies = [
 
 [[package]]
 name = "broom-desktop"
-version = "3.6.0"
+version = "3.7.1"
 dependencies = [
  "broom",
  "serde",

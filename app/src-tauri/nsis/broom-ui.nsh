@@ -65,14 +65,27 @@
   SetCtlColors ${out} ${CLR_TEXT} ${CLR_BG}
 !macroend
 
+; Themed checkboxes ignore SetCtlColors on Windows 11, so the box itself has no
+; caption and the caption is a normal coloured label next to it.
 !macro BCheck x y w h text out
   !insertmacro _BSc ${x} $R0
   !insertmacro _BSc ${y} $R1
-  !insertmacro _BSc ${w} $R2
+  !insertmacro _BSc 26 $R2
   !insertmacro _BSc ${h} $R3
-  ${NSD_CreateCheckbox} $R0 $R1 $R2 $R3 "${text}"
+  ${NSD_CreateCheckbox} $R0 $R1 $R2 $R3 ""
   Pop ${out}
-  SetCtlColors ${out} ${CLR_TEXT} ${CLR_BG}
+  !insertmacro _BSc ${x} $R5
+  !insertmacro _BSc 28 $R9
+  IntOp $R5 $R5 + $R9
+  !insertmacro _BSc ${y} $R6
+  IntOp $R6 $R6 + 2
+  !insertmacro _BSc ${w} $R7
+  IntOp $R7 $R7 - $R9
+  !insertmacro _BSc ${h} $R8
+  ${NSD_CreateLabel} $R5 $R6 $R7 $R8 "${text}"
+  Pop $R4
+  SetCtlColors $R4 ${CLR_TEXT} ${CLR_BG}
+  !insertmacro BFont $R4 $FontBody
 !macroend
 
 !macro BFont ctrl font
@@ -116,33 +129,35 @@ Function PageWelcome
   ${EndIf}
   !insertmacro BPageStart
 
-  ; hero logo (112 x 112 bitmap pre-composited on the page colour)
+  ; hero logo (112 x 112 bitmap pre-composited on the page colour, scaled with DPI)
   !insertmacro _BSc 780 $R5
-  IntOp $R5 $R5 - 112
+  !insertmacro _BSc 112 $R6
+  IntOp $R5 $R5 - $R6
   IntOp $R5 $R5 / 2
-  nsDialogs::CreateControl STATIC ${DEFAULT_STYLES}|${SS_BITMAP} 0 $R5 26 112 112 ""
-  Pop $R6
+  !insertmacro _BSc 30 $R8
+  nsDialogs::CreateControl STATIC ${DEFAULT_STYLES}|${SS_BITMAP} 0 $R5 $R8 $R6 $R6 ""
+  Pop $R9
   StrCpy $R0 "$PLUGINSDIR\hero-logo.bmp"
-  System::Call 'user32::LoadImage(p 0, t r0, i ${IMAGE_BITMAP}, i 0, i 0, i ${LR_LOADFROMFILE}) p .r7'
-  SendMessage $R6 ${STM_SETIMAGE} ${IMAGE_BITMAP} $R7
+  System::Call 'user32::LoadImage(p 0, t r10, i ${IMAGE_BITMAP}, i $R6, i $R6, i ${LR_LOADFROMFILE}) p .r7'
+  SendMessage $R9 ${STM_SETIMAGE} ${IMAGE_BITMAP} $7
 
-  !insertmacro BLabelC 40 148 700 18 "$WelcomeKicker" $R4
+  !insertmacro BLabelC 40 154 700 20 "$WelcomeKicker" $R4
   !insertmacro BFont $R4 $FontKicker
   SetCtlColors $R4 ${CLR_ACCENT} ${CLR_BG}
 
-  !insertmacro BLabelC 30 168 720 44 "$WelcomeTitle" $R4
+  !insertmacro BLabelC 30 176 720 54 "$WelcomeTitle" $R4
   !insertmacro BFont $R4 $FontHero
   SetCtlColors $R4 ${CLR_BRIGHT} ${CLR_BG}
 
-  !insertmacro BLabelC 60 216 660 44 "$WelcomeLead" $R4
+  !insertmacro BLabelC 60 230 660 56 "$WelcomeLead" $R4
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
 
-  !insertmacro BLabelC 60 272 660 136 "$WelcomeBody" $R4
+  !insertmacro BLabelC 60 292 660 150 "$WelcomeBody" $R4
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_TEXT} ${CLR_BG}
 
-  !insertmacro BLabelC 60 428 660 18 "MIT licence · no telemetry · no account · clean uninstall" $R4
+  !insertmacro BLabelC 60 452 660 20 "MIT licence · no telemetry · no account · clean uninstall" $R4
   !insertmacro BFont $R4 $FontSmall
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
 
@@ -222,15 +237,15 @@ Function PageOptions
   ${EndIf}
   !insertmacro BPageStart
 
-  !insertmacro BLabel 64 38 652 16 "STEP 2 OF 4" $R4
+  !insertmacro BLabel 64 34 652 18 "STEP 2 OF 4" $R4
   !insertmacro BFont $R4 $FontKicker
   SetCtlColors $R4 ${CLR_ACCENT} ${CLR_BG}
 
-  !insertmacro BLabel 64 58 652 36 "Where should Broom go?" $R4
+  !insertmacro BLabel 64 56 652 42 "Where should Broom go?" $R4
   !insertmacro BFont $R4 $FontH1
   SetCtlColors $R4 ${CLR_BRIGHT} ${CLR_BG}
 
-  !insertmacro BLabel 64 98 652 36 "Pick a folder and what Broom should add. You can change all of this later in Settings." $R4
+  !insertmacro BLabel 64 104 652 48 "Pick a folder and what Broom should add. You can change all of this later in Settings." $R4
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
 
@@ -257,35 +272,35 @@ Function PageOptions
   !insertmacro BFont $CtrlChange $FontBody
   ${NSD_OnClick} $CtrlChange OnChangeFolder
 
-  !insertmacro BCheck 64 218 652 18 "Add broom to PATH — run Broom from a terminal" $CtrlChkPath
+  !insertmacro BCheck 64 218 652 24 "Add broom to PATH — run Broom from a terminal" $CtrlChkPath
   !insertmacro BFont $CtrlChkPath $FontBody
   ${If} $OptPath = 1
     ${NSD_Check} $CtrlChkPath
   ${EndIf}
 
-  !insertmacro BCheck 64 250 652 18 "Create a Start menu shortcut" $CtrlChkStart
+  !insertmacro BCheck 64 254 652 24 "Create a Start menu shortcut" $CtrlChkStart
   !insertmacro BFont $CtrlChkStart $FontBody
   ${If} $OptStartMenu = 1
     ${NSD_Check} $CtrlChkStart
   ${EndIf}
 
-  !insertmacro BCheck 64 282 652 18 "Create a desktop shortcut" $CtrlChkDesk
+  !insertmacro BCheck 64 290 652 24 "Create a desktop shortcut" $CtrlChkDesk
   !insertmacro BFont $CtrlChkDesk $FontBody
   ${If} $OptDesktop = 1
     ${NSD_Check} $CtrlChkDesk
   ${EndIf}
 
-  !insertmacro BCheck 64 314 652 18 "Launch Broom when I sign in" $CtrlChkAuto
+  !insertmacro BCheck 64 326 652 24 "Launch Broom when I sign in" $CtrlChkAuto
   !insertmacro BFont $CtrlChkAuto $FontBody
   ${If} $OptAutorun = 1
     ${NSD_Check} $CtrlChkAuto
   ${EndIf}
 
-  !insertmacro BLabel 64 360 652 34 "Broom keeps your rules, quarantine and settings in $DataDir. Nothing leaves this PC." $R4
+  !insertmacro BLabel 64 378 652 44 "Broom keeps your rules, quarantine and settings in $DataDir. Nothing leaves this PC." $R4
   !insertmacro BFont $R4 $FontSmall
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
 
-  !insertmacro BLabel 64 404 652 56 "" $CtrlWarn
+  !insertmacro BLabel 64 428 652 64 "" $CtrlWarn
   !insertmacro BFont $CtrlWarn $FontSmall
   SetCtlColors $CtrlWarn ${CLR_WARN} ${CLR_BG}
   ShowWindow $CtrlWarn ${SW_HIDE}
@@ -360,13 +375,27 @@ FunctionEnd
 
 ; Create one phase row: title, meta and a right-aligned state label.
 !macro PhRow idx y title meta stateVar
-  !insertmacro BLabel 64 ${y} 500 18 "${title}" $R4
+  !insertmacro _BSc 64 $R0
+  !insertmacro _BSc ${y} $R1
+  !insertmacro _BSc 500 $R2
+  !insertmacro _BSc 21 $R3
+  ${NSD_CreateLabel} $R0 $R1 $R2 $R3 "${title}"
+  Pop $R4
   !insertmacro BFont $R4 $FontBold
   SetCtlColors $R4 ${CLR_BRIGHT} ${CLR_BG}
-  !insertmacro BLabel 64 ${y}+19 500 14 "${meta}" $R4
+  !insertmacro _BSc 23 $R5
+  IntOp $R1 $R1 + $R5
+  !insertmacro _BSc 18 $R3
+  ${NSD_CreateLabel} $R0 $R1 $R2 $R3 "${meta}"
+  Pop $R4
   !insertmacro BFont $R4 $FontSmall
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
-  !insertmacro BLabelR 560 ${y}+1 156 16 "queued" ${stateVar}
+  !insertmacro _BSc 560 $R0
+  !insertmacro _BSc ${y} $R1
+  !insertmacro _BSc 156 $R2
+  !insertmacro _BSc 18 $R3
+  nsDialogs::CreateControl STATIC ${DEFAULT_STYLES}|${SS_RIGHT} 0 $R0 $R1 $R2 $R3 "queued"
+  Pop ${stateVar}
   !insertmacro BFont ${stateVar} $FontSmall
   SetCtlColors ${stateVar} ${CLR_DIM} ${CLR_BG}
 !macroend
@@ -404,15 +433,15 @@ Function PageProgress
     StrCpy $ProgMeta1 "Checking WebView2 runtime and free space"
   ${EndIf}
 
-  !insertmacro BLabel 64 38 652 16 "$ProgKicker" $R4
+  !insertmacro BLabel 64 34 652 18 "$ProgKicker" $R4
   !insertmacro BFont $R4 $FontKicker
   SetCtlColors $R4 ${CLR_ACCENT} ${CLR_BG}
 
-  !insertmacro BLabel 64 58 652 36 "$ProgTitle" $R4
+  !insertmacro BLabel 64 56 652 42 "$ProgTitle" $R4
   !insertmacro BFont $R4 $FontH1
   SetCtlColors $R4 ${CLR_BRIGHT} ${CLR_BG}
 
-  !insertmacro BLabel 64 98 652 20 "This takes about 20 seconds. You can keep using your PC." $R4
+  !insertmacro BLabel 64 104 652 28 "This takes about 20 seconds. You can keep using your PC." $R4
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
 
@@ -437,27 +466,27 @@ Function PageProgress
   Pop $BarFill
   SetCtlColors $BarFill ${CLR_ACCENT} ${CLR_ACCENT}
 
-  !insertmacro BLabel 130 388 340 16 "$ProgMeta1" $LblStepText
+  !insertmacro BLabel 130 388 340 18 "$ProgMeta1" $LblStepText
   !insertmacro BFont $LblStepText $FontSmall
   SetCtlColors $LblStepText ${CLR_DIM} ${CLR_BG}
-  !insertmacro BLabelR 480 388 170 16 "0%" $LblPct
+  !insertmacro BLabelR 480 388 170 18 "0%" $LblPct
   !insertmacro BFont $LblPct $FontSmall
   SetCtlColors $LblPct ${CLR_ACCENT} ${CLR_BG}
 
   ; error panel, hidden until something goes wrong
-  !insertmacro BLabel 64 352 652 24 "" $ErrTitle
+  !insertmacro BLabel 64 344 652 30 "" $ErrTitle
   !insertmacro BFont $ErrTitle $FontH1
   SetCtlColors $ErrTitle ${CLR_BAD} ${CLR_BG}
   ShowWindow $ErrTitle ${SW_HIDE}
-  !insertmacro BLabel 64 380 652 52 "" $ErrBody
+  !insertmacro BLabel 64 382 652 60 "" $ErrBody
   !insertmacro BFont $ErrBody $FontBody
   SetCtlColors $ErrBody ${CLR_TEXT} ${CLR_BG}
   ShowWindow $ErrBody ${SW_HIDE}
-  !insertmacro BLabel 64 436 652 44 "" $ErrCode
+  !insertmacro BLabel 64 446 652 46 "" $ErrCode
   !insertmacro BFont $ErrCode $FontMono
   SetCtlColors $ErrCode ${CLR_DIM} ${CLR_BG}
   ShowWindow $ErrCode ${SW_HIDE}
-  !insertmacro BLabel 64 484 652 36 "" $ErrHint
+  !insertmacro BLabel 64 498 652 44 "" $ErrHint
   !insertmacro BFont $ErrHint $FontSmall
   SetCtlColors $ErrHint ${CLR_DIM} ${CLR_BG}
   ShowWindow $ErrHint ${SW_HIDE}
@@ -625,50 +654,51 @@ Function PageFinish
   !insertmacro BPageStart
 
   !insertmacro _BSc 780 $R5
-  IntOp $R5 $R5 - 112
+  !insertmacro _BSc 112 $R6
+  IntOp $R5 $R5 - $R6
   IntOp $R5 $R5 / 2
-  nsDialogs::CreateControl STATIC ${DEFAULT_STYLES}|${SS_BITMAP} 0 $R5 50 112 112 ""
-  Pop $R6
+  !insertmacro _BSc 40 $R8
+  nsDialogs::CreateControl STATIC ${DEFAULT_STYLES}|${SS_BITMAP} 0 $R5 $R8 $R6 $R6 ""
+  Pop $R9
   StrCpy $R0 "$PLUGINSDIR\hero-logo.bmp"
-  System::Call 'user32::LoadImage(p 0, t r0, i ${IMAGE_BITMAP}, i 0, i 0, i ${LR_LOADFROMFILE}) p .r7'
-  SendMessage $R6 ${STM_SETIMAGE} ${IMAGE_BITMAP} $R7
+  System::Call 'user32::LoadImage(p 0, t r10, i ${IMAGE_BITMAP}, i $R6, i $R6, i ${LR_LOADFROMFILE}) p .r7'
+  SendMessage $R9 ${STM_SETIMAGE} ${IMAGE_BITMAP} $7
 
   ${If} $IsUpdate = 1
-    !insertmacro BLabelC 40 180 700 18 "UPDATED" $R4
+    !insertmacro BLabelC 40 164 700 20 "UPDATED" $R4
   ${Else}
-    !insertmacro BLabelC 40 180 700 18 "DONE" $R4
+    !insertmacro BLabelC 40 164 700 20 "DONE" $R4
   ${EndIf}
   !insertmacro BFont $R4 $FontKicker
   SetCtlColors $R4 ${CLR_ACCENT} ${CLR_BG}
 
   ${If} $IsUpdate = 1
-    !insertmacro BLabelC 30 202 720 44 "Broom is up to date" $R4
+    !insertmacro BLabelC 30 186 720 54 "Broom is up to date" $R4
   ${Else}
-    !insertmacro BLabelC 30 202 720 44 "Broom is installed" $R4
+    !insertmacro BLabelC 30 186 720 54 "Broom is installed" $R4
   ${EndIf}
   !insertmacro BFont $R4 $FontHero
   SetCtlColors $R4 ${CLR_BRIGHT} ${CLR_BG}
 
   ${If} $IsUpdate = 1
-    !insertmacro BLabelC 60 256 660 44 "Version ${VERSION} is installed. Everything you had stays: settings, rules, quarantine and history." $R4
+    !insertmacro BLabelC 60 244 660 58 "Version ${VERSION} is installed. Everything you had stays: settings, rules, quarantine and history." $R4
   ${Else}
-    !insertmacro BLabelC 60 256 660 44 "Version ${VERSION} is ready. Broom is in your Start menu and installed for your Windows account." $R4
+    !insertmacro BLabelC 60 244 660 58 "Version ${VERSION} is ready. Broom is in your Start menu and installed for your Windows account." $R4
   ${EndIf}
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
 
   !insertmacro _BSc 290 $R0
-  !insertmacro _BSc 336 $R1
-  !insertmacro _BSc 300 $R2
-  !insertmacro _BSc 22 $R3
-  ${NSD_CreateCheckbox} $R0 $R1 $R2 $R3 "Launch Broom now"
+  !insertmacro _BSc 322 $R1
+  !insertmacro _BSc 26 $R2
+  !insertmacro _BSc 26 $R3
+  ${NSD_CreateCheckbox} $R0 $R1 $R2 $R3 ""
   Pop $CtrlChkLaunch
-  SetCtlColors $CtrlChkLaunch ${CLR_TEXT} ${CLR_BG}
-  !insertmacro BFont $CtrlChkLaunch $FontBody
   ${NSD_Check} $CtrlChkLaunch
   ${NSD_OnClick} $CtrlChkLaunch OnLaunchToggle
+  !insertmacro BLabel 320 324 400 24 "Launch Broom now" $R4
 
-  !insertmacro BLabelC 60 386 660 18 "You can start Broom any time from the Start menu. Uninstall it from Apps & features." $R4
+  !insertmacro BLabelC 60 368 660 22 "You can start Broom any time from the Start menu. Uninstall it from Apps && features." $R4
   !insertmacro BFont $R4 $FontSmall
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
 
@@ -706,9 +736,11 @@ FunctionEnd
 !macro BroomMoveBtn id
   GetDlgItem $7 $HWNDPARENT ${id}
   ${If} $7 <> 0
-    System::Call 'user32::GetWindowRect(p $7, *i .r0, *i .r1, *i .r2, *i .r3)'
-    IntOp $8 $2 - $0
-    IntOp $9 $3 - $1
+    System::Call 'user32::GetWindowRect(p $7, @r0)'
+    System::Call '*$0(i.r1, i.r2, i.r3, i.r4)'
+    System::Free $0
+    IntOp $8 $3 - $1
+    IntOp $9 $4 - $2
     IntOp $LayX $LayX - $8
     !insertmacro _BSc 14 $6
     IntOp $LayY $LayH - $9
@@ -720,9 +752,11 @@ FunctionEnd
 !macroend
 
 !macro BROOM_LAYOUT_CHROME
-  System::Call 'user32::GetClientRect(p $HWNDPARENT, *i .r0, *i .r1, *i .r2, *i .r3)'
-  StrCpy $LayW $2
-  StrCpy $LayH $3
+  System::Call 'user32::GetClientRect(p $HWNDPARENT, @r0)'
+  System::Call '*$0(i, i, i.r1, i.r2)'
+  System::Free $0
+  StrCpy $LayW $1
+  StrCpy $LayH $2
   !insertmacro _BSc 56 $6
   IntOp $LayPageH $LayH - $6
   ${If} $LayPageH < 100

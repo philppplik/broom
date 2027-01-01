@@ -21,9 +21,9 @@ struct Cli {
     /// Skip the 3-second boot intro (also off when `settings intro off`)
     #[arg(long, global = true)]
     no_intro: bool,
-    /// Tab to open in the TUI
-    #[arg(long, value_enum, default_value_t = StartTab::Home)]
-    tab: StartTab,
+    /// Tab to open in the TUI (default: the last open tab)
+    #[arg(long, value_enum)]
+    tab: Option<StartTab>,
     #[command(subcommand)]
     cmd: Option<Command>,
 }
@@ -596,7 +596,7 @@ fn main() {
     ));
 
     let code = match cli.cmd {
-        None => match tui::run(tab_index(cli.tab), !cli.no_intro) {
+        None => match tui::run(cli.tab.map(tab_index).unwrap_or_else(|| settings::load().tui_tab.min(tui::TAB_SETTINGS)), !cli.no_intro) {
             Ok(()) => 0,
             Err(e) => {
                 eprintln!("broom: {e}");

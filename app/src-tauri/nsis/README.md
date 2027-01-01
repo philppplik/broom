@@ -15,6 +15,7 @@ used by Tauri when `bundle.windows.nsis.template` points at `nsis/installer.nsi`
 | `broom-unui.nsh` | Uninstaller pages: Confirm (remove/keep lists + "Keep my data" checkbox), Progress, Finish. |
 | `hero-logo.bmp` | 112 px hero logo pre-composited on the page colour (`#0B0D15`). |
 | `installer.ico` | Window/installer icon (copy of `app/src-tauri/icons/icon.ico`). |
+| `broom-desktop.exe.manifest` | Common-Controls 6 manifest fallback shipped next to the exe by the installer and the portable zip (GNU builds cannot embed it through the local `windres` shim). |
 
 ## Wiring (tauri.conf.json)
 
@@ -74,4 +75,4 @@ The page dialog fills the client area minus that strip (`BROOM_LAYOUT_CHROME`).
 - The template was compile-checked with the NSIS 3.13 copy Tauri downloads
   (`%LOCALAPPDATA%\tauri\NSIS-3.13\makensis.exe`): rendered with the stock values and
   compiled to a working setup exe with zero errors (only unused stock helper warnings).
-- The produced installer was **not executed** on the development machine.
+- Verified on Windows 11 ARM64 (GNU-built 3.7.1 bundle): silent install to `%LOCALAPPDATA%\Programs\Broom`, update flow in the GUI (welcome, progress, finish), manifest installed beside `broom-desktop.exe`, and the installed app starts without the `TaskDialogIndirect` entry-point error. Uninstall removes the manifest again.

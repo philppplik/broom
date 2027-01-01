@@ -95,7 +95,7 @@ function setFlow(flow, screen, idx) {
   S.screen = screen;
   const list = FLOWS[flow] || FLOWS.install;
   stepsEl.innerHTML = list
-    .map((name, i) => `<div class="st ${i === idx ? 'on' : ''} ${idx >= 0 && i < idx ? 'done' : ''}"><span class="sn">0${i + 1}</span><span>${esc(name)}</span></div>`)
+    .map((name, i) => `<div class="st ${i === idx ? 'on' : ''} ${idx >= 0 && i < idx ? 'done' : ''}"><span>${esc(name)}</span></div>`)
     .join('');
 }
 
@@ -184,6 +184,23 @@ function showError(o) {
   setActs(o.actions || [{ label: 'Close', run: closeWindow }]);
 }
 
+/* Custom titlebar on Windows (the native frame is disabled in the Rust backend). */
+function setupTitlebar(enabled) {
+  if (!enabled) return;
+  document.body.classList.add('has-titlebar');
+  const tb = $('titlebar');
+  const win = window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.getCurrentWindow ? window.__TAURI__.window.getCurrentWindow() : null;
+  if (!tb || !win) return;
+  const syncMax = () => { win.isMaximized().then((m) => tb.classList.toggle('maximized', !!m)).catch(() => {}); };
+  const b = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+  b('tbMin', () => win.minimize().catch(() => {}));
+  b('tbMax', () => win.toggleMaximize().then(syncMax).catch(() => {}));
+  b('tbClose', () => win.close().catch(() => {}));
+  tb.addEventListener('dblclick', (ev) => { if (ev.target === tb) win.toggleMaximize().then(syncMax).catch(() => {}); });
+  window.addEventListener('resize', syncMax);
+  syncMax();
+}
+
 function renderBoot() {
   setFlow('install', 'boot', -1);
   card.innerHTML = '<div class="bootcard"><span class="spin"></span><div class="bt">Starting Broom Setup…</div></div>';
@@ -206,6 +223,7 @@ async function init() {
     return;
   }
   const st = S.status;
+  setupTitlebar(!!st.custom_titlebar);
   $('sideVer').textContent = 'v' + st.version + ' · ' + (st.os_linux ? 'Linux ' + st.arch : st.os);
   $('kbarMeta').textContent = (st.appimage ? 'AppImage' : 'Broom Desktop') + ' · ' + st.version;
   if (!st.os_linux) {

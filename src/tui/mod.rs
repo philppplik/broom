@@ -326,6 +326,9 @@ pub fn snapshot_intro(width: u16, height: u16, frame: usize) -> ratatui::buffer:
 pub fn run(start_tab: usize, with_intro: bool) -> anyhow::Result<()> {
     let settings = crate::settings::load();
     theme::set_theme(&settings.theme);
+    if settings.dry_run {
+        bfs::DRY_RUN.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     let mouse = settings.mouse;
     let mut terminal = ratatui::init();
     if mouse {
@@ -389,6 +392,10 @@ impl App {
         if i < self.tabs.len() && i != self.active {
             self.active = i;
             self.tabs[i].activate(&mut self.ctx);
+            self.ctx.settings.tui_tab = i;
+            if let Err(e) = crate::settings::save(&self.ctx.settings) {
+                self.ctx.error(format!("Could not save settings: {e}"));
+            }
         }
     }
 
@@ -521,7 +528,12 @@ impl App {
                 KeyCode::F(2) => {
                     let d = !bfs::dry();
                     bfs::DRY_RUN.store(d, std::sync::atomic::Ordering::Relaxed);
-                    self.ctx.toast(if d { "Dry run ON - nothing will be changed" } else { "Dry run OFF - changes are real" });
+                    self.ctx.settings.dry_run = d;
+                    if let Err(e) = crate::settings::save(&self.ctx.settings) {
+                        self.ctx.error(format!("Could not save settings: {e}"));
+                    } else {
+                        self.ctx.toast(if d { "Dry run ON - nothing will be changed" } else { "Dry run OFF - changes are real" });
+                    }
                     return None;
                 }
                 KeyCode::Tab => {

@@ -3,13 +3,13 @@
 
 
 !macro UPhRow y title meta stateVar
-  !insertmacro BLabel 64 ${y} 500 18 "${title}" $R4
+  !insertmacro BLabel 64 ${y} 500 20 "${title}" $R4
   !insertmacro BFont $R4 $FontBold
   SetCtlColors $R4 ${CLR_BRIGHT} ${CLR_BG}
-  !insertmacro BLabel 64 ${y}+19 500 14 "${meta}" $R4
+  !insertmacro BLabel 64 ${y}+20 500 18 "${meta}" $R4
   !insertmacro BFont $R4 $FontSmall
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
-  !insertmacro BLabelR 560 ${y}+1 156 16 "queued" ${stateVar}
+  !insertmacro BLabelR 560 ${y}+1 156 18 "queued" ${stateVar}
   !insertmacro BFont ${stateVar} $FontSmall
   SetCtlColors ${stateVar} ${CLR_DIM} ${CLR_BG}
 !macroend
@@ -23,41 +23,43 @@ Function un.PageUniConfirm
   !insertmacro BPageStart
 
   !insertmacro _BSc 780 $R5
-  IntOp $R5 $R5 - 112
+  !insertmacro _BSc 112 $R6
+  IntOp $R5 $R5 - $R6
   IntOp $R5 $R5 / 2
-  nsDialogs::CreateControl STATIC ${DEFAULT_STYLES}|${SS_BITMAP} 0 $R5 26 112 112 ""
-  Pop $R6
+  !insertmacro _BSc 26 $R8
+  nsDialogs::CreateControl STATIC ${DEFAULT_STYLES}|${SS_BITMAP} 0 $R5 $R8 $R6 $R6 ""
+  Pop $R9
   StrCpy $R0 "$PLUGINSDIR\hero-logo.bmp"
-  System::Call 'user32::LoadImage(p 0, t r0, i ${IMAGE_BITMAP}, i 0, i 0, i ${LR_LOADFROMFILE}) p .r7'
-  SendMessage $R6 ${STM_SETIMAGE} ${IMAGE_BITMAP} $R7
+  System::Call 'user32::LoadImage(p 0, t r10, i ${IMAGE_BITMAP}, i $R6, i $R6, i ${LR_LOADFROMFILE}) p .r7'
+  SendMessage $R9 ${STM_SETIMAGE} ${IMAGE_BITMAP} $7
 
-  !insertmacro BLabel 64 38 652 16 "REMOVE BROOM" $R4
+  !insertmacro BLabel 64 140 652 18 "REMOVE BROOM" $R4
   !insertmacro BFont $R4 $FontKicker
   SetCtlColors $R4 ${CLR_ACCENT} ${CLR_BG}
 
-  !insertmacro BLabel 64 58 652 36 "Remove Broom from this PC" $R4
+  !insertmacro BLabel 64 162 652 42 "Remove Broom from this PC" $R4
   !insertmacro BFont $R4 $FontH1
   SetCtlColors $R4 ${CLR_BRIGHT} ${CLR_BG}
 
-  !insertmacro BLabel 64 98 652 36 "Broom removes the app and its shortcuts. Your rules, quarantine and settings are kept unless you turn that off." $R4
+  !insertmacro BLabel 64 210 652 48 "Broom removes the app and its shortcuts. Your rules, quarantine and settings are kept unless you turn that off." $R4
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
 
-  !insertmacro BLabel 64 158 320 120 "WILL BE REMOVED$\r$\n$\r$\n× Broom Desktop ${VERSION}$\r$\n× Start menu and desktop shortcuts$\r$\n× broom entry in PATH$\r$\n× Entry in Apps & features" $R4
+  !insertmacro BLabel 64 270 320 150 "WILL BE REMOVED$\r$\n$\r$\n× Broom Desktop ${VERSION}$\r$\n× Start menu and desktop shortcuts$\r$\n× broom entry in PATH$\r$\n× Entry in Apps && features" $R4
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_TEXT} ${CLR_BG}
 
-  !insertmacro BLabel 400 158 320 120 "KEPT ON THIS PC$\r$\n$\r$\n- Your rules and protected paths$\r$\n- Quarantine sets and backups$\r$\n- Settings, history and profiles" $R4
+  !insertmacro BLabel 400 270 320 150 "KEPT ON THIS PC$\r$\n$\r$\n- Your rules and protected paths$\r$\n- Quarantine sets and backups$\r$\n- Settings, history and profiles" $R4
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_TEXT} ${CLR_BG}
 
-  !insertmacro BCheck 64 318 652 22 "Keep my settings, rules and quarantine data in $DataDir" $CtrlChkKeep
+  !insertmacro BCheck 64 430 652 26 "Keep my settings, rules and quarantine data in $DataDir" $CtrlChkKeep
   !insertmacro BFont $CtrlChkKeep $FontBody
   ${If} $DeleteAppDataCheckboxState = 0
     ${NSD_Check} $CtrlChkKeep
   ${EndIf}
 
-  !insertmacro BLabel 64 356 652 34 "The default location for Broom's data is $DataDir. Tick the box above to keep it for a later reinstall." $R4
+  !insertmacro BLabel 64 466 652 46 "The default location for Broom's data is $DataDir. Tick the box above to keep it for a later reinstall." $R4
   !insertmacro BFont $R4 $FontSmall
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
 
@@ -130,17 +132,17 @@ Function un.PageUniProgress
   StrCpy $UniPhase3 "Cleaning registry entries"
   StrCpy $UniMeta1 "broom-desktop.exe · resources"
   StrCpy $UniMeta2 "Start menu · desktop · broom command"
-  StrCpy $UniMeta3 "Apps & features · autostart"
+  StrCpy $UniMeta3 "Apps && features · autostart"
 
-  !insertmacro BLabel 64 38 652 16 "UNINSTALLING" $R4
+  !insertmacro BLabel 64 34 652 18 "UNINSTALLING" $R4
   !insertmacro BFont $R4 $FontKicker
   SetCtlColors $R4 ${CLR_ACCENT} ${CLR_BG}
 
-  !insertmacro BLabel 64 58 652 36 "Removing Broom" $R4
+  !insertmacro BLabel 64 56 652 42 "Removing Broom" $R4
   !insertmacro BFont $R4 $FontH1
   SetCtlColors $R4 ${CLR_BRIGHT} ${CLR_BG}
 
-  !insertmacro BLabel 64 98 652 20 "Broom removes the app files and its shortcuts. This takes a few seconds." $R4
+  !insertmacro BLabel 64 104 652 28 "Broom removes the app files and its shortcuts. This takes a few seconds." $R4
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}
 
@@ -163,22 +165,22 @@ Function un.PageUniProgress
   Pop $BarFill
   SetCtlColors $BarFill ${CLR_ACCENT} ${CLR_ACCENT}
 
-  !insertmacro BLabel 130 388 340 16 "$UniMeta1" $LblStepText
+  !insertmacro BLabel 130 388 340 18 "$UniMeta1" $LblStepText
   !insertmacro BFont $LblStepText $FontSmall
   SetCtlColors $LblStepText ${CLR_DIM} ${CLR_BG}
-  !insertmacro BLabelR 480 388 170 16 "0%" $LblPct
+  !insertmacro BLabelR 480 388 170 18 "0%" $LblPct
   !insertmacro BFont $LblPct $FontSmall
   SetCtlColors $LblPct ${CLR_ACCENT} ${CLR_BG}
 
-  !insertmacro BLabel 64 344 652 24 "" $ErrTitle
+  !insertmacro BLabel 64 344 652 30 "" $ErrTitle
   !insertmacro BFont $ErrTitle $FontH1
   SetCtlColors $ErrTitle ${CLR_BAD} ${CLR_BG}
   ShowWindow $ErrTitle ${SW_HIDE}
-  !insertmacro BLabel 64 372 652 52 "" $ErrBody
+  !insertmacro BLabel 64 380 652 60 "" $ErrBody
   !insertmacro BFont $ErrBody $FontBody
   SetCtlColors $ErrBody ${CLR_TEXT} ${CLR_BG}
   ShowWindow $ErrBody ${SW_HIDE}
-  !insertmacro BLabel 64 428 652 36 "" $ErrHint
+  !insertmacro BLabel 64 446 652 44 "" $ErrHint
   !insertmacro BFont $ErrHint $FontSmall
   SetCtlColors $ErrHint ${CLR_DIM} ${CLR_BG}
   ShowWindow $ErrHint ${SW_HIDE}
@@ -223,7 +225,7 @@ Function un.UniShowError
   ShowWindow $LblPct ${SW_HIDE}
   ${NSD_SetText} $ErrTitle "Some files of Broom could not be removed"
   ${NSD_SetText} $ErrBody "Files in $INSTDIR are still in use. Close Broom and any Explorer window that shows the Broom folder, then click Retry."
-  ${NSD_SetText} $ErrHint "The uninstaller can be started again from Apps & features. Your data was not touched."
+  ${NSD_SetText} $ErrHint "The uninstaller can be started again from Apps && features. Your data was not touched."
   ShowWindow $ErrTitle ${SW_SHOW}
   ShowWindow $ErrBody ${SW_SHOW}
   ShowWindow $ErrHint ${SW_SHOW}
@@ -306,26 +308,28 @@ Function un.PageUniFinish
   !insertmacro BPageStart
 
   !insertmacro _BSc 780 $R5
-  IntOp $R5 $R5 - 112
+  !insertmacro _BSc 112 $R6
+  IntOp $R5 $R5 - $R6
   IntOp $R5 $R5 / 2
-  nsDialogs::CreateControl STATIC ${DEFAULT_STYLES}|${SS_BITMAP} 0 $R5 50 112 112 ""
-  Pop $R6
+  !insertmacro _BSc 40 $R8
+  nsDialogs::CreateControl STATIC ${DEFAULT_STYLES}|${SS_BITMAP} 0 $R5 $R8 $R6 $R6 ""
+  Pop $R9
   StrCpy $R0 "$PLUGINSDIR\hero-logo.bmp"
-  System::Call 'user32::LoadImage(p 0, t r0, i ${IMAGE_BITMAP}, i 0, i 0, i ${LR_LOADFROMFILE}) p .r7'
-  SendMessage $R6 ${STM_SETIMAGE} ${IMAGE_BITMAP} $R7
+  System::Call 'user32::LoadImage(p 0, t r10, i ${IMAGE_BITMAP}, i $R6, i $R6, i ${LR_LOADFROMFILE}) p .r7'
+  SendMessage $R9 ${STM_SETIMAGE} ${IMAGE_BITMAP} $7
 
-  !insertmacro BLabelC 40 180 700 18 "REMOVED" $R4
+  !insertmacro BLabelC 40 164 700 20 "REMOVED" $R4
   !insertmacro BFont $R4 $FontKicker
   SetCtlColors $R4 ${CLR_ACCENT} ${CLR_BG}
 
-  !insertmacro BLabelC 30 202 720 44 "Broom was removed" $R4
+  !insertmacro BLabelC 30 186 720 54 "Broom was removed" $R4
   !insertmacro BFont $R4 $FontHero
   SetCtlColors $R4 ${CLR_BRIGHT} ${CLR_BG}
 
   ${If} $DeleteAppDataCheckboxState = 1
-    !insertmacro BLabelC 60 256 660 44 "The app, its shortcuts and your Broom data were removed from this PC." $R4
+    !insertmacro BLabelC 60 244 660 60 "The app, its shortcuts and your Broom data were removed from this PC." $R4
   ${Else}
-    !insertmacro BLabelC 60 256 660 44 "The app and its shortcuts are gone. Your rules, quarantine and settings stay in $DataDir for a later reinstall." $R4
+    !insertmacro BLabelC 60 244 660 60 "The app and its shortcuts are gone. Your rules, quarantine and settings stay in $DataDir for a later reinstall." $R4
   ${EndIf}
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_DIM} ${CLR_BG}

@@ -314,8 +314,8 @@ function destroyCharts() {
 function renderNav() {
   const nav = $('nav');
   if (!nav) return;
-  nav.innerHTML = NAV.map(([id, label, icon], i) =>
-    `<button type="button" data-tab="${id}" class="${state.tab === id ? 'active' : ''}" title="${esc(label)}"${state.tab === id ? ' aria-current="page"' : ''}>${ico(icon)}<span class="label">${esc(label)}</span><span class="num">${String(i + 1).padStart(2, '0')}</span></button>`
+  nav.innerHTML = NAV.map(([id, label, icon]) =>
+    `<button type="button" data-tab="${id}" class="${state.tab === id ? 'active' : ''}" title="${esc(label)}"${state.tab === id ? ' aria-current="page"' : ''}>${ico(icon)}<span class="label">${esc(label)}</span></button>`
   ).join('');
   nav.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 }
@@ -333,6 +333,7 @@ function setTab(tab, sub) {
   setText('crumb', item[1]);
   renderNav();
   renderTab(state.gen);
+  if (state.app) api('ui_remember', { tab }).catch(() => {});
 }
 const TAB_SKELETON = {
   overview: ['dashboard', 'Reading system state…'],
@@ -365,6 +366,22 @@ async function renderTab(gen = state.gen) {
   try { await fn(gen); } catch (e) { if (alive(gen)) errBox(String(e && e.message ? e.message : e)); }
 }
 
+// ---------------------------------------------------------------- custom titlebar (Windows)
+function setupTitlebar(enabled) {
+  if (!enabled) return;
+  document.body.classList.add('has-titlebar');
+  const tb = $('titlebar');
+  const win = window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.getCurrentWindow ? window.__TAURI__.window.getCurrentWindow() : null;
+  if (!tb || !win) return;
+  const syncMax = () => { win.isMaximized().then((m) => tb.classList.toggle('maximized', !!m)).catch(() => {}); };
+  on('tbMin', 'onclick', () => win.minimize().catch(() => {}));
+  on('tbMax', 'onclick', () => win.toggleMaximize().then(syncMax).catch(() => {}));
+  on('tbClose', 'onclick', () => win.close().catch(() => {}));
+  on(tb, 'dblclick', (ev) => { if (ev.target === tb) win.toggleMaximize().then(syncMax).catch(() => {}); });
+  window.addEventListener('resize', syncMax);
+  syncMax();
+}
+
 // ---------------------------------------------------------------- init
 async function init() {
   const boot = $('boot');
@@ -372,6 +389,8 @@ async function init() {
   try {
     state.app = await api('state');
     state.settings = state.app.settings || {};
+    if (state.settings.desktop_tool && typeof TOOLS !== 'undefined' && TOOLS.some((t) => t[0] === state.settings.desktop_tool)) state.tool = state.settings.desktop_tool;
+    setupTitlebar(!!state.app.custom_titlebar);
     state.dry = !!state.app.dry_run;
     applyPalette(state.settings.theme || 'slate');
     setText('brandSub', 'v' + state.app.version);
@@ -396,7 +415,8 @@ async function init() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r') { e.preventDefault(); renderTab(); }
     });
     if (boot) boot.classList.add('hidden');
-    setTab('overview');
+    const savedTab = state.settings.desktop_tab;
+    setTab(NAV.some((n) => n[0] === savedTab) ? savedTab : 'overview');
   } catch (e) {
     if (boot) boot.classList.add('hidden');
     view.innerHTML = `<div class="card sev-high"><div class="item-title">Broom could not start</div><div class="item-detail">${esc(String(e && e.message ? e.message : e))}</div><div class="hint" style="margin-top:8px">Start the desktop app through Tauri (dev: cargo run in app/src-tauri). Opening index.html directly in a browser has no backend.</div></div>`;

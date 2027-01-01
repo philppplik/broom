@@ -134,6 +134,8 @@ Use `sudo broom` for system-wide items (package caches, journal, system logs); w
 
 - **Dashboard**: live CPU, RAM, battery (level, status, health), uptime, disks, network, SMART, top processes, hardware and read-only security status.
 - **Tabs like the TUI**: Overview, Monitor, Clean, Applications (programs, startup manager, install catalogue), Tweaks (catalog, presets, journal, DNS benchmark), Doctor (findings, fixes, repair toolbox), Free up (Quick Free Up and Memory), Backups (quarantine, registry, journal), Tools (all twelve, including Boot with optimization advice and Treemap), Plans, Timeline, Rules, Schedule, Profiles, Report (Markdown/HTML card) and Settings/About.
+- **Remembers where you left off**: the last tab, the last tool, the dry-run switch, the window size and the maximized state are stored in the shared `settings.json` and restored on the next start.
+- **Windows custom titlebar**: on Windows the app draws its own dark titlebar with the Broom mark and its own minimize, maximize/restore and close buttons; macOS and Linux keep the native titlebar.
 - A global **Dry run** switch (`F2`), confirmation dialogs for every change and the shared `settings.json` with the ten themes.
 
 **Install (downloads from the latest release):**
@@ -228,8 +230,14 @@ the theme are stored in `settings.json` in the data folder:
 | `theme` | `slate` | Look of the TUI, boot intro and games: `slate`, `midnight`, `nord`, `gruvbox`, `solarized`, `dracula`, `matrix`, `amber`, `sunset`, `mono` |
 | `palette` | on | `Ctrl+P` / `:` command palette for tabs, tools, tweaks, themes and actions |
 | `report-theme` | `slate` | Theme of the HTML report card (`broom report --html [--theme NAME]`) |
+| `dry_run` | off | Remembered dry-run state (set with `F2` in the TUI or the Dry run switch in the desktop app) |
+| `tui_tab` | `0` | Last open TUI tab; `broom --tab NAME` overrides it for one start |
+| `desktop_tab` | `overview` | Last open tab in the desktop app |
+| `desktop_tool` | `tree` | Last open tool in the desktop Tools tab |
+| `window_w`, `window_h` | `0`, `0` | Desktop window size in logical pixels, saved when the window closes (0 = default size) |
+| `window_max` | `false` | Whether the desktop window was maximized when it closed |
 
-`broom settings animations off` changes one value, `broom settings theme nord` changes the theme
+`settings.json` is shared by the CLI, TUI and desktop app. `broom settings animations off` changes one value, `broom settings theme nord` changes the theme
 (both dry-run aware); `broom settings --json` prints the current file. Settings only change the look
 of the TUI - never what Broom does to the system.
 

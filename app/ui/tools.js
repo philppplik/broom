@@ -27,7 +27,7 @@ async function viewTools(gen = state.gen) {
   const tool = state.tool;
   view.innerHTML = `<h2>Tools</h2><p class="sub">Twelve read-first helpers — same modules and JSON data as the CLI commands and TUI Tools tab.</p>
     <div class="tools-layout">
-      <div class="tool-list" id="toolList">${TOOLS.map(([id, label, desc, icon], i) => `<button type="button" data-t="${id}" class="${tool === id ? 'active' : ''}" title="${esc(desc)}"><span class="tnum">${String(i + 1).padStart(2, '0')}</span>${ico(icon)}<span>${esc(label)}</span></button>`).join('')}</div>
+      <div class="tool-list" id="toolList">${TOOLS.map(([id, label, desc, icon]) => `<button type="button" data-t="${id}" class="${tool === id ? 'active' : ''}" title="${esc(desc)}">${ico(icon)}<span>${esc(label)}</span></button>`).join('')}</div>
       <div class="tool-pane" id="toolPane"></div>
     </div>`;
   const pane = $('toolPane');
@@ -35,6 +35,7 @@ async function viewTools(gen = state.gen) {
   view.querySelectorAll('#toolList button').forEach((b) => on(b, 'onclick', () => {
     if (state.tool === b.dataset.t) return;
     state.tool = b.dataset.t;
+    if (state.app) api('ui_remember', { tool: state.tool }).catch(() => {});
     view.querySelectorAll('#toolList button').forEach((x) => x.classList.toggle('active', x === b));
     const g = ++state.gen;
     const now = $('toolPane');

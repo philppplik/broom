@@ -27,6 +27,18 @@ pub struct Settings {
     pub palette: bool,
     /// Theme key used by the HTML report card (`broom report --html`).
     pub report_theme: String,
+    /// Dry run (F2 in the TUI, sidebar switch in the desktop app); kept across restarts.
+    pub dry_run: bool,
+    /// Last open tab in the desktop app.
+    pub desktop_tab: String,
+    /// Last open tool in the desktop Tools tab.
+    pub desktop_tool: String,
+    /// Last open tab in the TUI (0-based index).
+    pub tui_tab: usize,
+    /// Desktop window size (logical pixels) and maximized state.
+    pub window_w: u32,
+    pub window_h: u32,
+    pub window_max: bool,
 }
 
 impl Default for Settings {
@@ -40,6 +52,13 @@ impl Default for Settings {
             mouse: true,
             palette: true,
             report_theme: crate::tui::theme::DEFAULT_THEME.to_string(),
+            dry_run: false,
+            desktop_tab: "overview".to_string(),
+            desktop_tool: "tree".to_string(),
+            tui_tab: 0,
+            window_w: 0,
+            window_h: 0,
+            window_max: false,
         }
     }
 }
@@ -70,6 +89,15 @@ pub fn load() -> Settings {
             }
             if !crate::tui::theme::is_theme(&s.report_theme) {
                 s.report_theme = crate::tui::theme::DEFAULT_THEME.to_string();
+            }
+            if s.tui_tab >= 9 {
+                s.tui_tab = 0;
+            }
+            if s.desktop_tab.trim().is_empty() {
+                s.desktop_tab = "overview".to_string();
+            }
+            if s.desktop_tool.trim().is_empty() {
+                s.desktop_tool = "tree".to_string();
             }
             s
         })

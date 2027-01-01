@@ -7,6 +7,17 @@
   <link rel="stylesheet" href="setup.css">
 </head>
 <body>
+  <header class="titlebar" id="titlebar" data-tauri-drag-region>
+    <div class="tb-left" data-tauri-drag-region>
+      <img src="logo.svg" alt="" width="16" height="16">
+      <span class="tb-title">Broom Setup</span>
+    </div>
+    <div class="tb-btns">
+      <button type="button" class="tb-btn" id="tbMin" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8"/></svg></button>
+      <button type="button" class="tb-btn" id="tbMax" aria-label="Maximize" title="Maximize"><svg class="ic-max" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="0.5"/></svg><svg class="ic-restore" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="4" width="6" height="6" rx="0.5"/><path d="M4 4V2.5h5.5V8H8"/></svg></button>
+      <button type="button" class="tb-btn tb-close" id="tbClose" aria-label="Close" title="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+    </div>
+  </header>
   <div class="app">
     <header class="kbar">
       <div class="kb-left"><img src="logo.svg" alt="" width="16" height="16"><span>Broom Setup</span></div>
