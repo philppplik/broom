@@ -115,9 +115,9 @@ impl FreeUpTab {
         let m = util::sys::memory();
         body.push(Line::default());
         if cfg!(windows) {
-            body.push(Line::from("  ✓ restore point + registry export first").fg(OK));
+            body.push(Line::from("  - restore point + registry export first").fg(OK));
         }
-        body.push(Line::from("  ✓ RAM: trims background working sets and standby cache - no app is closed").fg(OK));
+        body.push(Line::from("  - RAM: trims background working sets and standby cache - no app is closed").fg(OK));
         body.push(
             Line::from(format!(
                 "  Analysis: ~{} disk in {f} files. RAM use now: {} of {}.",
@@ -152,9 +152,9 @@ impl FreeUpTab {
                 util::fmt_size(m.available)
             )),
             Line::default(),
-            Line::from("  ✓ trims cached working sets of background apps (foreground app and system processes stay)").fg(OK),
-            Line::from("  ✓ flushes the standby/file cache when administrator rights are available").fg(OK),
-            Line::from("  ✓ no process is closed, no data is touched").fg(OK),
+            Line::from("  - trims cached working sets of background apps (foreground app and system processes stay)").fg(OK),
+            Line::from("  - flushes the standby/file cache when administrator rights are available").fg(OK),
+            Line::from("  - no process is closed, no data is touched").fg(OK),
             Line::from("Apps keep running; they may load a little slower once while the cache refills.").fg(DIM),
         ];
         if cfg!(target_os = "linux") && !util::is_admin() {
@@ -232,7 +232,7 @@ impl FreeUpTab {
                     (None, _) => Span::styled(format!("{:>10}", "·"), Style::new().fg(DIM)),
                 };
                 let note = self.res[i].as_ref().and_then(|o| o.note.clone()).unwrap_or_default();
-                let mut spans = vec![Span::styled(" ✓ ", Style::new().fg(OK)), Span::styled(fit(it.name, name_w), Style::new().fg(BRIGHT))];
+                let mut spans = vec![Span::styled(" - ", Style::new().fg(OK)), Span::styled(fit(it.name, name_w), Style::new().fg(BRIGHT))];
                 if cat_w > 0 {
                     spans.push(Span::styled(format!(" {} ", fit(it.category, cat_w - 2)), Style::new().fg(DIM)));
                 }

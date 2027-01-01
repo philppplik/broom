@@ -301,7 +301,7 @@ async function toolSessions(pane, gen = state.gen) {
       const prev = await api('session_rollback', { id: b.dataset.id, preview: true }).catch((e) => ({ error: String(e) }));
       if (!alive(gen)) return;
       if (prev.error) return toast(prev.error, 'err');
-      const ok = await confirmDialog(`Roll back session ${b.dataset.id}?`, `Preview:\n${(prev.steps || []).map((s) => `${s.ok ? '✓' : '✗'} ${s.kind || ''} ${s.name || ''} — ${s.detail || ''}`).join('\n') || JSON.stringify(prev).slice(0, 600)}\n\n${state.dry ? 'Dry run is on.' : 'Undone tweaks are restored newest first; quarantine sets are restored, never deleted.'}`, 'Roll back');
+      const ok = await confirmDialog(`Roll back session ${b.dataset.id}?`, `Preview:\n${(prev.steps || []).map((s) => `${s.ok ? 'OK' : 'X'} ${s.kind || ''} ${s.name || ''} — ${s.detail || ''}`).join('\n') || JSON.stringify(prev).slice(0, 600)}\n\n${state.dry ? 'Dry run is on.' : 'Undone tweaks are restored newest first; quarantine sets are restored, never deleted.'}`, 'Roll back');
       if (!ok || !alive(gen)) return;
       busy(b, async () => { const rep = await api('session_rollback', { id: b.dataset.id, preview: false }); if (!alive(gen)) return; setHTML('sesOut', `<h4>Rollback report</h4>${generic(rep)}`); toast(rep.ok ? 'Session rolled back' : 'Rollback finished with errors', rep.ok ? 'ok' : 'err'); });
     }));

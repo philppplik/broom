@@ -1,6 +1,6 @@
 # Contributing to Broom
 
-Thanks for helping keep computers tidy! 🧹
+Thanks for helping keep computers tidy!
 
 ## Setup
 

@@ -32,7 +32,7 @@ async function rollbackSession(btn, id, gen = state.gen) {
   const prev = await api('session_rollback', { id, preview: true }).catch((e) => ({ error: String(e) }));
   if (!alive(gen)) return;
   if (prev.error) return toast(prev.error, 'err');
-  const ok = await confirmDialog(`Roll back session ${id}?`, `Preview:\n${(prev.steps || []).map((s) => `${s.ok ? '✓' : '✗'} ${s.kind || ''} ${s.name || ''}`).join('\n') || JSON.stringify(prev).slice(0, 500)}\n\n${state.dry ? 'Dry run is on.' : 'Restores tweaks, registry keys and quarantine files.'}`, 'Roll back');
+  const ok = await confirmDialog(`Roll back session ${id}?`, `Preview:\n${(prev.steps || []).map((s) => `${s.ok ? 'OK' : 'X'} ${s.kind || ''} ${s.name || ''}`).join('\n') || JSON.stringify(prev).slice(0, 500)}\n\n${state.dry ? 'Dry run is on.' : 'Restores tweaks, registry keys and quarantine files.'}`, 'Roll back');
   if (!ok || !alive(gen)) return;
   busy(btn, async () => { const rep = await api('session_rollback', { id, preview: false }); if (!alive(gen)) return; toast(rep.ok ? 'Session rolled back' : 'Rollback finished with errors', rep.ok ? 'ok' : 'err'); renderTab(); });
 }

@@ -167,13 +167,13 @@ impl CleanTab {
         }
         l.push(Line::default());
         match self.restore_point {
-            Some(true) => l.push(Line::from("  ✓ Restore point created before cleaning").fg(OK)),
+            Some(true) => l.push(Line::from("  - Restore point created before cleaning").fg(OK)),
             Some(false) => l.push(Line::from("  ! Restore point could not be created (System Protection off?)").fg(WARN)),
             None => {}
         }
         #[cfg(windows)]
         if let Some(d) = crate::util::reg::current_backup_dir() {
-            l.push(Line::from(format!("  ✓ Registry backup: {}", d.display())).fg(OK));
+            l.push(Line::from(format!("  - Registry backup: {}", d.display())).fg(OK));
         }
         l.push(Line::from(format!("  Log: {}", util::log_path().display())).fg(DIM));
         l.push(Line::from("  Tip: restart Windows to finish WinSxS, hibernation and locked files.").fg(DIM));
@@ -349,9 +349,9 @@ impl Tab for CleanTab {
                     Line::default(),
                 ];
                 if cfg!(windows) {
-                    body.push(Line::from("  ✓ restore point first   ✓ registry exported to .reg first").fg(OK));
+                    body.push(Line::from("  - restore point first   - registry exported to .reg first").fg(OK));
                 }
-                body.push(Line::from("  ✓ Documents, Downloads, Pictures, OneDrive are never touched").fg(OK));
+                body.push(Line::from("  - Documents, Downloads, Pictures, OneDrive are never touched").fg(OK));
                 if !aggressive.is_empty() {
                     body.push(Line::default());
                     body.push(Line::from("No way back for:").fg(BAD).bold());

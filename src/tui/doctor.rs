@@ -183,7 +183,7 @@ impl DoctorTab {
                         }
                         spans.push(Span::styled(fit(&x.title, title_w), Style::new().fg(BRIGHT)));
                         if x.fix.is_some() {
-                            spans.push(Span::styled(fit("  ⏎ fix", fix_w), Style::new().fg(ACCENT2)));
+                            spans.push(Span::styled(fit("  Enter", fix_w), Style::new().fg(ACCENT2)));
                         } else {
                             spans.push(Span::raw(fit("", fix_w)));
                         }

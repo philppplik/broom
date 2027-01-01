@@ -26,22 +26,22 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 
 ---
 
-## ✨ What's inside
+## What's inside
 
-| | Module | What it does |
-|---|---|---|
-| ⚡ | **Free up** | **Quick Free Up** cleans the Quick-tier junk and releases reclaimable RAM in one key. **Memory** shows RAM use and the top memory consumers, and frees cached/standby memory without closing apps. Dry-run aware. |
-| 🧹 | **Clean** | 40 Windows / 20 macOS / 17 Linux cleaning items: temp & update caches, Windows.old, WinSxS, browser & Electron app caches, GPU shader caches, package-manager caches, **stale build output in your projects**, Docker cache, registry leftovers. Read-only analysis first. |
-| 🗑️ | **Applications** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe with a **timeout** (never force-closes an uninstaller), a post-check, and the **vendor wizard** as fallback when the program is still installed. Then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager** and an **Install** view: winutil's MIT app catalogue with winget/Homebrew/flatpak/apt, preview per entry and network only after your confirmation. |
-| 🎛️ | **Tweaks** | 118 Windows tweaks (71 from winutil's catalog incl. 9 optional Windows features + 47 of Broom's own for privacy, gaming, performance, Explorer, services, network, power), presets, **Debloat** for preinstalled apps, a **DNS manager** that benchmarks resolvers from your PC. macOS and Linux tweaks too. **Undo restores the exact previous value** (80 of 118 tweaks; the rest use their undo script or are marked as one-way). |
-| 🩺 | **Doctor** | Knows your hardware (laptop vs. desktop, GPU vendor, SSD/HDD/NVMe, RAM speed vs. rating, battery wear, TPM, Secure Boot…) and checks ~40 things: blue screens, disk errors, driver problems, pending restarts, security gaps. A read-only **Security status** view shows Defender/AV state, signature age and last scan (Windows), Gatekeeper/XProtect (macOS) and firewall/ClamAV (Linux). Hardware-aware recommendations with one-key fixes, plus a **repair toolbox** (SFC, DISM, network & Windows Update reset, …). |
-| 🛟 | **Backups** (`7`) | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge) and the **Timeline** (sessions, plans, tweaks, backups, quarantine and doctor snapshots with rollback hints). The same quarantine sets can be managed from a terminal with `broom backups`. |
-| 🧰 | **Tools** (`8`) | Twelve helpers, read-only unless you confirm an action: **Disk tree** (biggest folders and files), **Duplicates** (same size and SHA-256), **File locks** (which process holds a path; Windows Restart Manager), **Manifest** (export and restore installed catalog apps), **Updates** (outdated apps from winget/brew/flatpak/apt), **Boot** time, autostart load and **optimization advice** (startup scripts, optional apps, slow units), **History** (doctor score and disk trends), **Network** diagnosis with baseline diff, **Sessions** rollback for all changes of a Broom session, **Disk trend** (SMART wear and health history), **Treemap** (storage map as blocks) and **Plans** (Broom Plan care plans). Each tool also has a CLI subcommand with `--json`. |
-| ⚙️ | **Settings** (`9`) | Seven views (`←` `→`): **Settings**, **Overview**, **Developer**, **Credits**, **License**, **Rules** (protected paths and min-age rules) and **Profiles** (Gaming, Work, Laptop and portable profiles). **Settings** holds the switches (boot intro, animations, confetti, mouse, command palette) and the **theme picker** with ten looks: Slate, Midnight, Nord, Gruvbox, Solarized, Dracula, Matrix, Amber CRT, Sunset, Mono. The About views keep the header card (logo, version, platform, repository, data folder, credits, privacy). `o` opens the data folder. Same facts in `broom about [--json]` and `broom settings`. |
-| 🖥️ | **Desktop app** (`app/`) | Tauri 2 window with a live dashboard (CPU, RAM, battery, disks, network) and tabs for every Broom module: Clean, Applications, Tweaks, Doctor, Free up, Backups, all twelve Tools, Plans, Timeline, Rules, Schedule, Profiles, Report and Settings. Runs on Windows, macOS and Linux and shares the CLI/TUI engine via `src/lib.rs`. |
-| 🎮 | **Games** (`broom game`) | Ten small ASCII games in the terminal: Dust snake, 2048, Tic-tac-toe, Minesweeper, Pong, Breakout, Simon, Dust whack, Flappy broom and Tidy boxes. `broom game` opens the hub, `broom game snake` starts one directly, `broom game --list [--json]` lists all. No network, no files, no system changes. |
+| Module | What it does |
+|---|---|
+| **Free up** | **Quick Free Up** cleans the Quick-tier junk and releases reclaimable RAM in one key. **Memory** shows RAM use and the top memory consumers, and frees cached/standby memory without closing apps. Dry-run aware. |
+| **Clean** | 40 Windows / 20 macOS / 17 Linux cleaning items: temp & update caches, Windows.old, WinSxS, browser & Electron app caches, GPU shader caches, package-manager caches, **stale build output in your projects**, Docker cache, registry leftovers. Read-only analysis first. |
+| **Applications** | Every Win32, MSI and Store app (macOS: `.app` + Homebrew; Linux: deb/rpm/pacman/Flatpak/Snap) with **measured** sizes. Silent uninstall where it's safe with a **timeout** (never force-closes an uninstaller), a post-check, and the **vendor wizard** as fallback when the program is still installed. Then a **leftover hunt** with confidence levels. Leftovers go to **quarantine**, not oblivion. Plus a **startup manager** and an **Install** view: winutil's MIT app catalogue with winget/Homebrew/flatpak/apt, preview per entry and network only after your confirmation. |
+| **Tweaks** | 118 Windows tweaks (71 from winutil's catalog incl. 9 optional Windows features + 47 of Broom's own for privacy, gaming, performance, Explorer, services, network, power), presets, **Debloat** for preinstalled apps, a **DNS manager** that benchmarks resolvers from your PC. macOS and Linux tweaks too. **Undo restores the exact previous value** (80 of 118 tweaks; the rest use their undo script or are marked as one-way). |
+| **Doctor** | Knows your hardware (laptop vs. desktop, GPU vendor, SSD/HDD/NVMe, RAM speed vs. rating, battery wear, TPM, Secure Boot…) and checks ~40 things: blue screens, disk errors, driver problems, pending restarts, security gaps. A read-only **Security status** view shows Defender/AV state, signature age and last scan (Windows), Gatekeeper/XProtect (macOS) and firewall/ClamAV (Linux). Hardware-aware recommendations with one-key fixes, plus a **repair toolbox** (SFC, DISM, network & Windows Update reset, …). |
+| **Backups** (`7`) | Tweak journal (undo any tweak), registry backups (re-import), quarantine (restore or purge) and the **Timeline** (sessions, plans, tweaks, backups, quarantine and doctor snapshots with rollback hints). The same quarantine sets can be managed from a terminal with `broom backups`. |
+| **Tools** (`8`) | Twelve helpers, read-only unless you confirm an action: **Disk tree** (biggest folders and files), **Duplicates** (same size and SHA-256), **File locks** (which process holds a path; Windows Restart Manager), **Manifest** (export and restore installed catalog apps), **Updates** (outdated apps from winget/brew/flatpak/apt), **Boot** time, autostart load and **optimization advice** (startup scripts, optional apps, slow units), **History** (doctor score and disk trends), **Network** diagnosis with baseline diff, **Sessions** rollback for all changes of a Broom session, **Disk trend** (SMART wear and health history), **Treemap** (storage map as blocks) and **Plans** (Broom Plan care plans). Each tool also has a CLI subcommand with `--json`. |
+| **Settings** (`9`) | Seven views (`←` `→`): **Settings**, **Overview**, **Developer**, **Credits**, **License**, **Rules** (protected paths and min-age rules) and **Profiles** (Gaming, Work, Laptop and portable profiles). **Settings** holds the switches (boot intro, animations, confetti, mouse, command palette) and the **theme picker** with ten looks: Slate, Midnight, Nord, Gruvbox, Solarized, Dracula, Matrix, Amber CRT, Sunset, Mono. The About views keep the header card (logo, version, platform, repository, data folder, credits, privacy). `o` opens the data folder. Same facts in `broom about [--json]` and `broom settings`. |
+| **Desktop app** (`app/`) | Tauri 2 window with a live dashboard (CPU, RAM, battery, disks, network) and tabs for every Broom module: Clean, Applications, Tweaks, Doctor, Free up, Backups, all twelve Tools, Plans, Timeline, Rules, Schedule, Profiles, Report and Settings. Runs on Windows, macOS and Linux and shares the CLI/TUI engine via `src/lib.rs`. |
+| **Games** (`broom game`) | Ten small ASCII games in the terminal: Dust snake, 2048, Tic-tac-toe, Minesweeper, Pong, Breakout, Simon, Dust whack, Flappy broom and Tidy boxes. `broom game` opens the hub, `broom game snake` starts one directly, `broom game --list [--json]` lists all. No network, no files, no system changes. |
 
-## 📸 A quick tour
+## A quick tour
 
 <table>
 <tr>
@@ -71,7 +71,7 @@ Every change backed up. Undo that restores your exact previous settings. No tele
 
 <sub>Screenshots are rendered from the real UI (`broom snapshot`). The program list uses demo data so no one's actual software is published.</sub>
 
-## 📦 Download
+## Download
 
 | Platform | Get it |
 |---|---|
@@ -150,7 +150,7 @@ The desktop installers are not code-signed yet: Windows SmartScreen → **More i
 
 Build from source: `cargo build --release --manifest-path app/src-tauri/Cargo.toml --features custom-protocol`, or build installers with `cd app && npx @tauri-apps/cli@2 build` (add `--bundles nsis`, `--bundles dmg` or `--bundles appimage,deb,rpm` for your OS). On Debian/Ubuntu install `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev rpm` first.
 
-## ⌨️ Using it
+## Using it
 
 ```
 broom                 open the TUI (starts with the 3-second boot intro)
@@ -233,7 +233,7 @@ the theme are stored in `settings.json` in the data folder:
 (both dry-run aware); `broom settings --json` prints the current file. Settings only change the look
 of the TUI - never what Broom does to the system.
 
-## 🛟 Safety net
+## Safety net
 
 Broom is aggressive about junk and conservative about everything else.
 
@@ -257,7 +257,7 @@ Broom is aggressive about junk and conservative about everything else.
 | **Redacted reports** | `broom report` builds an issue-ready summary locally and removes your home folder, data folder path, user name and computer name (also inside log lines) before printing. Nothing is uploaded. |
 | **Logs** | Everything is logged to the data folder (`%ProgramData%\Broom`, `~/Library/Application Support/Broom`, `~/.local/share/broom`). |
 
-## 🤖 Command line
+## Command line
 
 Everything the TUI does is scriptable — great for scheduled maintenance and fleets.
 
@@ -329,7 +329,7 @@ broom report --html --theme nord      # self-contained HTML report card
 broom version --json                  # version, OS, arch and data folder
 ```
 
-## ❓ FAQ
+## FAQ
 
 <details><summary><b>Is it safe?</b></summary>
 
@@ -395,7 +395,7 @@ No. There is no telemetry and no background traffic. Network use only happens wh
 Broom 1.x lives on in [`legacy/`](legacy/) and its [v1.0.0 release](https://github.com/philppplik/broom/releases/tag/v1.0.0). 2.0 is a rewrite in Rust with a real TUI and macOS/Linux support.
 </details>
 
-## 🧩 Project layout
+## Project layout
 
 ```
 app/           Tauri 2 desktop app: `src-tauri/` (Rust backend over the broom library) and `ui/` (embedded HTML/CSS/JS)
@@ -444,7 +444,7 @@ legacy/        Broom 1.x (PowerShell)
 docs/          reference docs, screenshots and engineering notes
 ```
 
-## 📚 Documentation
+## Documentation
 
 - [docs/ENGINEERING.md](docs/ENGINEERING.md) — how features were chosen, decision records, technical reference, update verification and its failure modes, settings/effects, test strategy and release engineering
 - [docs/CLEAN.md](docs/CLEAN.md) — cleaning items, tiers and risks
@@ -453,7 +453,7 @@ docs/          reference docs, screenshots and engineering notes
 - [docs/TOOLS.md](docs/TOOLS.md) — the ten Tools, their CLI commands, data files and platform limits
 - [Design system](https://philppplik.github.io/broom/design.html) ([`web/design.html`](web/design.html)) — color, spacing and type tokens in `assets/ds.css`, the Tailwind mapping in `web/tailwind.config.js`, and twelve components (Button, Card, Input, Modal, Toast, Navbar, Comparison table, Tabs, Badge, Toggle, Progress, Accordion) shown live in all ten themes
 
-## 👤 About the developer
+## About the developer
 
 **Philipp Paulik** ([@philppplik](https://github.com/philppplik)) builds Broom in his spare time.
 
@@ -468,7 +468,7 @@ privacy. Scroll with `↑` `↓` / `PgUp` `PgDn`; `broom about --json` exposes t
 `third_party` and `crates`, for scripts. The CI renders every Settings/About view, boot-intro frames
 and game screens headless with `broom snapshot`.
 
-## 🌐 Website
+## Website
 
 **Live:** [philppplik.github.io/broom](https://philppplik.github.io/broom/) — deployed from `main` by
 `.github/workflows/pages.yml` whenever `web/` changes.
@@ -493,11 +493,11 @@ comparison-table component of the design system. The design system itself lives 
 `assets/ds.css` (tokens), `assets/components.css` (twelve components) and `web/tailwind.config.js`,
 with a live documentation page at [`web/design.html`](web/design.html).
 
-## 🤝 Contributing
+## Contributing
 
 Bug reports, new cleaning items and tweaks are very welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md).
 
-## 🙏 Credits
+## Credits
 
 Broom stands on the shoulders of these projects — please star them:
 
@@ -507,7 +507,7 @@ Broom stands on the shoulders of these projects — please star them:
 
 Details in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-## 📜 License
+## License
 
 [MIT](LICENSE) © 2026 Philipp Paulik
 

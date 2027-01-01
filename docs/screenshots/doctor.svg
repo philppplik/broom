@@ -82,7 +82,7 @@
 <rect x="249.2" y="216.0" width="840.0" height="18" fill="#2C3452"/>
 <text x="249.2" y="229.5" fill="#E2E8FA" textLength="840.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2 blue screen(s) in the last 30 days                                                                </text>
 <rect x="1089.2" y="216.0" width="67.2" height="18" fill="#2C3452"/>
-<text x="1089.2" y="229.5" fill="#E0B278" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ⏎ fix </text>
+<text x="1089.2" y="229.5" fill="#E0B278" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Enter </text>
 <rect x="1156.4" y="216.0" width="8.4" height="18" fill="#2C3452"/>
 <text x="1173.2" y="229.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="247.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
@@ -90,14 +90,14 @@
 <text x="39.2" y="247.5" fill="#141620" font-weight="bold" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> WARNING  </text>
 <text x="123.2" y="247.5" fill="#707892" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Drivers      </text>
 <text x="249.2" y="247.5" fill="#E2E8FA" textLength="840.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">1 device(s) with driver problems                                                                    </text>
-<text x="1089.2" y="247.5" fill="#E0B278" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ⏎ fix </text>
+<text x="1089.2" y="247.5" fill="#E0B278" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Enter </text>
 <text x="1173.2" y="247.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="265.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <rect x="39.2" y="252.0" width="84.0" height="18" fill="#E2B878"/>
 <text x="39.2" y="265.5" fill="#141620" font-weight="bold" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> WARNING  </text>
 <text x="123.2" y="265.5" fill="#707892" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Recovery     </text>
 <text x="249.2" y="265.5" fill="#E2E8FA" textLength="840.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">No restore points                                                                                   </text>
-<text x="1089.2" y="265.5" fill="#E0B278" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ⏎ fix </text>
+<text x="1089.2" y="265.5" fill="#E0B278" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Enter </text>
 <text x="1173.2" y="265.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="283.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <rect x="39.2" y="270.0" width="84.0" height="18" fill="#7EA8E8"/>
@@ -110,7 +110,7 @@
 <text x="39.2" y="301.5" fill="#141620" font-weight="bold" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ADVICE   </text>
 <text x="123.2" y="301.5" fill="#707892" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Stability    </text>
 <text x="249.2" y="301.5" fill="#E2E8FA" textLength="840.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">22 app crashes in the last 7 days                                                                   </text>
-<text x="1089.2" y="301.5" fill="#E0B278" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ⏎ fix </text>
+<text x="1089.2" y="301.5" fill="#E0B278" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  Enter </text>
 <text x="1173.2" y="301.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="319.5" fill="#7EA8E8" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <rect x="39.2" y="306.0" width="84.0" height="18" fill="#96C88C"/>

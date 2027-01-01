@@ -118,10 +118,34 @@ jobs:
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - name: Build universal dmg and app bundle
         working-directory: app
+        env:
+          # Let Tauri run its Finder layout script on the runner so the DMG gets the background and icon positions.
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
         run: |
           npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles dmg
           # The dmg step removes its staging .app; bundle the app once more (cached) so the zip works too.
           npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles app
+      - name: Add Retina DMG background
+        run: |
+          # Tauri copies only the configured background file; add background@2x.png next to it so Finder uses it on Retina screens.
+          DMG=$(find app/src-tauri/target/universal-apple-darwin/release/bundle/dmg -maxdepth 1 -name '*.dmg' | head -n 1)
+          test -n "$DMG"
+          test -f app/src-tauri/dmg/background.png
+          test -f app/src-tauri/dmg/background@2x.png
+          RW="${DMG%.dmg}.rw.dmg"
+          MNT="$(mktemp -d)"
+          hdiutil convert "$DMG" -format UDRW -o "$RW"
+          hdiutil attach "$RW" -mountpoint "$MNT" -noverify -noautoopen -nobrowse
+          mkdir -p "$MNT/.background"
+          cp app/src-tauri/dmg/background.png app/src-tauri/dmg/background@2x.png "$MNT/.background/"
+          test -f "$MNT/.background/background.png"
+          test -f "$MNT/.background/background@2x.png"
+          sync
+          hdiutil detach "$MNT"
+          rm -f "$DMG"
+          hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -o "$DMG"
+          rm -f "$RW"
+          rmdir "$MNT"
       - name: Package dmg, .app zip and portable tar.gz
         run: |
           mkdir -p dist

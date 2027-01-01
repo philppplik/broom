@@ -171,32 +171,32 @@
 <text x="30.8" y="463.5" fill="#7EA8E8" font-weight="bold" textLength="218.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> How Broom keeps you safe </text>
 <text x="249.2" y="463.5" fill="#3A4058" textLength="932.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
 <text x="22.4" y="481.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="39.2" y="481.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ✓ </text>
+<text x="39.2" y="481.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  - </text>
 <text x="72.8" y="481.5" fill="#E0B278" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Analyze first   </text>
 <text x="207.2" y="481.5" fill="#AAB2CD" textLength="949.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">every list shows sizes before anything is deleted - F2 turns on dry run for everything                           </text>
 <text x="1173.2" y="481.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="499.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="39.2" y="499.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ✓ </text>
+<text x="39.2" y="499.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  - </text>
 <text x="72.8" y="499.5" fill="#E0B278" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Restore point   </text>
 <text x="207.2" y="499.5" fill="#AAB2CD" textLength="949.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">created before cleaning and before applying tweaks (Windows, as admin)                                           </text>
 <text x="1173.2" y="499.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="517.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="39.2" y="517.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ✓ </text>
+<text x="39.2" y="517.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  - </text>
 <text x="72.8" y="517.5" fill="#E0B278" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Registry export </text>
 <text x="207.2" y="517.5" fill="#AAB2CD" textLength="949.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">every key Broom touches is saved as .reg first - re-import it in Backups                                         </text>
 <text x="1173.2" y="517.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="535.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="39.2" y="535.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ✓ </text>
+<text x="39.2" y="535.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  - </text>
 <text x="72.8" y="535.5" fill="#E0B278" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Quarantine      </text>
 <text x="207.2" y="535.5" fill="#AAB2CD" textLength="949.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">uninstall leftovers are moved, not deleted - put them back with one key                                          </text>
 <text x="1173.2" y="535.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="553.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="39.2" y="553.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ✓ </text>
+<text x="39.2" y="553.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  - </text>
 <text x="72.8" y="553.5" fill="#E0B278" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Exact undo      </text>
 <text x="207.2" y="553.5" fill="#AAB2CD" textLength="949.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">tweaks record the real previous value, so undo puts back what you had (one-way ones are flagged)                 </text>
 <text x="1173.2" y="553.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="22.4" y="571.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="39.2" y="571.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ✓ </text>
+<text x="39.2" y="571.5" fill="#96C88C" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  - </text>
 <text x="72.8" y="571.5" fill="#E0B278" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Your files      </text>
 <text x="207.2" y="571.5" fill="#AAB2CD" textLength="949.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Documents, Downloads, Pictures, Music, Videos and OneDrive are never touched                                     </text>
 <text x="1173.2" y="571.5" fill="#3A4058" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>

@@ -187,8 +187,8 @@ impl TweaksTab {
                     State::Unknown => Span::styled("? ", Style::new().fg(DIM)),
                 };
                 let hint = match &t.hint {
-                    Some(h) if h.starts_with("Recommended") => Span::styled(" ★", Style::new().fg(ACCENT2)),
-                    Some(_) => Span::styled(" ⚠", Style::new().fg(WARN)),
+                    Some(h) if h.starts_with("Recommended") => Span::styled(" *", Style::new().fg(ACCENT2)),
+                    Some(_) => Span::styled(" !", Style::new().fg(WARN)),
                     None => Span::raw("  "),
                 };
                 let mut spans =
@@ -601,9 +601,9 @@ impl Tab for TweaksTab {
                         }
                         body.push(Line::default());
                         if !undo {
-                            body.push(Line::from("✓ previous values are journaled where possible - undo with u or in Backups").fg(OK));
+                            body.push(Line::from("- previous values are journaled where possible - undo with u or in Backups").fg(OK));
                             if cfg!(windows) {
-                                body.push(Line::from("✓ restore point + registry export first").fg(OK));
+                                body.push(Line::from("- restore point + registry export first").fg(OK));
                             }
                         }
                         let one_way: Vec<&str> = t

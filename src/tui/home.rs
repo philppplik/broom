@@ -168,7 +168,7 @@ impl Tab for Home {
         .iter()
         .map(|(k, v)| {
             Line::from(vec![
-                Span::styled("  ✓ ", Style::new().fg(OK)),
+                Span::styled("  - ", Style::new().fg(OK)),
                 Span::styled(format!("{k:<16}"), Style::new().fg(ACCENT2)),
                 Span::styled(fit(v, text_w), Style::new().fg(TEXT)),
             ])

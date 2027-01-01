@@ -28,7 +28,7 @@ pub fn broom_frame(tick: usize) -> (&'static str, &'static str) {
 /// How long the confetti burst lasts, in TUI ticks (about 1.8 seconds at 100 ms per tick).
 pub const CONFETTI_TICKS: usize = 18;
 const CONFETTI_COUNT: usize = 70;
-const CONFETTI_CHARS: [&str; 6] = ["*", "+", "·", "•", "✦", "*"];
+const CONFETTI_CHARS: [&str; 6] = ["*", "+", "·", "•", "*", "*"];
 const CONFETTI_COLORS: [Color; 5] = [ACCENT, ACCENT2, OK, WARN, SOURCE];
 
 /// Small integer mixer (Knuth multiplicative + xorshift). Stable across platforms.

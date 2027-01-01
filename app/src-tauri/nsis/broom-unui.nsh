@@ -47,7 +47,7 @@ Function un.PageUniConfirm
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_TEXT} ${CLR_BG}
 
-  !insertmacro BLabel 400 158 320 120 "KEPT ON THIS PC$\r$\n$\r$\n✓ Your rules and protected paths$\r$\n✓ Quarantine sets and backups$\r$\n✓ Settings, history and profiles" $R4
+  !insertmacro BLabel 400 158 320 120 "KEPT ON THIS PC$\r$\n$\r$\n- Your rules and protected paths$\r$\n- Quarantine sets and backups$\r$\n- Settings, history and profiles" $R4
   !insertmacro BFont $R4 $FontBody
   SetCtlColors $R4 ${CLR_TEXT} ${CLR_BG}
 
