@@ -124,9 +124,6 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Checksums
-        run: |
-          cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Attest build provenance
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
@@ -172,4 +169,38 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Broom $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+        run: |
+          # An existing release is updated in place (files replaced, notes refreshed) instead of failing.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "Broom $GITHUB_REF_NAME" --notes-file notes.md --tag "$GITHUB_REF_NAME"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "Broom $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          fi
+      - name: Checksums over every release file
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The desktop workflow may upload its packages after the release is published,
+          # so the list is built from the files that are on the release now (a few minutes of grace).
+          tmp="$(mktemp -d)"
+          for i in $(seq 1 24); do
+            gh release download "$GITHUB_REF_NAME" --pattern 'broom-desktop-*' --dir "$tmp" >/dev/null 2>&1 || true
+            id -u >/dev/null
+            [ -z "$(ls $tmp 2>/dev/null)" ] || break
+            echo "waiting for the desktop packages ($i/24)..."
+            sleep 20
+          done
+          rm -rf "$tmp"
+          names="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -vx 'SHA256SUMS.txt' | sort)"
+          [ -n "$names" ] || { echo "release has no files"; exit 1; }
+          d="$(mktemp -d)"
+          for n in $names; do
+            gh release download "$GITHUB_REF_NAME" --pattern "$n" --dir "$d" >/dev/null
+          done
+          (cd "$d" && printf '%s\n' $names | xargs sha256sum > SHA256SUMS.txt)
+          gh release upload "$GITHUB_REF_NAME" "$d/SHA256SUMS.txt" --clobber
+          rm -rf "$d"
+          gh release download "$GITHUB_REF_NAME" --pattern 'SHA256SUMS.txt' --dir "$d"
+          cat "$d/SHA256SUMS.txt"
