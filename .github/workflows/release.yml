@@ -111,7 +111,7 @@ jobs:
     name: Publish release
     needs: [windows, linux, macos]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     permissions:
       contents: write
       id-token: write
@@ -182,17 +182,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The desktop workflow may upload its packages after the release is published,
-          # so the list is built from the files that are on the release now (a few minutes of grace).
-          tmp="$(mktemp -d)"
-          for i in $(seq 1 24); do
-            gh release download "$GITHUB_REF_NAME" --pattern 'broom-desktop-*' --dir "$tmp" >/dev/null 2>&1 || true
-            id -u >/dev/null
-            [ -z "$(ls $tmp 2>/dev/null)" ] || break
-            echo "waiting for the desktop packages ($i/24)..."
-            sleep 20
+          # The desktop workflow uploads its packages separately. Wait until its run for this
+          # commit has finished, so the checksums cover the desktop files of this build.
+          for i in $(seq 1 60); do
+            status="$(gh run list --workflow desktop.yml --commit "$GITHUB_SHA" --limit 1 --json status --jq '.[0].status // empty' 2>/dev/null || true)"
+            [ "$status" = "completed" ] && break
+            echo "waiting for the desktop workflow ($i/60)..."
+            sleep 30
           done
-          rm -rf "$tmp"
           names="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -vx 'SHA256SUMS.txt' | sort)"
           [ -n "$names" ] || { echo "release has no files"; exit 1; }
           d="$(mktemp -d)"
