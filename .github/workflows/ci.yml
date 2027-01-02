@@ -119,7 +119,7 @@ jobs:
           "$B" --no-elevate version --json > version.json
           "$B" --dry-run --no-elevate report --html > report.html
           "$PYTHON" - <<'PY'
-          import json
+          import json, re
           c = json.load(open("clean.json")); assert c["dry_run"] and c["items"], "clean"
           f = json.load(open("freeup.json")); assert f["dry_run"] and f["items"] and f["memory"]["dry_run"], "freeup"
           m = json.load(open("memory.json")); assert m["total"] > 0 and "processes" in m, "memory"
@@ -157,7 +157,8 @@ jobs:
           sc = json.load(open("schedule.json")); assert "installed" in sc, "schedule status"
           pr = json.load(open("profiles.json")); assert len(pr) >= 3, "profiles"
           psh = json.load(open("profile_show.json")); assert psh, "profile show"
-          vr = json.load(open("version.json")); assert vr["version"] == "3.7.0", "version json"
+          cv = re.search(r'^version = "([^"]+)"', open("Cargo.toml").read(), re.M).group(1)
+          vr = json.load(open("version.json")); assert vr["version"] == cv, "version json"
           rh = open("report.html", encoding="utf-8").read(); assert "<!doctype html" in rh.lower() and "Broom" in rh, "report html"
           hr = json.load(open("history_record.json")); assert "score" in hr and "findings" in hr, "history record"
           hi = json.load(open("history.json")); assert hi["snapshots"] and "trend" in hi, "history"
